@@ -1,10 +1,10 @@
 {
-  "versionCode": 34,
-  "versionName": "0.15.7",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.7/chess-and-cards-0.15.7.apk",
-  "sha256": "1e4796a0d608ab267f48d2d0cc3f70c1afd7061156e6c864d8125a4c8612f0cd",
+  "versionCode": 35,
+  "versionName": "0.15.8",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.8/chess-and-cards-0.15.8.apk",
+  "sha256": "86cccfc1edc69a64bc13fe7836a432a8bd1d7a9d65089900f36e4ae286190add",
   "notes": {
-    "en": "Your opening goes on after an unusual answer. Whole opening names. The Air connects again by itself. Copy or share the log.",
-    "nl": "Je opening gaat door na een ongewoon antwoord. Hele namen van openingen. De Air verbindt vanzelf opnieuw. Logboek kopiëren of delen."
+    "en": "Loose Pieces: orange for a bad trade. A painted bar while downloading.",
+    "nl": "Losse stukken: oranje voor een slechte ruil. Een geschilderde balk bij het downloaden."
   }
 }
