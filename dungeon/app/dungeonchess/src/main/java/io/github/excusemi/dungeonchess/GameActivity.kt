@@ -1386,9 +1386,19 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
     /** Which game the first question of the book was answered in: only that one counts. */
     private var bookGame = ""
     private fun booked(byBook: Boolean) { if (bookGame == gameId) return; bookGame = gameId; bookSet().let { it.edit().putInt("book_own", if (byBook) 0 else it.getInt("book_own", 0) + 1).apply() } }
-    /** Three games in a row an own way: asked once whether the book may stay. */
+    /** The first game of Card Chess asks whether to show openings, and so does every next one until it is chosen (owner, 12-29). Later, after three games in a row an own way: once whether the book may stay. */
     private fun askBook() {
-        val sp = bookSet(); if (!dg.bookOn || setup.mode != Mode.ALLIES || sp.getBoolean("book_asked", false) || sp.getInt("book_own", 0) < 3 || dg.ended != null || dg.pliesPlayed > 0 || sheets.open) return
+        val sp = bookSet()
+        if (!sp.contains("book") && setup.mode == Mode.ALLIES && dg.ended == null && dg.pliesPlayed == 0 && !sheets.open) {
+            fun set(on: Boolean) { sp.edit().putBoolean("book", on).apply(); dg.bookOn = on; refresh() }
+            dg.paused = true
+            sheets.dialog(stage, getString(R.string.book_want_title), getString(R.string.book_want_line), listOf(
+                // Thinking for yourself comes first: shown moves can feel like cheating (owner, 12-29).
+                Sheets.Choice(getString(R.string.book_want_no), "book_no", io.github.excusemi.dungeonchess.fx.ui21.Key.Kind.GOLD) { set(false) },
+                Sheets.Choice(getString(R.string.book_want_yes), "book_yes") { set(true) }), onClose = { dg.paused = false; refresh() })
+            return
+        }
+        if (!dg.bookOn || setup.mode != Mode.ALLIES || sp.getBoolean("book_asked", false) || sp.getInt("book_own", 0) < 3 || dg.ended != null || dg.pliesPlayed > 0 || sheets.open) return
         sp.edit().putBoolean("book_asked", true).apply(); dg.paused = true
         sheets.dialog(stage, getString(R.string.book_title), getString(R.string.book_ask), listOf(
             Sheets.Choice(getString(R.string.book_keep), "book_keep", io.github.excusemi.dungeonchess.fx.ui21.Key.Kind.GOLD) {},
