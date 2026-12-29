@@ -30,7 +30,8 @@ import kotlin.math.sin
  * The cards of one side that stay on the table (V062): the fox that waits in the grass, Shield and Marching
  * Orders. A card with a number of turns ([DungeonGame.Lying.left]) shows it on a badge. Flat on the wood: narrower at the far end, a shadow under them.
  */
-class LyingRow(context: Context, /** One card, mockup pixels. */ private val cardW: Int, /** Under each other, along the side of the table. */ private val down: Boolean = false, /** Seen by its own player. */ private val mine: Boolean = true) : View(context) {
+class LyingRow(context: Context, /** One card, mockup pixels. */ private val cardW: Int, /** Under each other, along the side of the table. */ private val down: Boolean = false, /** Seen by its own player. */ private val mine: Boolean = true,
+               /** On a phone: a stack in the column beside the board, each card tucked under the one above it, with its name and its number in sight. */ private val stack: Boolean = false) : View(context) {
     /** Touched, and where it lies in this view; held long. */
     var onTouch: ((DungeonGame.Lying, RectF) -> Unit)? = null
     var onHold: ((DungeonGame.Lying) -> Unit)? = null
@@ -44,7 +45,7 @@ class LyingRow(context: Context, /** One card, mockup pixels. */ private val car
     val count get() = items.count { it.s == S.LIE || it.s == S.IN }
 
     /** As wide as the cards on it. */
-    val wide get() = (count * step).toInt()
+    val wide get() = if (stack) (if (count == 0) 0 else width) else (count * step).toInt()
 
     private val row = LyingItems(); private val items get() = row.items
     private val tidy = Runnable { row.tidy(android.os.SystemClock.uptimeMillis()); tell(); invalidate(); onLeap() }
@@ -66,7 +67,7 @@ class LyingRow(context: Context, /** One card, mockup pixels. */ private val car
         invalidate(); postDelayed(next, APART); removeCallbacks(tidy); postDelayed(tidy, LyingItems.GONE_MS + 20)
     }
     /** The middle of [card] in this view: the gem of Marching Orders comes from there. */
-    fun at(card: CardType): PointF? { val n = items.filter { it.s == S.LIE || it.s == S.IN || it.s == S.OUT }.indexOfFirst { it.l.card == card }; return if (n < 0) null else PointF(xOf(n), yOf(n)) }
+    fun at(card: CardType): PointF? { if (stack) return items.firstOrNull { it.l.card == card }?.at?.let { PointF(it[0], it[1]) }; val n = items.filter { it.s == S.LIE || it.s == S.IN || it.s == S.OUT }.indexOfFirst { it.l.card == card }; return if (n < 0) null else PointF(xOf(n), yOf(n)) }
     private var last = 0L
     private val faces = CardFaces(context)
     private val fine = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
@@ -95,7 +96,7 @@ class LyingRow(context: Context, /** One card, mockup pixels. */ private val car
         last = 0L; removeCallbacks(tidy); postDelayed(tidy, LyingItems.GONE_MS + 20); invalidate(); post { onLeap() } } }
 
     private val made = HashMap<String, Bitmap>()
-    private fun face(kind: Int) = made.getOrPut("f$kind") { faces.card(kind, w.toInt().coerceAtLeast(1), false, "card_" + io.github.excusemi.dungeonchess.fx.hand.CardInfo.IDS[kind]) }
+    private fun face(kind: Int) = made.getOrPut("f$kind") { faces.card(kind, w.toInt().coerceAtLeast(1), false, "card_" + io.github.excusemi.dungeonchess.fx.hand.CardInfo.IDS[kind], words = stack, room = if (stack) LyingStack.ROOM else 0f) }
     /** The fox in the grass, close by so that ears and cheeks can be read in this size; eyes open or shut. The other side's is a little darker, but still orange. */
     private fun fox(eyes: Boolean) = made.getOrPut("g$eyes") {
         val b = faces.card(CardType.AMBUSH.ordinal, w.toInt().coerceAtLeast(1), false, "card_ambush_asleep")
@@ -109,13 +110,14 @@ class LyingRow(context: Context, /** One card, mockup pixels. */ private val car
             c.save(); c.scale(1f, 0.62f, x, y); fill.shader = RadialGradient(x, y, r, intArrayOf(FUR, FUR, FUR and 0xFFFFFF), floatArrayOf(0f, 0.7f, 1f), Shader.TileMode.CLAMP); fill.color = -1; c.drawCircle(x, y, r, fill); fill.shader = null; c.restore()
             c.drawArc(RectF(x - r * 0.7f, y - r * 0.45f, x + r * 0.7f, y + r * 0.35f), 15f, 150f, false, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = r * 0.2f; color = 0xE0180A06.toInt() })
         }
-        c.restore(); out
+        if (stack) faces.title(c, CardType.AMBUSH.ordinal, bw, bh, LyingStack.ROOM)
+        c.restore(); if (stack) faces.edge(c, CardType.AMBUSH.ordinal, bw, bh); out
     }
     private val blade = android.graphics.Path()
     /** A few blades of grass before the fox, moving a little. */
     private fun blades(c: Canvas, x: Float, y: Float, now: Long) {
         val t = if (Fire.calm) 0f else now % 100_000 / 1000f; val l = x - w * 0.45f; val base = y + h * 0.47f
-        c.save(); c.clipRect(x - w * 0.46f, y - h * 0.5f, x + w * 0.46f, y + h * 0.47f)
+        c.save(); c.clipRect(x - w * 0.46f, y - h * 0.5f, x + w * 0.46f, y + h * (if (stack) 0.35f else 0.47f))
         for (n in 0..7) {
             val bx = l + w * 0.9f * (n + 0.5f) / 8f; val tall = h * (0.30f + 0.13f * ((n * 5) % 4) / 3f) * (if (n in 3..4) 0.72f else 1f); val lean = w * (((n * 3) % 5 - 2) * 0.045f + 0.035f * sin(t * 1.1f + n * 0.9f)); val r = w * 0.022f
             blade.rewind(); blade.moveTo(bx - r, base); blade.quadTo(bx - r + lean * 0.2f, base - tall * 0.6f, bx + lean, base - tall); blade.quadTo(bx + r + lean * 0.2f, base - tall * 0.5f, bx + r, base); blade.close()
@@ -141,19 +143,37 @@ class LyingRow(context: Context, /** One card, mockup pixels. */ private val car
         c.drawBitmap(b, m, fine); fine.alpha = 255
     }
 
-    private fun sizeOf(i: Int) = spot?.invoke(i)?.get(2)?.div(w) ?: 1f
-    private fun xOf(i: Int) = spot?.invoke(i)?.get(0) ?: w / 2 + i * step
-    private fun yOf(i: Int) = spot?.invoke(i)?.get(1) ?: height / 2f
+    // ---- the stack ----
+    private var placed: List<FloatArray> = emptyList(); private var placedFor: Any? = null
+    /** Where the cards that lie there have their places: middle and size of each. */
+    private fun places(): List<FloatArray> {
+        val l = items.filter { it.s == S.LIE || it.s == S.IN }.map { it.l.card }; val key = Triple(l, width, height); if (key == placedFor || width == 0) return placed
+        placedFor = key; placed = LyingStack.of(width / U.u, height / U.u, cardW.toFloat(), l.map { faces.lines(it.ordinal, LyingStack.ROOM) }).map { floatArrayOf(U.px(it.x), U.px(it.y), it.w / cardW) }; return placed
+    }
+    /** It slides to its place when another card comes or goes. True: on its way. */
+    private fun slide(i: LyingItems.Item, to: FloatArray?, dt: Float): Boolean {
+        to ?: return false; val a = i.at; if (a == null || Fire.calm) { i.at = to.copyOf(); return false }
+        var far = false; val e = 1f - kotlin.math.exp(-9f * dt)
+        for (k in 0..2) { val d = to[k] - a[k]; if (abs(d) > (if (k == 2) 0.004f else 0.6f)) { a[k] += d * e; far = true } else a[k] = to[k] }
+        return far
+    }
+    private fun sizeOf(i: Int) = if (stack) places().getOrNull(i)?.get(2) ?: 1f else spot?.invoke(i)?.get(2)?.div(w) ?: 1f
+    private fun xOf(i: Int) = if (stack) places().getOrNull(i)?.get(0) ?: w / 2 else spot?.invoke(i)?.get(0) ?: w / 2 + i * step
+    private fun yOf(i: Int) = if (stack) places().getOrNull(i)?.get(1) ?: h / 2 else spot?.invoke(i)?.get(1) ?: height / 2f
     override fun onDraw(c: Canvas) {
         if (items.isEmpty()) { last = 0L; return }
         val now = android.os.SystemClock.uptimeMillis(); row.tidy(now); val dt = if (last == 0L) 0f else ((now - last) / 1000f).coerceAtMost(0.1f); last = now
         var moving = false; var fox = false; var place = 0
-        for (i in items.toList()) {
+        // In a stack the front card is drawn last, and over it the one that works or leaves.
+        val order = if (!stack) items.toList() else { val to = places(); var n = 0; for (i in items) if (slide(i, if (i.s == S.LIE || i.s == S.IN) to.getOrNull(n++) else null, dt)) moving = true
+            items.reversed().sortedBy { if (it.workAt > 0 || it.s == S.OUT || it.s == S.SPRING) 1 else 0 } }
+        for (i in order) {
             i.age += dt; i.shown += dt
-            val x = xOf(place); val y = yOf(place); val z = sizeOf(place)
+            val at = if (stack) i.at else null
+            val x = at?.get(0) ?: xOf(place); val y = at?.get(1) ?: yOf(place); val z = at?.get(2) ?: sizeOf(place)
             if (i.s == S.LIE || i.s == S.IN) place++
             val mid = middle?.invoke()
-            c.save(); if (i.s == S.LIE) c.scale(z, z, x, y)
+            c.save(); if (i.s == S.LIE || stack && i.s == S.OUT) c.scale(z, z, x, y)
             val busy = if (i.s == S.SPRING) i.age * 1000 / SHAKE else if (i.workAt > 0) (now - i.workAt) / SHAKE else 1f
             if (busy < 1f) { moving = true; shake(c, i.l.card, x, y, busy) }
             when (i.s) {
@@ -172,18 +192,18 @@ class LyingRow(context: Context, /** One card, mockup pixels. */ private val car
                         val t = (i.shown + i.blink) % 6f; val shut = if (t < 0.36f) sin(t / 0.36f * PI.toFloat()) else 0f; if (t < 0.36f || t > 5.8f) moving = true
                         lie(c, fox(shut < 0.5f), x, y, 1f, 1f, 1f); blades(c, x, y, now)
                         if (shut < 0.5f) for (e in EYES) Fire.glow(c, context, x + (e.x - 0.5f) * w, y + (e.y - 0.5f) * h, w * 0.10f, w * 0.08f, 0.35f + 0.12f * sin(now % 100_000 / 700f))
-                        if (badge(c, i, x, y, now)) moving = true
+                        if (badge(c, i, x, y, now, z)) moving = true
                     }
-                } else { lie(c, face(i.l.card.ordinal), x, y, 1f, 1f, 1f); if (badge(c, i, x, y, now)) moving = true }
+                } else { lie(c, face(i.l.card.ordinal), x, y, 1f, 1f, 1f); if (badge(c, i, x, y, now, z)) moving = true }
                 S.SPRING -> {
                     moving = true
                     // The eyes flare up, at [JUMP] it leaps over the table, then the card burns up in gold.
                     val tx = mid?.x ?: x; val ty = mid?.y ?: (y - h)
                     if (i.age < JUMP) {
-                        val f = (i.age / JUMP); lie(c, fox(true), x, y, 1f + 0.06f * f, 1f, 1f)
+                        val f = (i.age / JUMP); lie(c, fox(true), x, y, (if (stack) z else 1f) + 0.06f * f, 1f, 1f)
                         for (e in EYES) Fire.glow(c, context, x + (e.x - 0.5f) * w, y + (e.y - 0.5f) * h, w * (0.10f + 0.34f * f), w * (0.08f + 0.22f * f), 0.5f + 0.5f * f)
                     } else {
-                        val q = ((i.age - JUMP) / 0.32f).coerceAtMost(1f); val e = 1 - (1 - q) * (1 - q); val k = 1f + (BIG / cardW - 1f) * e
+                        val q = ((i.age - JUMP) / 0.32f).coerceAtMost(1f); val e = 1 - (1 - q) * (1 - q); val k0 = if (stack) z else 1f; val k = k0 + (BIG / cardW - k0) * e
                         val cx = x + (tx - x) * e; val cy = y + (ty - y) * e - sin(e * PI.toFloat()) * h * 0.6f
                         if (!i.swapped) { i.swapped = true; TableSounds.cardDown(0.9f, 320) }
                         val b = ((i.age - JUMP - HOLD) / 1.05f).coerceAtLeast(0f)
@@ -202,11 +222,11 @@ class LyingRow(context: Context, /** One card, mockup pixels. */ private val car
                 // Its turns are over: it opens its eyes, turns away and walks off the table, step by step.
                 S.OUT -> if (i.l.card == CardType.AMBUSH) {
                     moving = true; val q = (i.age / WALK_S).coerceAtMost(1f); val e = q * q * (3 - 2 * q); val step = if (Fire.calm) 0f else sin(q * 7 * PI.toFloat())
-                    c.save(); c.translate(-e * (x + w * 0.8f), -abs(step) * h * 0.07f); c.rotate(step * 5f * min(1f, q * 6f), x, y + h / 2); lie(c, fox(true), x, y, 1f, 1f, 1f); c.restore()
+                    c.save(); c.translate(-e * away(x, 0.8f), -abs(step) * h * 0.07f); c.rotate(step * 5f * min(1f, q * 6f), x, y + h / 2); lie(c, fox(true), x, y, 1f, 1f, 1f); c.restore()
                     if (q >= 1f) items.remove(i)
                 } else {
                     moving = true; val q = (i.age / 0.55f).coerceAtMost(1f)
-                    lie(c, face(i.l.card.ordinal), x - q * q * (x + w), y, 1f, 1f, 1f - q * 0.4f)
+                    lie(c, face(i.l.card.ordinal), x - q * q * away(x, 1f), y, 1f, 1f, 1f - q * 0.4f)
                     if (q >= 1f) items.remove(i)
                 }
             }
@@ -236,8 +256,13 @@ class LyingRow(context: Context, /** One card, mockup pixels. */ private val car
     }
 
     /** How many turns it still works, at its lower corner; a card without a number waits for something. True: it still pulses. */
-    private fun badge(c: Canvas, i: LyingItems.Item, x: Float, y: Float, now: Long): Boolean {
+    /** How far to the left a card goes that leaves the table; in the column beside the board it goes to the right, off the screen. */
+    private fun away(x: Float, k: Float) = if (stack) -(width - x + w) else x + w * k
+    private fun badge(c: Canvas, i: LyingItems.Item, x: Float, y: Float, now: Long, z: Float = 1f): Boolean {
         val n = i.l.left ?: return false; val q = if (i.pulseAt == 0L) 1f else (now - i.pulseAt) / TurnBadge.PULSE.toFloat(); val r = U.px(TurnBadge.R)
+        if (stack) { // Beside the name, as large as elsewhere however small the card is.
+            val s = LyingStack.badge(count) / TurnBadge.R / z; val bx = x + w / 2 - U.px(LyingStack.inset(cardW * z, count)) / z; val by = y + h / 2 - r * s - U.px(1) / z
+            c.save(); c.scale(s, s, bx, by); TurnBadge.draw(c, context, bx, by, n, last = n == 1, pulse = q); c.restore(); return q < 1f }
         TurnBadge.draw(c, context, x + w / 2 - r * 0.75f, y + h / 2 - r * 0.85f, n, last = n == 1, pulse = q); return q < 1f
     }
 

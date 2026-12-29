@@ -50,8 +50,8 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         const val TONE_MS = 30_000L
         /** How long the card that lasts several turns says what it wants. */
         private const val ASK_BLUETOOTH = 7
-        /** A card lying on the table of a phone, mockup pixels. */
-        const val LOW_CARD = 56
+        /** A card lying on the table of a phone, mockup pixels, at most. */
+        const val LOW_CARD = 144
         const val TASK_MS = 4000L
         /** The paw over her cards, picture pixels. */
         const val PAW_W = 125; const val PAW_H = 90
@@ -747,7 +747,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
     /** The cards that stay on the table, per side (V062). */
     private val lying21 = mutableMapOf<PieceColor, Lying>()
     private fun handOf(side: PieceColor) = fxOrNull?.handView(side)
-    private fun lyingRow(side: PieceColor, w: Int, down: Boolean = false) = Lying(this, w, down, mine = !down).also { v ->
+    private fun lyingRow(side: PieceColor, w: Int, down: Boolean = false, stack: Boolean = false) = Lying(this, w, down, mine = !down, stack = stack).also { v ->
         lying21[side] = v
         v.middle = { (slotView21 ?: midSlot21)?.takeIf { it.width > 0 }?.let { m -> Look.toWindow(m, m.width / 2f, m.height / 2f).let { Look.fromWindow(v, it.x, it.y) } } }
         v.onHold = { l -> closeTip(); lookAt(l) }
@@ -854,7 +854,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         val v = task21 ?: return; val to = lying21[humanSide()]
         if (tucking || v.visibility != View.VISIBLE) return
         if (to == null || v.width == 0 || io.github.excusemi.dungeonchess.fx.fire.Fire.calm) { v.visibility = View.GONE; return }
-        tucking = true; val a = Look.toWindow(v, v.width * 0.2f, v.height / 2f); val b = Look.toWindow(to, U21.px(68), to.height / 2f); val turned = if (setup.flipScreen && phone == null) -1 else 1
+        tucking = true; val a = Look.toWindow(v, v.width * 0.2f, v.height / 2f); val b = Look.toWindow(to, if (phone != null) to.width / 2f else U21.px(68), to.height / 2f); val turned = if (setup.flipScreen && phone == null) -1 else 1
         v.pivotX = v.width * 0.2f; v.pivotY = v.height / 2f
         v.animate().translationX((b.x - a.x) * turned).translationY((b.y - a.y) * turned).scaleX(0.4f).scaleY(0.4f).alpha(0f).setDuration(450).withEndAction { if (tucking) { tucking = false; v.visibility = View.GONE } }.start()
     }
@@ -928,10 +928,12 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
     private var frame21: FrameLayout? = null; private var handSlot: View? = null; private var talkSlot: FrameLayout? = null
     /** The shape of the screen decides, not the board: null on the Evo and on anything as high as that. */
     private fun phoneTable() = PhoneTable.of(this)
+    /** Phone: under the hand, so that a card that is dragged goes over everything on the table. */
+    private fun onTable(v: View, l: FrameLayout.LayoutParams) { val t = table21!!; val at = handSlot?.let { t.indexOfChild(it) } ?: -1; if (at < 0) t.addView(v, l) else t.addView(v, at, l) }
     /** Everything the Evo's table has, in its place on a phone ([PhoneTable]). */
     private fun placePhone(t: PhoneTable, bub: io.github.excusemi.dungeonchess.fx.ui21.Bubble, keys: View, mana: io.github.excusemi.dungeonchess.fx.ui21.ManaRow, hand: FrameLayout, banner: FrameLayout,
                            slot: View, cap: View, setBox: View, ask: View, bar: View, you: PieceColor) {
-        val U = U21; val table = table21!!; val floor = tray21!!.floor
+        val U = U21; val table = table21!!; handSlot = hand
         fun params(b: PhoneTable.Box) = FrameLayout.LayoutParams(U.ipx(b.w), U.ipx(b.h)).apply { leftMargin = U.ipx(b.x); topMargin = U.ipx(b.y) }
         fun put(v: View?, b: PhoneTable.Box) { v?.layoutParams = params(b) }
         // The board: under everything else on the table.
@@ -939,17 +941,17 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         boardView.edge = true; boardView.black = builtYouBlack; boardView.turn = 0; boardView.onTap = null; boardView.contentDescription = "board"
         frame21 = FrameLayout(this).apply { background = io.github.excusemi.dungeonchess.fx.ui21.PanelDrawable(corner = 0.5f); contentDescription = "board_frame"
             addView(boardView, FrameLayout.LayoutParams(U.ipx(t.board.w), U.ipx(t.board.h), Gravity.CENTER)) }
-        table.addView(frame21, 0, params(t.frame))
+        table.addView(io.github.excusemi.dungeonchess.fx.table.TableTop(this), 0, params(t.wood)); table.addView(frame21, 1, params(t.frame))
         (maiaLabel?.parent as? android.view.ViewGroup)?.let { p -> p.removeView(maiaLabel)
-            maiaLabel = io.github.excusemi.dungeonchess.fx.table.NamePlate(this, flat = true).apply { text = bossLine(setup[builtYouBlack].elo); contentDescription = "maia_level"; explains("level", R.string.tip_level) }.also { table.addView(it, params(t.name)) } }
+            maiaLabel = io.github.excusemi.dungeonchess.fx.table.NamePlate(this, flat = true).apply { text = bossLine(setup[builtYouBlack].elo); contentDescription = "maia_level"; explains("level", R.string.tip_level) }.also { onTable(it, params(t.name)) } }
         for (side in listOf(you.opposite, you)) { (taken21[side]?.parent as? android.view.ViewGroup)?.removeView(taken21[side])
-            taken21[side] = TakenView(this, white = side == PieceColor.BLACK, brief = true).also { v -> v.setOnClickListener { takenTip(v, side) }; table.addView(v, params(if (side == you) t.takenYours else t.takenHis)) } }
-        put(bar, t.bar); put(clocks, t.clock); put(mana, t.gems); mana.room = t.gems.w.toFloat()
-        put(fires[you], t.fire); put(hand, t.hand); handSlot = hand
+            taken21[side] = TakenView(this, white = side == PieceColor.BLACK, brief = true).also { v -> v.setOnClickListener { takenTip(v, side) }; onTable(v, params(if (side == you) t.takenYours else t.takenHis)) } }
+        put(bar, t.bar); put(clocks, t.clock); put(mana, t.gems); mana.room = t.gems.w.toFloat(); mana.free = 16f
+        put(fires[you], t.fire); put(hand, t.hand)
         holds.forEach { h -> put(h.resign, t.resign); put(h.draw, t.draw) }
         // The pile is drawn in its own size: made smaller around its corner.
         deck21?.let { d -> d.layoutParams = FrameLayout.LayoutParams(U.ipx(116), U.ipx(130)).apply { leftMargin = U.ipx(t.pile.x); topMargin = U.ipx(t.pile.y) }; d.pivotX = 0f; d.pivotY = 0f; val k = minOf(t.pile.w / 116f, t.pile.h / 130f); d.scaleX = k; d.scaleY = k }
-        (lying21[you]?.parent as? android.view.ViewGroup)?.removeView(lying21[you]); table.addView(lyingRow(you, LOW_CARD), table.indexOfChild(hand).coerceAtLeast(1), params(t.lying)) // under the hand: a card that is dragged goes over it
+        (lying21[you]?.parent as? android.view.ViewGroup)?.removeView(lying21[you]); onTable(lyingRow(you, LOW_CARD, stack = true), params(t.lying))
         put(activeBox, t.lights); put(missionChip, t.lights.copy(x = t.lights.right - 88, w = 88)); put(chips21, t.lights)
         (missions.layoutParams as FrameLayout.LayoutParams).let { it.gravity = Gravity.TOP; it.topMargin = U.ipx(t.strip.y); it.bottomMargin = 0; it.leftMargin = U.ipx(8); it.rightMargin = U.ipx(8) }
         put(skipKey, PhoneTable.Box(118, 14 + t.top, 186, 72)); put(buttons, t.answers)
@@ -1324,7 +1326,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         val v = doors21 ?: io.github.excusemi.dungeonchess.fx.table.FrogsRow(this, signsOnly = phone != null).also { v -> doors21 = v; v.onPick = { dg.pickDoor(it) }; v.onSeen = { dg.closeAnswer() }; doorsOf = d?.moves ?: a?.moves
             // Two players: in the middle, turned to whose card it is. One: under the name of the boss, over your own cards on the table.
             if (split21) { v.rotation = setup.seat((a?.side ?: dg.sideToMove) == PieceColor.WHITE).toFloat(); stage.addView(v, FrameLayout.LayoutParams(U21.ipx(620), -2, Gravity.CENTER)) }
-            else table21!!.addView(v, FrameLayout.LayoutParams(U21.ipx(704), -2).apply { leftMargin = U21.ipx(8); topMargin = U21.ipx(phone?.strip?.y ?: 1052) }) } // clear of the claws on the table (owner photo 12-29)
+            else onTable(v, FrameLayout.LayoutParams(U21.ipx(704), -2).apply { leftMargin = U21.ipx(8); topMargin = U21.ipx(phone?.strip?.y ?: 1052) }) } // clear of the claws on the table (owner photo 12-29)
         if (d != null) v.set(d.moves.map { io.github.excusemi.dungeonchess.fx.ui21.MoveLine.of(it, secret = true) }, d.moves.map(::doorText), dg.doorNow(now()), dg.doorPicked)
         else if (a != null) { val bot = dg.isBot(a.side)
             v.set(a.moves.map { io.github.excusemi.dungeonchess.fx.ui21.MoveLine.of(it, secret = true) }, a.moves.map(::doorText), null, null)
@@ -1337,8 +1339,8 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
     private var liftOf: DungeonGame.Lifted? = null; private var lift21: io.github.excusemi.dungeonchess.fx.table.BookRow? = null
     private fun bookRow(side: PieceColor, one: Boolean, n: Int = 1, find: Boolean = false) = phone?.let { t ->
         // One sign beside the gems; more of them, and the key to the book, take the whole strip.
-        val wide = if (n == 1 && !find) t.lying.w else (t.strip.w - (if (find) 82 else 0) - (n - 1) * 4) / n
-        io.github.excusemi.dungeonchess.fx.table.BookRow(this, wide, signs = true).also { v -> table21!!.addView(v, FrameLayout.LayoutParams(-2, -2).apply { topMargin = U21.ipx(t.strip.y); leftMargin = U21.ipx(if (n == 1 && !find) t.lying.x else t.strip.x) }) }
+        val wide = if (n == 1 && !find) t.lights.w else (t.strip.w - (if (find) 82 else 0) - (n - 1) * 4) / n
+        io.github.excusemi.dungeonchess.fx.table.BookRow(this, wide, signs = true).also { v -> onTable(v, FrameLayout.LayoutParams(-2, -2).apply { topMargin = U21.ipx(t.strip.y); leftMargin = U21.ipx(if (n == 1 && !find) t.lights.x else t.strip.x) }) }
     } ?: io.github.excusemi.dungeonchess.fx.table.BookRow(this, if (split21) io.github.excusemi.dungeonchess.fx.table.BookRow.NARROW else io.github.excusemi.dungeonchess.fx.table.BookRow.WIDE).also { v ->
         if (split21) { v.rotation = setup.seat(side == PieceColor.WHITE).toFloat(); stage.addView(v, FrameLayout.LayoutParams(U21.ipx(io.github.excusemi.dungeonchess.fx.table.BookRow.NARROW), -2, Gravity.CENTER)); if (one) v.translationY = U21.px(184) * (if (v.rotation == 0f) 1 else -1) }
         else table21!!.addView(v, FrameLayout.LayoutParams(U21.ipx(704), -2).apply { leftMargin = U21.ipx(8); topMargin = U21.ipx(if (herGems != null) 1052 else 952) }) }
@@ -1530,7 +1532,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
     private fun refreshHints(tr: io.github.excusemi.dungeonchess.fx.ui21.Tray, may: Boolean) {
         val l = dg.hintsNow(); val on = may && (l.size > 1 || l.size == 1 && dg.hintNow == null)
         val row = hintRow ?: if (!on) return else LinearLayout(this).apply { contentDescription = "hint_row"; gravity = Gravity.CENTER; hintRow = this
-            tr.floor.addView(this, FrameLayout.LayoutParams(-2, -2, if (slotView21 != null) Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL else Gravity.CENTER).apply { if (slotView21 != null) bottomMargin = U21.ipx(34); phone?.let { gravity = Gravity.TOP or Gravity.START; bottomMargin = 0; leftMargin = U21.ipx(it.lying.x); topMargin = U21.ipx(it.lying.y - it.frame.y) } }); hintKey = null }
+            tr.floor.addView(this, FrameLayout.LayoutParams(-2, -2, if (slotView21 != null) Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL else Gravity.CENTER).apply { if (slotView21 != null) bottomMargin = U21.ipx(34); phone?.let { gravity = Gravity.TOP or Gravity.START; bottomMargin = 0; leftMargin = U21.ipx(it.lights.x); topMargin = U21.ipx(it.lights.y - it.frame.y) } }); hintKey = null }
         row.show(on, View.GONE)
         if (!on) return
         val key = l to dg.hintNow
@@ -1626,12 +1628,12 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         // The keys to answer with stand where your waiting cards, the light chips and the taken pieces are: those wait.
         if (!split21) {
             val asking = keyBoxes.values.any { it.isShown && it.childCount > 0 }
-            for (v in listOf(activeBox, lying21[humanSide()])) v?.let { it.alpha = if (asking) 0f else 1f }
-            deck21?.alpha = if (asking || pileAway) 0f else 1f
+            for (v in listOf(activeBox, lying21[humanSide()].takeIf { phone == null })) v?.let { it.alpha = if (asking) 0f else 1f }
+            deck21?.alpha = if (asking && phone == null || pileAway) 0f else 1f
             if (asking) buttons.bringToFront()
             fires.values.forEach { it.modest = asking }
             // The lights share the strip with your cards on the table.
-            val room = phone?.let { it.lights.w - dg.lying(humanSide()).size.coerceAtMost(3) * LOW_CARD * 1.12f - 4 } ?: (692f - dg.lying(humanSide()).size.coerceAtMost(3) * 136 * 1.12f - 8); val need = (0 until activeBox.childCount).sumOf { activeBox.getChildAt(it).layoutParams.width } / U21.u
+            val room = phone?.let { it.lights.w.toFloat() } ?: (692f - dg.lying(humanSide()).size.coerceAtMost(3) * 136 * 1.12f - 8); val need = (0 until activeBox.childCount).sumOf { activeBox.getChildAt(it).layoutParams.width } / U21.u
             val k = (room / need.coerceAtLeast(1f)).coerceAtMost(1f); activeBox.pivotX = activeBox.width.toFloat(); activeBox.pivotY = activeBox.height / 2f; activeBox.scaleX = k; activeBox.scaleY = k
         }
         refreshChoice()
@@ -1905,7 +1907,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
             else if (playing && setup.battle && offer == null && dg.game.moves.isNotEmpty()) add(kitText(U.px(30), U.DIM).apply { text = getString(R.string.no_takeback_thrown); gravity = Gravity.CENTER; contentDescription = "no_takeback" }, LinearLayout.LayoutParams.WRAP_CONTENT, 12)
             rule()
             item(getString(R.string.home_settings), K[0], "gear", 34f) { openSettings(c) }
-            add(LightRow(this, 622, getString(R.string.row_brightness)) { b -> chosen = b.toDouble(); board.brightness = chosen }, LightRow.NAMED, 14)
+            if (AidlBoard.dims(this)) add(LightRow(this, 622, getString(R.string.row_brightness)) { b -> chosen = b.toDouble(); board.brightness = chosen }, LightRow.NAMED, 14)
             fun pick(label: Int, labels: List<Int>, sel: Int, w: Int, tag: String, go: (Int) -> Unit) {
                 val row = FrameLayout(this)
                 row.addView(kitText(U.px(30), U.BONE, true).apply { text = getString(label); gravity = Gravity.CENTER_VERTICAL; maxLines = 2 }, FrameLayout.LayoutParams(U.ipx(604 - labels.size * (w + 8)), U.ipx(88)).apply { leftMargin = U.ipx(10) })
@@ -1987,7 +1989,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
                 item(getString(R.string.yes), DungeonButton.Kind.DANGER) { close(); dg.resign(c) }
                 item(getString(R.string.no)) { fill() }
             }
-            item(getString(R.string.menu_brightness, Math.round(bright * 100).toInt())) {
+            if (AidlBoard.dims(this)) item(getString(R.string.menu_brightness, Math.round(bright * 100).toInt())) {
                 val b = Bright.light(Bright.step(bright.toFloat()) % Bright.STEPS + 1).toDouble()
                 getSharedPreferences("settings", MODE_PRIVATE).edit().putFloat(Bright.KEY, b.toFloat()).apply()
                 close(); board.brightness = b; showMenu(c)

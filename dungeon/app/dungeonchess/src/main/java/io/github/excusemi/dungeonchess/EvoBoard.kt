@@ -63,11 +63,16 @@ open class AidlBoard(context: Context, val pkg: String, private val onConnected:
 
         fun installed(context: Context, pkg: String) = try { context.packageManager.getPackageInfo(pkg, 0); true } catch (e: PackageManager.NameNotFoundException) { false }
 
-        /** This device is no Evo, so the board is an Air. */
-        fun air(context: Context) = !installed(context, EVO_PACKAGE) && !installed(context, EMU_PACKAGE)
         /** The real Evo when its launcher is there, else the emulator board, else an Air. */
+        fun kind(there: (String) -> Boolean) = listOf(EVO_PACKAGE, EMU_PACKAGE).firstOrNull(there) ?: AIR
+        fun kind(context: Context) = kind { installed(context, it) }
+        /** This device is no Evo, so the board is an Air, connected or not. */
+        fun air(context: Context) = kind(context) == AIR
+        /** An Air's lights are only on or off: there is no brightness to choose. */
+        fun dims(kind: String) = kind != AIR
+        fun dims(context: Context) = dims(kind(context))
         fun create(context: Context, onConnected: (Boolean) -> Unit): AidlBoard =
-            if (installed(context, EVO_PACKAGE)) EvoBoard(context, onConnected) else if (installed(context, EMU_PACKAGE)) EmuBoard(context, onConnected) else AirBoard(context, onConnected)
+            when (kind(context)) { EVO_PACKAGE -> EvoBoard(context, onConnected); EMU_PACKAGE -> EmuBoard(context, onConnected); else -> AirBoard(context, onConnected) }
     }
 }
 

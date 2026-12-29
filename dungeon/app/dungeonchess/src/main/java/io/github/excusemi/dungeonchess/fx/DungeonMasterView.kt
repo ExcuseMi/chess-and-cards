@@ -57,7 +57,9 @@ class DungeonMasterView(context: Context, lineOnly: Boolean = false) : LinearLay
 
     enum class Face(val id: String) { NEUTRAL("neutral"), SPEAKING("speaking"), PLEASED("pleased"), AMUSED("amused"), SURPRISED("surprised") }
 
-    fun clear() { if (hasText()) { line.animate().cancel(); line.text = ""; var p = parent; while (p is View) { p.invalidate(); p = p.parent } } }
+    /** Read: a line does not stay hanging there (owner, 12-29). */
+    private val gone = Runnable { if (hasText()) line.animate().alpha(0f).setDuration(FADE).withEndAction { clear() }.start() }
+    fun clear() { removeCallbacks(gone); if (hasText()) { line.animate().cancel(); line.text = ""; var p = parent; while (p is View) { p.invalidate(); p = p.parent } } }
     fun hasText() = line.text.isNotEmpty()
     /** Takes [text] away, unless something else is said meanwhile. */
     fun unsay(text: String) { if (line.text.toString() == text) clear() }
@@ -73,8 +75,9 @@ class DungeonMasterView(context: Context, lineOnly: Boolean = false) : LinearLay
             line.maxLines = 6
         }
         if (!narrow) line.text = text
-        line.alpha = 0f
-        line.animate().alpha(1f).setDuration(350).start()
+        line.animate().cancel(); line.alpha = 0f
+        line.animate().alpha(1f).setDuration(350).withEndAction(null).start()
+        removeCallbacks(gone); postDelayed(gone, stays(text))
         portrait.speak(face, 2500L + text.length * 40L)
     }
 
@@ -180,6 +183,9 @@ class DungeonMasterView(context: Context, lineOnly: Boolean = false) : LinearLay
     }
 
     companion object {
+        private const val FADE = 300L
+        /** How long [text] stays: time to read it calmly, never longer than eight seconds. */
+        fun stays(text: String) = (2000L + text.length * 60L).coerceIn(3000L, 8000L)
         fun loadTexts(context: Context): JSONObject? {
             val lang = context.resources.configuration.locales[0].language
             for (l in listOf(lang, "en")) runCatching {

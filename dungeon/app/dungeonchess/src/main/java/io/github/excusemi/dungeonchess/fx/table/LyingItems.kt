@@ -8,7 +8,7 @@ class LyingItems {
     enum class S { IN, LIE, SPRING, OUT }
     class Item(var l: DungeonGame.Lying) { var s = S.IN; var age = 0f; val blink = 3f + 3f * Math.random().toFloat(); var burn: Any? = null; var shown = 0f; var swapped = false; /** Since when it does not lie there any more. */ var left = -1L
         /** It works since [workAt] (0: not now); [due]: it still has to; [leaves]: after that it is used up; [gems] fly from it. */
-        var workAt = 0L; /** Since when its number is one lower. */ var pulseAt = 0L; var due = false; var leaves = false; var gems = 0
+        var workAt = 0L; /** Where it is drawn now, in a stack: x, y and size; it slides when another comes or goes. */ var at: FloatArray? = null; /** Since when its number is one lower. */ var pulseAt = 0L; var due = false; var leaves = false; var gems = 0
         val works get() = due || workAt > 0
         val lies get() = (s == S.IN || s == S.LIE) && !leaves }
     val items = ArrayList<Item>()

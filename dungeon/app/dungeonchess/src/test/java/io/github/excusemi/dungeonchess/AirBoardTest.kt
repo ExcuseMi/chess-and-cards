@@ -35,4 +35,14 @@ class AirBoardTest {
     }
 
     @Test fun names() { assertTrue(AirWire.isAir("Chessnut Air\n")); assertTrue(AirWire.isAir("Chessnut Air+")); assertFalse(AirWire.isAir("Chessnut Evo")); assertFalse(AirWire.isAir("JBL")) }
+
+    /** Its lights are on or off: no page offers a brightness, the Evo and the pretend board keep theirs. */
+    @Test fun onlyAnAirHasNoBrightness() {
+        assertEquals(AidlBoard.EVO_PACKAGE, AidlBoard.kind { true }); assertEquals(AidlBoard.EMU_PACKAGE, AidlBoard.kind { it == AidlBoard.EMU_PACKAGE }); assertEquals(AidlBoard.AIR, AidlBoard.kind { false })
+        assertTrue(AidlBoard.dims(AidlBoard.EVO_PACKAGE)); assertTrue(AidlBoard.dims(AidlBoard.EMU_PACKAGE)); assertFalse(AidlBoard.dims(AidlBoard.AIR))
+        val src = java.io.File("src/main/java/io/github/excusemi/dungeonchess"); val game = java.io.File(src, "GameActivity.kt").readLines(); val set = java.io.File(src, "SetupActivity.kt").readText()
+        for (l in game.filter { "LightRow(" in it || "R.string.menu_brightness" in it }.also { assertEquals(2, it.size) }) assertTrue(l, l.trim().startsWith("if (AidlBoard.dims(this)) "))
+        val part = set.substringAfter("if (AidlBoard.dims(this)) {").substringBefore("\n        }\n"); assertTrue("LightRow(" in part && "R.string.brightness_hint" in part)
+        assertEquals(1, Regex("LightRow\\(").findAll(set).count())
+    }
 }

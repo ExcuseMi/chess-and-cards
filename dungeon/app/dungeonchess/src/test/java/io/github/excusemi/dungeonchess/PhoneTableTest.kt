@@ -2,6 +2,7 @@ package io.github.excusemi.dungeonchess
 
 import io.github.excusemi.dungeonchess.PhoneTable.Box
 import io.github.excusemi.dungeonchess.fx.table.Boss
+import io.github.excusemi.dungeonchess.fx.table.LyingStack
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -12,7 +13,7 @@ class PhoneTableTest {
 
     /** What is there all the time. */
     private fun PhoneTable.always() = mapOf("back" to Box(14, keys, 96, 104), "keys" to Box(506, keys, 200, 104), "clock" to clock, "frame" to frame, "bar" to bar, "resign" to resign, "draw" to draw, "pile" to pile,
-        "gems" to gems, "lying" to lying, "fire" to fire, "cards" to cards)
+        "gems" to gems, "lights" to lights, "lying" to lying, "fire" to fire, "cards" to cards)
     private fun PhoneTable.edge() = mapOf("name" to name, "his" to takenHis, "yours" to takenYours)
     private fun apart(t: PhoneTable, m: Map<String, Box>) { val l = m.toList(); for (i in l.indices) for (j in 0 until i) assertTrue("${t.high}/${t.top}: ${l[i]} and ${l[j]}", !l[i].second.hits(l[j].second)) }
 
@@ -35,7 +36,24 @@ class PhoneTableTest {
         }
     }
 
-    @Test fun `the cards can be read and the board is large`() { for (t in phones.filter { it.high >= 1560 }) { assertTrue(t.card >= 146); assertEquals(606, t.frame.w); assertTrue(t.cards.h >= t.card * 3 / 2) } }
+    @Test fun `the cards can be read and the board is large`() { for (t in phones.filter { it.high >= 1560 }) { assertTrue(t.card >= 200); assertTrue(t.card * 3 <= 700); assertEquals(500, t.frame.w); assertTrue(t.cards.h >= t.card * 3 / 2 + 24)
+        assertTrue("the opponent keeps his height", t.frame.y >= 637) } }
+
+    /** Every number of cards that can lie there, with names of one and of two lines: all in the column, and each keeps its name and its number in sight. */
+    @Test fun `cards on the table show their name and number`() {
+        for (t in phones) for (n in 1..5) for (m in 0 until (1 shl n)) {
+            val two = List(n) { if (m shr it and 1 == 1) 2 else 1 }; val l = LyingStack.of(t.lying.w.toFloat(), t.lying.h.toFloat(), 144f, two); val r = LyingStack.badge(n); val what = "${t.high} $two $l"
+            assertEquals(what, n, l.size)
+            for ((i, c) in l.withIndex()) {
+                assertTrue(what, c.x - c.w / 2 >= 0 && c.y - c.h / 2 >= 0 && c.x + c.w / 2 - LyingStack.inset(c.w, n) + r <= t.lying.w && c.bottom <= t.lying.h)
+                assertTrue("$what large enough", c.w >= (if (n < 3) 136 else if (n < 4) 125 else if (n < 5) 110 else 86) - (if (t.high < 1560) 16 else 0))
+                // The name ends 4.5 % above the lower edge; two lines begin at 76 % of the height, one at 84 %.
+                if (i > 0) { val name = c.y - c.h / 2 + c.h * (if (two[i] > 1) 0.76f else 0.84f); assertTrue("$what name", name >= l[i - 1].bottom); assertTrue("$what number", c.bottom - 2 * r - 1 >= l[i - 1].bottom) }
+                assertTrue("the name ends before the number", c.w * (LyingStack.MID + LyingStack.ROOM / 2) <= c.w - LyingStack.inset(c.w, n) - r)
+            }
+        }
+        assertEquals(emptyList<LyingStack.Lies>(), LyingStack.of(160f, 300f, 144f, emptyList()))
+    }
 
     @Test fun `the end has room for its rows and the board of the lesson`() { for (t in phones) { assertTrue(t.endRow(0).bottom <= t.high - 16); for (n in 1..3) assertTrue(!t.endRow(n).hits(t.endRow(n - 1)))
         for (four in listOf(false, true)) assertTrue("${t.high}/${t.top} $four ${t.endBoard(four)}", t.endBoard(four) >= 300) } }

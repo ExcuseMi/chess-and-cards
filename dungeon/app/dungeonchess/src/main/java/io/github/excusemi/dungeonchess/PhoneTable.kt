@@ -5,7 +5,7 @@ import io.github.excusemi.dungeonchess.fx.table.Boss
 /**
  * One player against the computer on a phone (dungeon/AIR.md): a screen less high than the Evo's, and a board without colours beside it. The board is
  * always there, with the colours the Evo's own board would show. Every place is here, in 1/720 of the width; [high] is the height of the screen,
- * [top] what a camera takes at the top edge. From top to bottom: opponent, board, gems, hand.
+ * [top] what a camera takes at the top edge. From top to bottom: opponent, board with the column of what lies on the table beside it, gems, hand.
  */
 class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a corner, where the keys are. */ corner: Boolean = false) {
     data class Box(val x: Int, val y: Int, val w: Int, val h: Int) {
@@ -14,9 +14,9 @@ class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a corner,
         fun holds(o: Box) = o.x >= x && o.y >= y && o.right <= right && o.bottom <= bottom
     }
     private val more = (high - 1560).coerceAtLeast(0); private val less = (1560 - high).coerceAtLeast(0)
-    /** One card in the hand; higher phones get larger ones. */
-    val card = minOf(175, 146 + more * 2 / 3) - less / 10
-    private val size = 606 - less * 36 / 100
+    /** One card in the hand, up to three beside each other; higher phones get larger ones. */
+    val card = minOf(224, 200 + more * 2 / 3) - less / 6
+    private val size = 500 - less * 36 / 100
 
     /** The upper edge of the keys: back, "?" and pause. */
     val keys = if (corner) top + 8 else 14
@@ -25,29 +25,32 @@ class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a corner,
     private val first = maxOf(14, top + 2)
 
     /** The cards themselves, and the view they are drawn in: it goes a little under the edge. */
-    val cards = Box(0, high - card * 3 / 2 - 4, 720, card * 3 / 2 + 4)
-    val hand = Box(0, cards.y - 20, 720, high + 10 - cards.y + 20)
-    /** Between board and hand: gems, cards on the table, lights, fire; or, in its place, what there is to do. */
+    val cards = Box(0, high - card * 3 / 2 - UNDER, 720, card * 3 / 2 + UNDER)
+    val hand = Box(0, cards.y - 20, 720, high - cards.y + 20)
+    /** Between board and hand: gems, lights, fire; or, in its place, what there is to do. */
     val strip = Box(8, cards.y - 90, 704, 84)
     /** The iron plate the board lies in, and the board with its letters. */
     val frame = Box(4, strip.y - 4 - size, size, size)
     val board = Box(frame.x + 8, frame.y + 8, size - 16, size - 16)
 
+    /** The table top, from its far edge down: the opponent sits behind it. */
+    val wood = Box(0, frame.y - 4, 720, high - frame.y + 4)
+
     val gems = Box(10, strip.y, 324, 84)
-    val lying = Box(340, strip.y, 270, 84)
-    val lights = lying
+    /** The lights on the board, or one sign of the opening book. */
+    val lights = Box(340, strip.y, 270, 84)
     val fire = Box(618, strip.y - 4, 94, 88)
 
-    /** Right of the board: who is better, resign, draw, the pile. */
-    private val side = frame.right + 6; private val sideW = 720 - side - 6
-    private fun down(k: Int) = frame.y + k * frame.h / 606
-    val bar = Box(side, down(4), sideW, down(250) - down(4))
-    val resign = Box(side + (sideW - 84) / 2, down(272), 84, 84)
-    val draw = Box(resign.x, resign.bottom + 10, 84, 84)
-    val pile = Box(side, draw.bottom + 16, sideW, 116)
+    /** Right of the board: who is better with your cards on the table beside it, under them resign and draw, then the pile. */
+    private val side = frame.right + 4; private val sideW = 720 - side - 4
+    val pile = Box(side + (sideW - 100) / 2, frame.bottom - 120, 100, 112)
+    val resign = Box(side + sideW / 2 - 88, pile.y - 90, 80, 80)
+    val draw = Box(side + sideW / 2 + 8, resign.y, 80, 80)
+    val bar = Box(side, frame.y, 46, resign.y - 8 - frame.y)
+    val lying = Box(bar.right + 4, frame.y, 720 - bar.right - 8, bar.h)
 
-    /** On the upper edge of the frame: the name in the middle, what was taken beside it. */
-    val name = Box(frame.x + frame.w / 2 - 150, frame.y - 46, 300, 52)
+    /** On the upper edge of the frame: the name under his chin, what was taken beside it. */
+    val name = Box(200, frame.y - 46, 300, 52)
     val takenHis = Box(8, frame.y - 40, name.x - 16, 36)
     val takenYours = Box(name.right + 8, frame.y - 40, 720 - name.right - 16, 36)
 
@@ -74,6 +77,8 @@ class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a corner,
 
     companion object {
         const val TALK = 104
+        /** Free under the cards: the name stays clear of the edge and of the phone's own stripe there. */
+        private const val UNDER = 28
         /** For this screen; null on the Evo and on anything as high as that. */
         fun of(a: android.app.Activity): PhoneTable? {
             val wide: Int; val high: Int; val top: Int; var holes = emptyList<android.graphics.Rect>()

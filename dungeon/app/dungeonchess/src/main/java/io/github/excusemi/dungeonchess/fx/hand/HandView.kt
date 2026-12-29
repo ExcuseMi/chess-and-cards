@@ -130,6 +130,8 @@ class HandView(context: Context) : View(context) {
     fun cardWidth() = cw
     /** The width of one card in pixels, when the hand has less room than on the Evo; 0: the usual one, and one or two cards larger. */
     var cardWide = 0f; set(v) { if (v != field) { field = v; if (width > 0) onSizeChanged(width, height, width, height) } }
+    /** How much larger a card is under a finger: on a phone little, the cards are large there and it would cover the gems. */
+    private val sharp get() = if (cardWide > 0f) 1.07f else SHARP
     val count get() = cards.count { it.s == S.HAND }
     /** Maia's hand before the boss: a flat row of small upright cards; they are looked at, not dragged. */
     var mini = false
@@ -186,7 +188,7 @@ class HandView(context: Context) : View(context) {
     fun present(kind: Int, landed: () -> Unit) { toRead = kind; onRead = landed }
     private var toRead = -1; private var onRead: (() -> Unit)? = null; private var reading: Card? = null
     fun settle(): Boolean { toRead = -1; onRead = null; val c = reading ?: return false; reading = null; c.lift.target = 0f; if (c.s == S.DEAL) { c.s = S.HAND; c.landed = false; c.flip.target = 1f }; layoutTargets(); wake(); return true }
-    private fun readScale() = if (roomy) 1.85f else 1.35f
+    private fun readScale() = if (roomy && cardWide == 0f) 1.85f else 1.35f
     /** A tap: everything that is still on its way is there. */
     fun skipDeal() { val l = cards.filter { it.s == S.DEAL }; if (l.isEmpty()) return; l.forEach { it.s = S.HAND; it.landed = true }; layoutTargets(); l.forEach { there(it) }; wake() }
     private fun there(c: Card) { for (v in listOf(c.x, c.y, c.rot, c.scale)) v.snap(v.target); c.tiltX.snap(0f); (if (paw != null) 0f else 1f).let { c.flip.snap(it); c.flip.target = it } }
@@ -305,7 +307,7 @@ class HandView(context: Context) : View(context) {
     override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
         // Every card shows its cost, picture and name without a tap (0.6.1).
         if (mini) { ch = h.toFloat(); cw = ch / CardFaces.RATIO } else { cw = if (cardWide > 0f) cardWide * (CardFaces.BODY_W + 2f * CardFaces.PAD) / CardFaces.BODY_W else min(h.toFloat() / CardFaces.RATIO, w * CARD_W * (CardFaces.BODY_W + 2f * CardFaces.PAD) / CardFaces.BODY_W); ch = cw * CardFaces.RATIO }
-        if (mini) faces.warmUp(cw.toInt(), ch.toInt(), plain = true) else faces.warmUp((cw * SHARP).toInt(), (ch * SHARP).toInt())
+        if (mini) faces.warmUp(cw.toInt(), ch.toInt(), plain = true) else faces.warmUp((cw * sharp).toInt(), (ch * sharp).toInt())
         note("size ${w}x$h")
         layoutTargets()
         for (c in cards) if (c.s == S.HAND) { c.x.snap(c.x.target); c.y.snap(c.y.target); c.rot.snap(c.rot.target) }
@@ -424,7 +426,7 @@ class HandView(context: Context) : View(context) {
     /** The gap the others make for the card you hold, and the place it came from. */
     private var gapAt = -1; private var fromAt = 0
     private fun inHand() = fingerY > height - ch * 1.05f && nearBowl() < 0.3f
-    private fun place(x: Float): Int { val l = cards.filter { it.s == S.HAND || it.s == S.DEAL }; val n = l.size + 1; val body = cw * CardFaces.BODY_W / (CardFaces.BODY_W + 2f * CardFaces.PAD); val step = min(body * (if (n <= 2) fit(n) else 1f), if (n > 1) (width - body * 1.05f * fit(n)) / (n - 1) else body); return ((x - middle(n)) / step + (n - 1) / 2f).roundToInt().coerceIn(0, n - 1) }
+    private fun place(x: Float): Int { val l = cards.filter { it.s == S.HAND || it.s == S.DEAL }; val n = l.size + 1; val body = cw * CardFaces.BODY_W / (CardFaces.BODY_W + 2f * CardFaces.PAD); val step = min(body * (if (n <= 2 || cardWide > 0f) fit(n) else 1f), if (n > 1) (width - body * 1.05f * fit(n)) / (n - 1) else body); return ((x - middle(n)) / step + (n - 1) / 2f).roundToInt().coerceIn(0, n - 1) }
     /** Where the cards of [kinds] lie: the card itself, view-local. */
     fun rects(kinds: List<Int>): List<RectF> { layoutTargets(); if (paw != null) { val w = min(cw * CardFaces.BODY_W / (CardFaces.BODY_W + 2f * CardFaces.PAD), width / (kinds.size * 1.06f)); val h = w * CardFaces.BODY_H / CardFaces.BODY_W; return kinds.indices.map { k -> val x = width / 2f + (k - (kinds.size - 1) / 2f) * w * 1.06f; RectF(x - w / 2, 60f, x + w / 2, 60f + h) } }; val left = slots.toMutableList(); return kinds.mapNotNull { k -> left.firstOrNull { it.kind == k }?.let { left.remove(it); val w = cw * CardFaces.BODY_W / (CardFaces.BODY_W + 2f * CardFaces.PAD) / 2; RectF(it.restX - w, it.restY - w * 1.5f, it.restX + w, it.restY + w * 1.5f) } } }
     fun card(kind: Int, w: Int) = faces.card(kind, w, false)
@@ -432,7 +434,7 @@ class HandView(context: Context) : View(context) {
     fun picture(name: String): android.graphics.Bitmap = android.graphics.BitmapFactory.decodeResource(resources, resources.getIdentifier(name, "drawable", context.packageName), android.graphics.BitmapFactory.Options().apply { inScaled = false })
 
     /** One or two cards are larger; four of the other side a little smaller, so that they lie beside each other. */
-    private fun fit(n: Int): Float { val body = cw * CardFaces.BODY_W / (CardFaces.BODY_W + 2f * CardFaces.PAD); return if (mini) min(1f, (width - gap()) / (body * 1.05f * (n + beside).coerceAtLeast(1))) else if (n in 1..2 && roomy && cardWide == 0f) 1.3f else 1f }
+    private fun fit(n: Int): Float { val body = cw * CardFaces.BODY_W / (CardFaces.BODY_W + 2f * CardFaces.PAD); return if (mini) min(1f, (width - gap()) / (body * 1.05f * (n + beside).coerceAtLeast(1))) else if (cardWide > 0f) min(1f, (width - io.github.excusemi.dungeonchess.fx.ui21.U.px(24)) / (body * n.coerceAtLeast(1))) else if (n in 1..2 && roomy) 1.3f else 1f }
     /** Cards of this side that lie on the table: they share the row, after the hand (V062). */
     var beside = 0; set(v) { if (v != field) { field = v; layoutTargets(); wake() } }
     private fun gap() = if (beside > 0) cw * 0.10f else 0f
@@ -440,25 +442,29 @@ class HandView(context: Context) : View(context) {
     fun besideAt(i: Int): FloatArray { val n = cards.count { it.s == S.HAND || it.s == S.DEAL }; val body = cw * CardFaces.BODY_W / (CardFaces.BODY_W + 2f * CardFaces.PAD) * fit(n); val step = body * 1.05f; val g = if (n == 0) 0f else gap(); val all = (n + beside) * step + g
         return floatArrayOf(width / 2f - all / 2 + (n + i + 0.5f) * step + g, height / 2f, body) }
     /** Two large cards lie a little to the left: the bowl of fire stands on the right. */
-    private fun middle(n: Int) = width / 2f - (if (n == 2 && roomy && !mini && bowl != null) io.github.excusemi.dungeonchess.fx.ui21.U.px(38) else 0f)
+    private fun middle(n: Int) = width / 2f - (if (n == 2 && roomy && cardWide == 0f && !mini && bowl != null) io.github.excusemi.dungeonchess.fx.ui21.U.px(38) else 0f)
     /** The whole foot of the screen is for this hand. */
     var roomy = false
 
+    /** How much smaller the cards lie than one card alone: only on a phone. */
+    private var small = 1f
     private fun layoutTargets() {
         slots.clear(); cards.filterTo(slots) { it.s == S.HAND || it.s == S.DEAL && it.fly >= 0f }
         val all = slots.size; val n = all + (if (hole in 0..all) 1 else 0); val wide = if (n == all && gapAt >= 0) n + 1 else n
         val body = cw * CardFaces.BODY_W / (CardFaces.BODY_W + 2f * CardFaces.PAD)
+        // On a phone the gap for the card you hold counts: the others stay beside each other.
+        val f = fit(if (cardWide > 0f) wide else n); small = if (cardWide > 0f) f else 1f
         for ((j, c) in slots.withIndex()) {
             val i = if (n > all && j >= hole) j + 1 else if (gapAt >= 0 && n == all) (if (j >= gapAt) j + 1 else j) else j
             // A slight fan, held low: the outer cards a little lower and turned out.
-            val step = if (wide <= 1) 0f else min((if (mini) body * 1.05f else body * 1.0f) * (if (mini || n <= 2) fit(n) else 1f), (width - body * 1.05f * fit(n)) / (wide - 1))
+            val step = if (wide <= 1) 0f else min((if (mini) body * 1.05f else body * 1.0f) * (if (mini || n <= 2 || cardWide > 0f) f else 1f), (width - body * 1.05f * f) / (wide - 1))
             val off = (i - (wide - 1) / 2f)
             c.restX = middle(wide) + off * step - if (mini && beside > 0) (beside * body * 1.05f * fit(n) + gap()) / 2 else 0f
             c.restY = if (mini) height / 2f else height - ch * 0.5f - ch * 0.03f + off * off * ch * 0.012f
             c.x.target = c.restX; c.y.target = c.restY
             c.rot.target = if (mini) 0f else off * 2.2f
-            c.scale.target = fit(n)
-            if (!mini) c.y.target = c.restY - (fit(n) - 1f) * ch * 0.46f
+            c.scale.target = f
+            if (!mini) c.y.target = c.restY - (f - 1f) * ch * 0.46f
             c.lift.target = 0f
             paw?.let { p -> val u = io.github.excusemi.dungeonchess.fx.ui21.U.u; c.restX = p.x; c.restY = p.y + 8 * u; c.x.target = c.restX; c.y.target = c.restY; c.scale.target = 50 * u / body; c.rot.target = 0f; if (c.s == S.HAND) c.flip.target = 0f }
             if (c === reading && c !== focus && (c.s == S.HAND || c.s == S.DEAL)) {
@@ -467,15 +473,15 @@ class HandView(context: Context) : View(context) {
             }
             if (c === focus && mini && !byBot && paw == null) { c.scale.target = fit(n) * 1.06f; c.lift.target = 0.25f }
             if (c === focus && !mini) {
-                c.y.target = c.restY - ch * 0.24f
-                c.x.target = c.x.target.coerceIn(cw * SHARP * 0.5f, width - cw * SHARP * 0.5f)
-                c.rot.target = 0f; c.scale.target = max(SHARP, fit(n)); c.lift.target = 0.55f
+                c.y.target = c.restY - ch * (if (cardWide > 0f) (sharp - 1f) * 0.46f else 0.24f)
+                c.x.target = c.x.target.coerceIn(cw * sharp * 0.5f, width - cw * sharp * 0.5f)
+                c.rot.target = 0f; c.scale.target = max(sharp, f); c.lift.target = 0.55f
             }
         }
     }
 
     /** The card under a finger, the front ones first; -1 between or outside. */
-    private fun slotAt(x: Float, y: Float): Int = slots.indices.reversed().firstOrNull { i -> val c = slots[i]; abs(x - c.restX) <= cw * 0.48f && abs(y - c.restY) <= ch * 0.48f } ?: -1
+    private fun slotAt(x: Float, y: Float): Int = slots.indices.reversed().firstOrNull { i -> val c = slots[i]; abs(x - c.restX) <= cw * 0.48f * small && abs(y - c.restY) <= ch * 0.48f } ?: -1
 
     private fun rise(c: Card?) {
         if (c === focus) return
@@ -720,7 +726,7 @@ class HandView(context: Context) : View(context) {
                     c.tiltX.target = (-fvy * 0.01f).coerceIn(-18f, 18f)
                     onBowl?.invoke(hot, true, c.kind, c.x.value - (bowl?.invoke()?.centerX() ?: c.x.value))
                     if (onOrder != null) { val g = if (inHand()) place(c.x.value) else -1; if (g != gapAt) { gapAt = g; layoutTargets(); if (g >= 0) haptics.tick(0.1f) } }
-                    c.scale.target = (SHARP + 0.1f * near) * (1f - 0.45f * hot)
+                    c.scale.target = (sharp + 0.1f * near) * (1f - 0.45f * hot)
                     c.lift.target = 1f
                     fvx *= 0.9f; fvy *= 0.9f
                 }

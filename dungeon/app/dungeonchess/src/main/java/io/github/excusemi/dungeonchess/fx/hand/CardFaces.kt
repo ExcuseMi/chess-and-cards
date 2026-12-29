@@ -67,6 +67,8 @@ class CardFaces(private val context: Context) {
         const val PAD = 33; const val BODY_W = 480; const val BODY_H = 720
         /** Height by width of a face with its padding. */
         const val RATIO = (BODY_H + 2f * PAD) / (BODY_W + 2f * PAD)
+        /** The height of the plain letter by the width of the card. */
+        private const val PLAIN = 0.165f
         /** The kinds that can still be dealt; the others only live on in saved games. */
         val KINDS = CardType.entries.filter { it.now == it }.map { it.ordinal }
         private val stops = floatArrayOf(0f, 0.25f, 0.5f, 0.8f, 1.1f)
@@ -119,25 +121,19 @@ class CardFaces(private val context: Context) {
         Bitmap.createBitmap(px, g.width, g.height, Bitmap.Config.ARGB_8888)
     }
 
+    /** Its metal edge over a picture that is drawn already. */
+    @Synchronized fun edge(c: Canvas, kind: Int, fw: Float, fh: Float) = c.drawBitmap(edge(Metal.of(kind)), null, RectF(0f, 0f, fw, fh), fine)
+
     /** The card alone, [w] pixels wide: with what it does ([big]) or only its name; [art]: another picture than its own, without words. */
-    @Synchronized fun card(kind: Int, w: Int, big: Boolean, art: String? = null, words: Boolean = art == null): Bitmap {
+    @Synchronized fun card(kind: Int, w: Int, big: Boolean, art: String? = null, words: Boolean = art == null, /** The part of the width for a large plain name; 0: the name as in the hand. */ room: Float = 0f): Bitmap {
         val h = w * BODY_H / BODY_W; val fw = w.toFloat(); val fh = h.toFloat()
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val c = Canvas(out); val all = RectF(0f, 0f, fw, fh)
         c.drawRoundRect(all, fw * 0.055f, fw * 0.055f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF100C14.toInt() })
         picture(art ?: ("card_" + CardInfo.IDS[kind]), w)?.let { c.drawBitmap(it, null, all, Paint(fine).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP) }) }
         if (words) {
-            val lines = if (plain && !big) split(name(kind), fw * 0.90f, fw * 0.165f, big) else split(name(kind), fw * 0.80f, fw * 0.135f, big)
-            val from = if (big) 0.56f else if (lines.first.size > 1) 0.66f else 0.74f
-            c.drawRect(all, Paint().apply { shader = LinearGradient(0f, fh * from, 0f, fh * (from + 0.18f), 0, 0xF0000000.toInt(), Shader.TileMode.CLAMP); xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP) })
-            val t = titlePaint(lines.second, plain && !big); val lh = lines.second * 1.02f
-            val mid = fh * (if (big) 0.675f else if (lines.first.size > 1) 0.875f else 0.90f)
-            lines.first.forEachIndexed { i, l ->
-                val y = mid + (i - (lines.first.size - 1) / 2f) * lh - (t.ascent() + t.descent()) / 2
-                t.style = Paint.Style.STROKE; t.strokeWidth = lines.second * 0.14f; t.color = 0xFF140A04.toInt(); c.drawText(l, fw / 2, y, t)
-                t.style = Paint.Style.FILL; t.color = 0xFFFFE2A0.toInt(); c.drawText(l, fw / 2, y, t)
-            }
+            val (lines, mid, lh) = words(c, kind, fw, fh, big, room)
             if (big) {
-                val y = mid + lh * lines.first.size / 2f + fh * 0.008f
+                val y = mid + lh * lines / 2f + fh * 0.008f
                 c.drawLine(fw * 0.2f, y, fw * 0.8f, y, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFBE9248.toInt(); strokeWidth = fw * 0.004f })
                 val rule = res.getIdentifier("card_face_" + CardInfo.IDS[kind], "string", context.packageName).let { if (it == 0) "" else context.getString(it) }
                 val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFF6F0E0.toInt(); typeface = io.github.excusemi.dungeonchess.fx.ui21.U.atk(context, bold = true); textSize = fw * 0.083f }
@@ -156,10 +152,31 @@ class CardFaces(private val context: Context) {
         return out
     }
 
+    /** The name on the lower part of the card, darkened for it. How many lines, their middle and the height of one. */
+    private fun words(c: Canvas, kind: Int, fw: Float, fh: Float, big: Boolean, room: Float): Triple<Int, Float, Float> {
+        val plain = room > 0f || plain
+        val lines = if (room > 0f) split(name(kind), fw * room, fw * PLAIN, false, true) else if (plain && !big) split(name(kind), fw * 0.90f, fw * PLAIN, big) else split(name(kind), fw * 0.80f, fw * 0.135f, big)
+        val from = if (big) 0.56f else if (lines.first.size > 1) 0.66f else 0.74f
+        c.drawRect(RectF(0f, 0f, fw, fh), Paint().apply { shader = LinearGradient(0f, fh * from, 0f, fh * (from + 0.18f), 0, 0xF0000000.toInt(), Shader.TileMode.CLAMP); xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP) })
+        val t = titlePaint(lines.second, plain && !big); val lh = lines.second * 1.02f
+        val mid = fh * (if (big) 0.675f else if (lines.first.size > 1) 0.875f else 0.90f)
+        val x = if (room > 0f) fw * io.github.excusemi.dungeonchess.fx.table.LyingStack.MID else fw / 2
+        lines.first.forEachIndexed { i, l ->
+            val y = mid + (i - (lines.first.size - 1) / 2f) * lh - (t.ascent() + t.descent()) / 2
+            t.style = Paint.Style.STROKE; t.strokeWidth = lines.second * 0.14f; t.color = 0xFF140A04.toInt(); c.drawText(l, x, y, t)
+            t.style = Paint.Style.FILL; t.color = 0xFFFFE2A0.toInt(); c.drawText(l, x, y, t)
+        }
+        return Triple(lines.first.size, mid, lh)
+    }
+    /** The large plain name over a picture that is drawn already. */
+    @Synchronized fun title(c: Canvas, kind: Int, fw: Float, fh: Float, room: Float) { words(c, kind, fw, fh, false, room) }
+    /** In how many lines the large plain name stands ([card] with room). */
+    @Synchronized fun lines(kind: Int, room: Float) = split(name(kind), 480f * room, 480f * PLAIN, false, true).first.size
+
     private fun titlePaint(size: Float, small: Boolean) = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { if (small) typeface = io.github.excusemi.dungeonchess.fx.ui21.U.atk(context, bold = true) else typeface = io.github.excusemi.dungeonchess.fx.ui21.U.cinzel(context, 700); textAlign = Paint.Align.CENTER; textSize = size; strokeJoin = Paint.Join.ROUND }
 
     /** The name in one line, or in two where one would get small. */
-    private fun split(name: String, room: Float, size: Float, big: Boolean): Pair<List<String>, Float> {
+    private fun split(name: String, room: Float, size: Float, big: Boolean, plain: Boolean = this.plain): Pair<List<String>, Float> {
         val t = titlePaint(size, plain && !big)
         fun fit(l: List<String>): Float { t.textSize = size; while (l.any { t.measureText(it) > room }) t.textSize *= 0.97f; return t.textSize }
         val one = fit(listOf(name)); val cut = name.indices.filter { name[it] == ' ' }.minByOrNull { kotlin.math.abs(it - name.length / 2) }

@@ -396,7 +396,7 @@ class Gauge(context: Context, private val white: Boolean) : EvalBarView(context)
     private val shaders = HashMap<String, android.graphics.BitmapShader>()
     override fun onDraw(c: Canvas) {
         val bar = U.raw(context, "bar_iron") ?: return; val calm = io.github.excusemi.dungeonchess.fx.fire.Fire.calm; val now = System.currentTimeMillis() % 3_600_000L
-        val h = minOf(height.toFloat(), U.px(292)); val k = h / bar.height; val w = bar.width * k; val x = width - U.px(44) - w / 2; val y = (height - h) / 2
+        val h = minOf(height.toFloat(), U.px(292)); val k = h / bar.height; val w = bar.width * k; val x = (if (width < U.px(88)) width / 2f /* a narrow place: in the middle of it */ else width - U.px(44)) - w / 2; val y = (height - h) / 2
         val g = RectF(x + 33 * k, y + 118 * k, x + 89 * k, y + 768 * k)
         val own = if (white) shown else 1 - shown; if (last < 0f) last = own; if (kotlin.math.abs(own - last) > 0.004f) { movedAt = now; last = own }
         val split = g.bottom - g.height() * own.coerceIn(0.06f, 0.94f)
@@ -423,6 +423,8 @@ class ManaRow(context: Context) : View(context) {
     var scale = 1f
     /** The width there is (mockup px): with many gems they get smaller, the number does not. 0: as wide as it likes. */
     var room = 0f
+    /** At least so much between the gems and a wide number (mockup px); 0: as it falls. */
+    var free = 0f
     /** Gems on their way (Treasure Chest): outlined places after the full ones. */
     var coming = 0; set(v) { if (v != field) { field = v; invalidate() } }
     /** Gems a card still needs: red places after the full ones. */
@@ -514,7 +516,7 @@ class ManaRow(context: Context) : View(context) {
         val shine = (System.currentTimeMillis() - glowAt) / 900f
         if (shine in 0f..1f) { val g = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = U.px(7); color = Painted.AMBER; alpha = (255 * kotlin.math.sin(shine * Math.PI)).toInt() }; c.drawRoundRect(r, U.px(20), U.px(20), g) }
         if (up in 0f..1f || shine in 0f..1f) postInvalidateOnAnimation()
-        U.display(c, context, "$mana/$max", pw + U.px(90 * n), r.centerY(), U.px(64 * n), U.CYAN)
+        U.display(c, context, "$mana/$max", pw + U.px(if (free > 0f) maxOf(90 * n, count() / 2 + free) else 90 * n), r.centerY(), U.px(64 * n), U.CYAN)
     }
     private val dst = RectF(); private val gp = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
     private fun gem(c: Canvas, b: Bitmap?, x: Float, y: Float, w: Float) { b ?: return; val h = w * b.height / b.width; dst.set(x - w / 2, y - h / 2, x + w / 2, y + h / 2); c.drawBitmap(b, null, dst, gp) }

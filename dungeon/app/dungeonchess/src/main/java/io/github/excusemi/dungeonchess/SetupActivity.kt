@@ -726,12 +726,14 @@ class SetupActivity : AppCompatActivity() {
         }
         languageRow()
         val sp = AppPrefs.of(this)
-        rows.addView(FrameLayout(this).apply {
-            background = PanelDrawable()
-            at(this, text(32, bold = true).apply { text = getString(R.string.row_brightness); gravity = Gravity.CENTER_VERTICAL }, 24, 10, 600, 48)
-            at(this, LightRow(this@SetupActivity, 632) { b -> board?.brightness = b.toDouble(); brightAt = android.os.SystemClock.uptimeMillis() }, 24, 62, 632, LightRow.HIGH)
-        }, LinearLayout.LayoutParams(U.ipx(680), U.ipx(168)).apply { leftMargin = U.ipx(20); topMargin = U.ipx(14) })
-        hint(getString(R.string.brightness_hint))
+        if (AidlBoard.dims(this)) {
+            rows.addView(FrameLayout(this).apply {
+                background = PanelDrawable()
+                at(this, text(32, bold = true).apply { text = getString(R.string.row_brightness); gravity = Gravity.CENTER_VERTICAL }, 24, 10, 600, 48)
+                at(this, LightRow(this@SetupActivity, 632) { b -> board?.brightness = b.toDouble(); brightAt = android.os.SystemClock.uptimeMillis() }, 24, 62, 632, LightRow.HIGH)
+            }, LinearLayout.LayoutParams(U.ipx(680), U.ipx(168)).apply { leftMargin = U.ipx(20); topMargin = U.ipx(14) })
+            hint(getString(R.string.brightness_hint))
+        }
         rows.addView(FrameLayout(this).apply {
             background = PanelDrawable()
             at(this, text(32, bold = true).apply { text = getString(R.string.row_set); gravity = Gravity.CENTER_VERTICAL }, 24, 10, 600, 48)

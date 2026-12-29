@@ -8,7 +8,7 @@ You play against one of nine opponents, from the Rat King (level 600) to the Dra
 <img src="pictures/table.webp" width="190" alt="Playing the Goat on the Evo's screen">
 <img src="pictures/look_back.webp" width="190" alt="Looking back at a mistake">
 <img src="pictures/three_choices.webp" width="190" alt="The card Three Choices on a phone">
-<img src="pictures/phone.webp" width="190" alt="Poe and Sky make their move, on a phone">
+<img src="pictures/phone.webp" width="190" alt="Playing the White Tiger on a phone">
 </p>
 
 **First public test version.** It works, but expect rough edges. Tell us what goes wrong under Issues.
