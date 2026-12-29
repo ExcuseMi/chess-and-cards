@@ -42,8 +42,16 @@ class HandDemoActivity : Activity() {
     private lateinit var arena: View
     private val kinds = listOf(0, 3, 5, 1, 4)
 
+    /** Writes the large face of every card, in English, to files/faces, for the public card page (dungeon/public/CARDS.md). */
+    private fun faces() {
+        val rules = with(io.github.excusemi.dungeonchess.Rules) { parse(assets.open("rules.json").use { it.readBytes().decodeToString() }) }; val all = io.github.excusemi.dungeonchess.CardType.entries
+        CardInfo.costs = all.map { rules.cost(it) }.toIntArray(); val dir = java.io.File(filesDir, "faces").apply { mkdirs() }; val made = CardFaces(createConfigurationContext(android.content.res.Configuration(resources.configuration).apply { setLocale(java.util.Locale.ENGLISH) }))
+        for (t in all) if (resources.getIdentifier("card_face_" + t.id, "string", packageName) != 0 && resources.getIdentifier("card_" + t.id, "string", packageName) != 0) java.io.File(dir, t.id + ".png").outputStream().use { made.front(t.ordinal).compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.getBooleanExtra("faces", false)) { faces(); finish(); return }
         SoundEngine.prewarm()
         root = FrameLayout(this).apply { clipChildren = false }
         if (!intent.getBooleanExtra("noswirl", false)) root.addView(SwirlView(this), FrameLayout.LayoutParams(-1, -1))

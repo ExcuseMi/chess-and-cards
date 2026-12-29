@@ -45,6 +45,14 @@ class BookTest {
         }
     }
 
+    /** A new player: the first guided moves come without openings; with the first card they are there, and in the second game from the start (owner, 12-29). */
+    @Test fun aNewPlayerGetsOpenings() {
+        val x = sim(); val all = x.answers(); assertTrue(all.size > 1); val f = DungeonGame.FirstRun(w, false)
+        x.dg.firstRun = f; assertEquals(emptyList<String>(), x.answers()); x.lift("e2"); assertNull(x.up()); x.home()
+        f.cards = true; assertEquals(all, x.answers()); x.lift("e2"); assertEquals(listOf("e2e4"), x.up()); x.home()
+        x.dg.firstRun = DungeonGame.FirstRun(w, true); assertEquals(all, x.answers())
+    }
+
     /** A piece in the hand: only what goes on with it; back home the whole list, and no light or judgement more than before. */
     @Test fun aLiftedPieceShowsItsOpenings() {
         val x = sim(); val all = x.answers()

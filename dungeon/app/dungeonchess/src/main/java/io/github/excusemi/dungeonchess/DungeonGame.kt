@@ -572,7 +572,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     }
     /** One line about the opening, when nothing else asks for a look: that the book ends here, or the name of what stands on the board, each once for each player. Classic and Battle: only after the game. */
     private fun tellOpening(side: PieceColor) {
-        if (setup.mode != Mode.ALLIES || isBot(side) || firstRun != null) return
+        if (setup.mode != Mode.ALLIES || isBot(side) || firstHidesHand) return
         if (dangers.isNotEmpty() || game.position.inCheck || question != null || note?.let { it.side == side && host.now() < it.until } == true) return
         if (bookOver(side) && bookEnded.add(side)) { say(side, Msg("book_over"), 7000); return }
         val o = openingOf(side) ?: return
@@ -655,7 +655,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
 
     /** Only while nothing else is asked or told: a card, a danger, a check or a question comes first, and what was not seen before the move is gone. */
     private fun bookFree(side: PieceColor): Boolean =
-        !(!hasBook(side) || ended != null || game.phase != OtbPhase.PLAYING || firstRun != null || game.position.inCheck || expected != null || question != null || guardSquare != null || pendingTurn || rolling != null || answering || choice != null ||
+        !(!hasBook(side) || ended != null || game.phase != OtbPhase.PLAYING || firstHidesHand || game.position.inCheck || expected != null || question != null || guardSquare != null || pendingTurn || rolling != null || answering || choice != null ||
             inPlay != null || fight != null || trying || game.replying || game.setupDifferences.isNotEmpty() || game.illegal != null || blocked != null || marks.isNotEmpty() || hintsNow().isNotEmpty() || alarm != null || reveal > 0 || task()?.let { it.card !in listOf(CardType.SHIELD, CardType.MARCHING_ORDERS, CardType.PAYDAY) && it.msg.key != "task_ambush" } == true)
     fun pageNow(): Page? {
         val side = sideToMove
