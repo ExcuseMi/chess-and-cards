@@ -1,10 +1,10 @@
 {
-  "versionCode": 33,
-  "versionName": "0.15.6",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.6/chess-and-cards-0.15.6.apk",
-  "sha256": "5fa4854ddfcd58335922b298d1d72d91835de08b94bf28b380a414d74bcbdb65",
+  "versionCode": 34,
+  "versionName": "0.15.7",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.7/chess-and-cards-0.15.7.apk",
+  "sha256": "1e4796a0d608ab267f48d2d0cc3f70c1afd7061156e6c864d8125a4c8612f0cd",
   "notes": {
-    "en": "In your first game you choose: think for yourself, or see openings.",
-    "nl": "Bij je eerste spel kies je zelf: zelf nadenken, of openingen zien."
+    "en": "Your opening goes on after an unusual answer. Whole opening names. The Air connects again by itself. Copy or share the log.",
+    "nl": "Je opening gaat door na een ongewoon antwoord. Hele namen van openingen. De Air verbindt vanzelf opnieuw. Logboek kopiëren of delen."
   }
 }
