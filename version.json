@@ -1,10 +1,10 @@
 {
-  "versionCode": 39,
-  "versionName": "0.15.12",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.12/chess-and-cards-0.15.12.apk",
-  "sha256": "954a0109d1435fcba60f67480b76e04bc1c4e20a643b30bcc790b9a4a2202b97",
+  "versionCode": 40,
+  "versionName": "0.15.13",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.13/chess-and-cards-0.15.13.apk",
+  "sha256": "d8cc731b6636ce9e629ad9d8365a681f9d268036aa1a35af1d8830c59993a300",
   "notes": {
-    "en": "The levels are now close to a real rating: the lowest are easier, from 1300 up stronger. Drag the players to change sides. Openings no longer stop too early.",
-    "nl": "De niveaus liggen nu dicht bij een echte rating: de laagste zijn makkelijker, vanaf 1300 sterker. Sleep de spelers om van kant te wisselen. Openingen stoppen niet meer te vroeg."
+    "en": "Shows which piece is missing and where it belongs. Clearer Shield warning.",
+    "nl": "Toont welk stuk weg is en waar het hoort. Duidelijkere waarschuwing van het Schild."
   }
 }
