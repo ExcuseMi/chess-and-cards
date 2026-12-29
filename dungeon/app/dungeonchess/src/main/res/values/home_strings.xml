@@ -29,7 +29,7 @@
     <string name="row_seats">Seats</string>
     <string name="seats_opposite">Opposite</string>
     <string name="seats_side">Side by side</string>
-    <string name="row_speed">Your opponent\'s pace</string>
+    <string name="row_speed">Pace</string>
     <string name="row_board">Board on screen</string>
     <string name="pictures_on">on</string>
     <string name="row_language">Language</string>
@@ -38,7 +38,7 @@
     <string name="new_game_title">New game</string>
     <string name="side_you">You play</string>
     <string name="side_plays">plays</string>
-    <string name="side_random">Surprise</string>
+    <string name="side_random">Random</string>
     <string name="side_drawn">?</string>
     <string name="nobody">Nobody</string>
     <string name="bonus_to">+2 attack for</string>
@@ -128,5 +128,5 @@
     <plurals name="remove_games"><item quantity="one">The level of %d game goes.</item><item quantity="other">The level of %d games goes.</item></plurals>
     <!-- Always these words, wherever it is said. -->
     <string name="level_cards">Your Card Chess level is not a real chess rating: your cards help you.</string>
-    <string name="level_classic">Measured against the opponents in this app.</string>
+    <string name="level_classic">Measured against the opponents in this app. Their numbers are close to blitz ratings on Lichess.</string>
 </resources>

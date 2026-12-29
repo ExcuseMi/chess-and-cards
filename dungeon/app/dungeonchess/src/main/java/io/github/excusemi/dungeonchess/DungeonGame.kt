@@ -621,7 +621,8 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     /** The small book ends here, or never had this opening (the Sicilian), but what stands on the board has a name and goes on: its most played next move from the large list (owner, 12-29: "continue the opening I was doing"). Another opening is never proposed. */
     private fun goesOn(side: PieceColor): ChessMove? {
         if (side != sideToMove || opening?.plain != false || pliesPlayed >= OPENING_PLIES || bookPlace(side) == null) return null
-        return nextHere().firstOrNull { it.name == null || it.name[0] == ':' }?.let { game.option(it.uci) }
+        // The name of what is being played already is no other opening.
+        return nextHere().firstOrNull { it.name == null || it.name[0] == ':' || it.name == opening?.family }?.let { game.option(it.uci) }
     }
     /** What the book shows now: answers to choose from, or the next move of the opening that is being played. */
     class Page(val side: PieceColor, val ply: Int, val fen: String, val answers: List<Pair<ChessMove, Book.Answer>>) { val question get() = answers.size > 1; val moves = answers.map { it.first } }
@@ -1577,7 +1578,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         host.background {
             val saves = chestWhy(side) == null && hand.cards.any { !hand.affordable(it) }
             val sees = view0.filterTo(HashSet()) { it.looks && cardsSay.useful(it) }
-            val a = analyzeSafe(pos, me.elo, opp.elo)
+            val a = if (setup.battle) analyzeSafe(pos, me.elo, opp.elo) else seen(pos, side)
             if (setup.battle) {
                 val hard = needWith(hardNow); val value = { p: ChessPosition -> analyzeSafe(p, me.elo, opp.elo).expected }
                 // Her moves as the marks on the board have them; a frozen piece has none.
@@ -1618,7 +1619,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
                 host.post((900 - (host.now() - started)).coerceAtLeast(0)) { if (epoch == myEpoch && game.position.fen == fen && ended == null) { spring(side, fox, c); host.post(2200) { if (epoch == myEpoch && game.position.fen == fen && ended == null) expectBot(side, c.move) } } }
                 return@background
             }
-            var move = pick(pos, a, pliesPlayed) ?: return@background
+            var move = pick(pos, a, pliesPlayed, side) ?: return@background
             val loss = rules.guardLossPawns
             fun safe(first: ChessMove): ChessMove =
                 (listOf(first) + a.moves.take(5).map { it.first }).firstOrNull { Tactics.blunderLoss(pos, it, loss) == 0 } ?: first
@@ -3070,9 +3071,18 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     }
 
     /** The move the opponent chooses as the one after [plies] others; the brothers each in their own way. */
-    private fun pick(pos: ChessPosition, a: Analysis, plies: Int): ChessMove? = Style.of(setup.turn(plies))?.choose(pos, a, rnd) ?: a.sample(rnd)
-    private fun botMove(pos: ChessPosition, side: PieceColor): ChessMove? = analyzeSafe(pos, player(side).elo, player(side.opposite).elo).let { a ->
-        val m = pick(pos, a, pliesPlayed + if (pos.sideToMove == game.position.sideToMove) 0 else 1) ?: return null
+    private fun pick(pos: ChessPosition, a: Analysis, plies: Int, side: PieceColor): ChessMove? {
+        val began = host.now(); val style = Style.of(setup.turn(plies)); if (setup.battle) return style?.choose(pos, a, rnd) ?: a.sample(rnd)
+        val was = game.moves.map { ChessPosition.fromFen(it.fenBefore).let { p -> p.placement to p.sideToMove } }.groupingBy { it }.eachCount()
+        return Strength.of(player(side).elo).choose(pos, a, plies, rnd, style, look = { seen(it, side) }, again = { (was[it.placement to it.sideToMove] ?: 0) >= 2 }, late = { host.now() - began > AHEAD_MS })
+            .also { android.util.Log.i("DungeonQA", "chose in ${host.now() - began} ms") }
+    }
+    /** What the network says at the strength of the opponent [side]. */
+    private fun seen(pos: ChessPosition, side: PieceColor) = Strength.of(player(side).elo).net.let { analyzeSafe(pos, it, it) }
+    /** Longer than this the opponent does not look ahead: the best move so far is played. */
+    private val AHEAD_MS = 6000L
+    private fun botMove(pos: ChessPosition, side: PieceColor): ChessMove? = (if (setup.battle) analyzeSafe(pos, player(side).elo, player(side.opposite).elo) else seen(pos, side)).let { a ->
+        val m = pick(pos, a, pliesPlayed + if (pos.sideToMove == game.position.sideToMove) 0 else 1, side) ?: return null
         if (shieldLeft.getValue(side) <= 0) m else (listOf(m) + a.moves.take(5).map { it.first }).firstOrNull { Tactics.blunderLoss(pos, it, rules.guardLossPawns) == 0 }?.also { if (it.uci != m.uci) shieldChose = pos.fen to it.uci } ?: m
     }
     /** The position in which the shield of the opponent kept him from another move, and the move it became. */

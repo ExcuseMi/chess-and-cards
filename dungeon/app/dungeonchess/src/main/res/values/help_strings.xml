@@ -21,7 +21,7 @@
     <string name="tip_mission">This is your mission. Tap it to read what to do. If it works out, you get a card.</string>
     <string name="tip_clock">This is the time you have left. It runs when it is your turn. When it is gone, you lose.</string>
     <string name="tip_eye">The Dungeon Master watches the game and says what happens.</string>
-    <string name="tip_level">This is how well {boss} plays. You choose it when you start a new game.</string>
+    <string name="tip_level">This is how well {boss} plays, close to a blitz rating on Lichess. You choose it when you start a new game.</string>
     <string name="msg_now_setup">Put the pieces on the board. The lights show you where.</string>
     <string name="msg_now_fix">Something is in the wrong place. Put the board right. The lights show you where.</string>
     <string name="msg_now_illegal">That move is not allowed. Put the piece back.</string>

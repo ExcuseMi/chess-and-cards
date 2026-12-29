@@ -29,7 +29,7 @@
     <string name="row_seats">Stoelen</string>
     <string name="seats_opposite">Tegenover</string>
     <string name="seats_side">Naast</string>
-    <string name="row_speed">Tempo van je tegenstander</string>
+    <string name="row_speed">Tempo</string>
     <string name="row_board">Bord op scherm</string>
     <string name="pictures_on">aan</string>
     <string name="row_language">Taal</string>
@@ -38,7 +38,7 @@
     <string name="new_game_title">Nieuw spel</string>
     <string name="side_you">Jij speelt</string>
     <string name="side_plays">speelt</string>
-    <string name="side_random">Verrassing</string>
+    <string name="side_random">Willekeurig</string>
     <string name="side_drawn">?</string>
     <string name="nobody">Niemand</string>
     <string name="bonus_to">+2 aanval voor</string>
@@ -128,5 +128,5 @@
     <plurals name="remove_games"><item quantity="one">Het niveau van %d partij gaat weg.</item><item quantity="other">Het niveau van %d partijen gaat weg.</item></plurals>
     <!-- Always these words, wherever it is said. -->
     <string name="level_cards">Je niveau in Kaartschaak is geen echte schaakrating: je kaarten helpen je.</string>
-    <string name="level_classic">Gemeten tegen de tegenstanders in deze app.</string>
+    <string name="level_classic">Gemeten tegen de tegenstanders in deze app. Hun getallen liggen dicht bij een blitzrating op Lichess.</string>
 </resources>

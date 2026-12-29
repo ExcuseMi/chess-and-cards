@@ -99,6 +99,13 @@ class BookTest {
         val y = sim(on = false); y.go("e2e4", "c7c5", "f2f4"); assertEquals(emptyList<String>(), y.answers())
     }
 
+    /** The owner's game of 12-29: a position without a name of its own, where the next move is called what is being played already. */
+    @Test fun theSameNameIsNotAnotherOpening() {
+        val x = sim(); x.go("e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "d2d3", "g8f6", "e1g1", "e8g8", "c2c3")
+        assertEquals("Italian Game", x.dg.openingOf(b)); assertEquals(listOf("d7d6"), x.answers()); assertEquals(0, x.tale.count { it.key == "book_over" })
+        x.go("d7d6"); assertEquals(listOf("f1e1"), x.answers())
+    }
+
     @Test fun ownWayIsNeverAskedAgain() {
         val said = mutableListOf<Boolean>(); val x = sim(); x.dg.onBook = { said += it }
         x.go("a2a3"); assertEquals(listOf(false), said); x.go("e7e5"); assertNotEquals(true, x.dg.pageNow()?.question); x.go("e2e4", "a7a6"); assertNotEquals(true, x.dg.pageNow()?.question); assertEquals(listOf(false), said.take(1)); assertTrue(x.answers().size <= 1)

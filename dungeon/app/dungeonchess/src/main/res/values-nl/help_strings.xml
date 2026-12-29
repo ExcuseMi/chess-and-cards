@@ -21,7 +21,7 @@
     <string name="tip_mission">Dit is je missie. Tik erop om te lezen wat je moet doen. Lukt het, dan krijg je een kaart.</string>
     <string name="tip_clock">Zoveel tijd heb je nog. Je tijd loopt als jij aan zet bent. Is hij op, dan verlies je.</string>
     <string name="tip_eye">De kerkermeester kijkt mee en zegt wat er gebeurt.</string>
-    <string name="tip_level">Zo goed speelt {boss}. Je kiest dit als je een nieuw spel begint.</string>
+    <string name="tip_level">Zo goed speelt {boss}, ongeveer zoals een blitzrating op Lichess. Je kiest dit als je een nieuw spel begint.</string>
     <string name="msg_now_setup">Zet de stukken klaar. De lampjes op het bord wijzen waar.</string>
     <string name="msg_now_fix">Er staat iets verkeerd. Zet het bord weer goed. De lampjes wijzen waar.</string>
     <string name="msg_now_illegal">Die zet mag niet. Zet het stuk terug.</string>

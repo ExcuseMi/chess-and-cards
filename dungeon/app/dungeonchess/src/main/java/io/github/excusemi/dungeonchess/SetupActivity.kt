@@ -23,6 +23,7 @@ import io.github.excusemi.dungeonchess.fx.ui21.U
 import io.github.excusemi.evo.chesscore.PieceColor
 import android.os.Bundle
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -533,6 +534,7 @@ class SetupActivity : AppCompatActivity() {
         at(seats, Key(this, Key.Kind.SLATE, icon = "swap", iconSize = 56f).apply {
             contentDescription = "swap"; setOnClickListener { choose(ng.copy(side = if (ng.side == Side.BLACK) Side.WHITE else Side.BLACK)) }
         }, 322, 24, 76, 96)
+        dragSeats(seats)
         val sr = panel(100, "side_row")
         label(sr, if (ng.two) nameOf(1) + "\n" + getString(R.string.side_plays) else getString(R.string.side_you), 170)
         at(sr, ChoiceRow(this, listOf(getString(R.string.white), getString(R.string.black), getString(R.string.side_random)), ng.side.ordinal, 30f, Side.entries.map { "side_" + it.name.lowercase() }) { i -> choose(ng.copy(side = Side.entries[i])) }, 192, 8, 476, 86)
@@ -556,6 +558,43 @@ class SetupActivity : AppCompatActivity() {
     }
 
 
+    /** A player dragged to the other seat plays that side; the other one slides the opposite way. A tap still asks who it is. */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun dragSeats(host: ViewGroup) {
+        val chips = (0 until host.childCount).mapNotNull { host.getChildAt(it) as? SeatChip }; if (chips.size != 2) return
+        val slop = android.view.ViewConfiguration.get(this).scaledTouchSlop
+        for ((i, chip) in chips.withIndex()) {
+            val other = chips[1 - i]; val white = chip.white; val mine = chip.sub; val his = other.sub; var x0 = 0f; var moving = false
+            fun way() = (other.left - chip.left).toFloat()
+            fun move(t: Float) {
+                chip.translationX = way() * t; other.translationX = -way() * t
+                val over = t > 0.5f; chip.white = white != over; other.white = !chip.white; chip.sub = if (over) his else mine; other.sub = if (over) mine else his
+            }
+            chip.setOnTouchListener { v, e ->
+                when (e.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> { x0 = e.rawX; moving = false; false }
+                    MotionEvent.ACTION_MOVE -> {
+                        if (!moving && kotlin.math.abs(e.rawX - x0) > slop) {
+                            moving = true; v.isPressed = false; v.cancelLongPress(); v.parent.requestDisallowInterceptTouchEvent(true); chip.translationZ = 2f; other.translationZ = 1f }
+                        if (moving && way() != 0f) move(((e.rawX - x0) / way()).coerceIn(0f, 1f)); moving
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> if (!moving) false else {
+                        moving = false
+                        val over = e.actionMasked == MotionEvent.ACTION_UP && chip.white != white
+                        val from = if (way() == 0f) 0f else chip.translationX / way()
+                        android.animation.ValueAnimator.ofFloat(from, if (over) 1f else 0f).apply { duration = 140; addUpdateListener { move(it.animatedValue as Float) }
+                            addListener(object : android.animation.AnimatorListenerAdapter() { override fun onAnimationEnd(a: android.animation.Animator) {
+                                chip.translationZ = 0f; other.translationZ = 0f
+                                // Player 1 now sits where he was not; that also ends "random".
+                                if (over && chip.isAttachedToWindow) choose(ng.copy(side = if (ng.side == Side.BLACK) Side.WHITE else Side.BLACK)) } }) }.start()
+                        true
+                    }
+                    else -> moving
+                }
+            }
+        }
+    }
+
     // ---------- "Play on from here" ----------
     /** The position it begins with, who plays White and Black, and START. The pieces are put up after that, at the table. */
     private fun playOnPage() {
@@ -570,7 +609,7 @@ class SetupActivity : AppCompatActivity() {
             at(host, SeatChip(this, white, nameOf(player), getString(if (white) R.string.white else R.string.black), null, pencil = player == 1 || ng.two).apply {
                 contentDescription = if (white) "seat_white" else "seat_black"
                 setOnClickListener { if (player == 1 || ng.two) askPlayer(player, Page.PLAY_ON) else show(Page.OPPONENT) } }, if (white) 20 else 404, y, 296, 150) }
-        at(host, Key(this, Key.Kind.SLATE, icon = "swap", iconSize = 56f).apply { contentDescription = "swap"; setOnClickListener { choose(ng.copy(side = if (ng.side == Side.BLACK) Side.WHITE else Side.BLACK)) } }, 322, y + 24, 76, 96); y += 164
+        at(host, Key(this, Key.Kind.SLATE, icon = "swap", iconSize = 56f).apply { contentDescription = "swap"; setOnClickListener { choose(ng.copy(side = if (ng.side == Side.BLACK) Side.WHITE else Side.BLACK)) } }, 322, y + 24, 76, 96); dragSeats(host); y += 164
         if (!ng.two) opponent(y) else {
             at(host, Choose(this, "medal_two", getString(R.string.mode_two), "", size = 134, letters = 42, small = 31).apply { margin = 84; contentDescription = "change_opponent"; setOnClickListener { show(Page.OPPONENT) } }, 20, y, 680, 160)
             at(host, Picture(this, "ic_next", 0.62f), 630, y + 56, 50, 50) }
@@ -1018,10 +1057,13 @@ class SetKey(context: Context, val of: PieceArt.Look, private val name: String) 
 }
 
 /** A seat chip (seat()): the piece in a well, the name engraved, the colour or Maia's level under it, a "hulp" badge. */
-class SeatChip(context: Context, private val white: Boolean, private val name: String, private val sub: String, private val badge: String?, private val pencil: Boolean = false) : View(context) {
+class SeatChip(context: Context, white: Boolean, private val name: String, sub: String, private val badge: String?, private val pencil: Boolean = false) : View(context) {
     private val NAME = 120
     /** The number of this player in this kind of game. */
     var rating = ""
+    /** Dragged past the middle it shows the other king already. */
+    var white = white; set(v) { if (v != field) { field = v; invalidate() } }
+    var sub = sub; set(v) { if (v != field) { field = v; invalidate() } }
     init { isClickable = true }
     override fun onDraw(c: Canvas) {
         val r = RectF(0f, 0f, width.toFloat(), height.toFloat())
