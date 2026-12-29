@@ -1,10 +1,10 @@
 {
-  "versionCode": 40,
-  "versionName": "0.15.13",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.13/chess-and-cards-0.15.13.apk",
-  "sha256": "d8cc731b6636ce9e629ad9d8365a681f9d268036aa1a35af1d8830c59993a300",
+  "versionCode": 41,
+  "versionName": "0.15.14",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.14/chess-and-cards-0.15.14.apk",
+  "sha256": "caed68877b682e224b74852f46e159561005df26c25479e5aa52d7492d17c156",
   "notes": {
-    "en": "Shows which piece is missing and where it belongs. Clearer Shield warning.",
-    "nl": "Toont welk stuk weg is en waar het hoort. Duidelijkere waarschuwing van het Schild."
+    "en": "Openings on or off is chosen with a new game, in Classic too. Stronger network for the opponents, levels measured again.",
+    "nl": "Openingen aan of uit kies je bij een nieuw spel, ook bij Klassiek. Sterker netwerk voor de tegenstanders, niveaus opnieuw gemeten."
   }
 }
