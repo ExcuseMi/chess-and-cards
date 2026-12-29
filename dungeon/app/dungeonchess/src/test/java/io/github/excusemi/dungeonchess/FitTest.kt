@@ -54,6 +54,12 @@ class FitTest {
         }
     }
 
+    /** The level under it, on one line. */
+    @Test fun levelsFitTheSidePlates() {
+        for (l in listOf("en", "nl")) for (n in listOf(600, 2200, 2888)) { val t = res(l)["rating_seat"]!!.replace("%1\$d", "$n"); val size = SeatChip.small(t, 160f) { s, x -> width(bold, s.toFloat(), x).toFloat() }
+            assertTrue("$t: $size", '$' !in t && size >= 26 && width(bold, size.toFloat(), t) <= 160) }
+    }
+
     @Test fun messagesFitTheMiddleOfTheTray() {
         for (lang in listOf("en", "nl")) for ((k, v) in res(lang)) if (k.startsWith("msg_") && !k.startsWith("msg_res_") && !k.startsWith("msg_roll_") && !k.startsWith("msg_throw_")) {
             val s = filled(v, lang)

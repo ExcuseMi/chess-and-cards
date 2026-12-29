@@ -39,6 +39,9 @@ class Book private constructor(private val at: Map<String, Map<String, String>>,
     }
 
     companion object {
+        /** The openings are shown or not, each kind of game for itself: in Classic only when asked for (owner, 12-30). */
+        fun key(m: Mode) = if (m == Mode.CLASSIC) "book_classic" else "book"
+        fun shown(p: android.content.SharedPreferences, m: Mode) = p.getBoolean(key(m), m != Mode.CLASSIC)
         const val FILE = "book.txt"
         /** Openings of Black that are his own choice, as the list of names calls them. */
         val OWN = mapOf("caro" to "Caro-Kann Defence", "scandinavian" to "Scandinavian Defence", "kings_indian" to "King's Indian Defence")

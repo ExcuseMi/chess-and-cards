@@ -35,10 +35,16 @@ object Engines {
             .onFailure { Log.e("Dungeon", "Maia failed to load, using the fallback", it) }
             .getOrElse { FallbackEngine() }.also { engine = it }
     }
+    @Volatile private var foe: Engine? = null
+    /** The opponent's own network; the small one if it does not load. */
+    fun foe(context: android.content.Context): Engine = foe ?: synchronized(this) {
+        foe ?: (runCatching { Maia(OrtMaiaNet(context.assets.open("maia3-23m-int8.onnx").use { it.readBytes() })) as Engine }
+            .onFailure { Log.e("Dungeon", "The medium network failed to load, using the small one", it) }.getOrNull() ?: get(context)).also { foe = it }
+    }
     private var warmed = false
     /** Loaded, and used once: the first question takes much longer than the next ones. On the start screen already, so the first turn does not wait for it. */
     fun warm(context: android.content.Context) = synchronized(this) {
-        if (!warmed) { warmed = true; val t = SystemClock.uptimeMillis(); runCatching { get(context).analyze(io.github.excusemi.evo.chesscore.ChessPosition.fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"), 600) }; Log.i("DungeonQA", "engine_warm ${SystemClock.uptimeMillis() - t} ms") }
+        if (!warmed) { warmed = true; val t = SystemClock.uptimeMillis(); val p = io.github.excusemi.evo.chesscore.ChessPosition.fromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"); for (e in listOf(::get, ::foe)) runCatching { e(context).analyze(p, 600) }; Log.i("DungeonQA", "engine_warm ${SystemClock.uptimeMillis() - t} ms") }
     }
 }
 
@@ -258,7 +264,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         }
         activeKey = ""
         dg = DungeonGame(s, rules(), EngineProxy(), this, rnd)
-        dg.missionPool = Mission.load(Texts.get(this)); dg.bookOn = bookSet().getBoolean("book", true)
+        dg.missionPool = Mission.load(Texts.get(this)); dg.bookOn = bookShown()
         // A practice game counts for nothing here either: not the opening somebody wants to play next, not the openings met.
         if (!s.practice) {
             dg.onBook = ::booked
@@ -295,6 +301,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
     private inner class EngineProxy : Engine {
         override fun analyze(position: io.github.excusemi.evo.chesscore.ChessPosition, elo: Int, oppoElo: Int) =
             Engines.get(applicationContext).analyze(position, elo, oppoElo)
+        override fun opponent(position: io.github.excusemi.evo.chesscore.ChessPosition, elo: Int) = Engines.foe(applicationContext).analyze(position, elo, elo)
     }
 
     /** The moment a practice game begins with ([PlayOn.start]), for as long as nothing of it is saved. */
@@ -1280,7 +1287,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         val was = settingsWas ?: return; settingsWas = null
         menuClose?.invoke()
         board.brightness = getSharedPreferences("settings", MODE_PRIVATE).getFloat(Bright.KEY, Bright.DEFAULT).toDouble()
-        if (::dg.isInitialized) dg.bookOn = bookSet().getBoolean("book", true)
+        if (::dg.isInitialized) dg.bookOn = bookShown()
         val now = NewGame.load(this); val next = setup.live(was, now, rules())
         if (now != was) later = now.build(rules())
         if (next != setup) {
@@ -1301,7 +1308,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
             board.setPlacementListener(onBoard)
             SystemClock.uptimeMillis().let { dg.skipTime(it, it - awaySince); used = it }
         }
-        settingsClosed(); if (::dg.isInitialized) { prefs().getString("book_want", null)?.let { dg.bookWant = it }; dg.bookOn = bookSet().getBoolean("book", true) }
+        settingsClosed(); if (::dg.isInitialized) { prefs().getString("book_want", null)?.let { dg.bookWant = it }; dg.bookOn = bookShown() }
         main.removeCallbacks(ticker)
         if (asleep) wakeUp() else main.post(ticker)
     }
@@ -1603,6 +1610,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         startActivity(android.content.Intent(this, SetupActivity::class.java).putExtra("in_game", true).putExtra("page", "book").putExtra("book_side", side.name).putExtra("book_who", setup[side == PieceColor.WHITE].who))
     }
     private fun bookSet() = getSharedPreferences("settings", MODE_PRIVATE)
+    private fun bookShown() = Book.shown(bookSet(), dg.setup.mode)
     /** Which game the first question of the book was answered in: only that one counts. */
     private var bookGame = ""
     private fun booked(byBook: Boolean) { if (bookGame == gameId) return; bookGame = gameId; bookSet().let { it.edit().putInt("book_own", if (byBook) 0 else it.getInt("book_own", 0) + 1).apply() } }

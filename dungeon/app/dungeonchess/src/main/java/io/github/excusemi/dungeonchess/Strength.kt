@@ -7,7 +7,7 @@ import kotlin.random.Random
 
 /**
  * How an opponent of a level plays, so that the number is close to a real one (owner 2026-12-29). Measured with dungeon/tools/measure/strong.py against the
- * Maia bots of 2020, whose blitz ratings on Lichess come from hundreds of thousands of games with people: LEVELS.md.
+ * Maia bots of 2020, whose rapid ratings on Lichess come from hundreds of thousands of games with people: LEVELS.md.
  * [net]: the level asked of the network. [care]: chance, 1 as the network expects of people, more: more slips, 0: always its first choice.
  * [ahead]: in this share of the moves it also looks at the likely answers.
  */
@@ -43,9 +43,7 @@ data class Strength(val net: Int, val care: Float = 1f, val ahead: Float = 0f) {
         const val OPENING = 8
         private const val LIKELY = 0.02f; private const val MOVES = 8; private const val ANSWER = 0.03f; private const val ANSWERS = 4; private const val TASTE = 0.02f
         private val AT = sortedMapOf(
-            600 to Strength(600, 1.45f), 700 to Strength(600, 1.17f), 800 to Strength(600), 900 to Strength(665), 1000 to Strength(790), 1100 to Strength(960),
-            1200 to Strength(1220), 1300 to Strength(1420), 1400 to Strength(1800), 1500 to Strength(2030), 1600 to Strength(2200, 0.83f), 1700 to Strength(2200, 0.67f),
-            1800 to Strength(2200, 0f), 1900 to Strength(2200, 0f, 0.5f), 2000 to Strength(2200, 0f, 0.78f), 2100 to Strength(2200, 0f, 0.92f), 2200 to Strength(2200, 0f, 1f))
+            600 to Strength(600, 1.75f), 700 to Strength(600, 1.42f), 800 to Strength(600, 1.2f), 900 to Strength(600, 1.05f), 1000 to Strength(650), 1100 to Strength(730), 1200 to Strength(820), 1300 to Strength(1010), 1400 to Strength(1200), 1500 to Strength(1360), 1600 to Strength(1650), 1700 to Strength(1930), 1800 to Strength(2130), 1900 to Strength(2200, 0.92f), 2000 to Strength(2200, 0.72f), 2100 to Strength(2200, 0f), 2200 to Strength(2200, 0f, 0.2f))
         /** [level] as chosen; between two of them (an old game) the lower one. */
         fun of(level: Int): Strength = AT.headMap(level + 1).let { if (it.isEmpty()) AT.getValue(AT.firstKey()) else it.getValue(it.lastKey()) }
     }

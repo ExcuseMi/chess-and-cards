@@ -45,6 +45,13 @@ class BookTest {
         }
     }
 
+    /** Classic with its own setting on (owner, 12-30): the same openings, in the hand too, against the app and for two; and no cards by it. */
+    @Test fun classicHasThemWhenAskedFor() {
+        for (two in listOf(true, false)) { val x = sim(two = two, mode = Mode.CLASSIC); assertEquals(Mode.CLASSIC, x.dg.setup.mode); assertEquals(sim(two = two).answers(), x.answers()); x.lift("e2"); assertEquals(listOf("e2e4"), x.up()); x.home()
+            assertTrue(x.dg.hands.values.all { it.cards.isEmpty() }) }
+        val x = sim(mode = Mode.CLASSIC); x.go("e2e4", "e7e5", "g1f3"); assertTrue(x.answers().isNotEmpty()); x.dg.bookOn = false; assertEquals(emptyList<String>(), x.answers()); assertNull(x.dg.pageTurn(x.time))
+    }
+
     /** A new player: the first guided moves come without openings; with the first card they are there, and in the second game from the start (owner, 12-29). */
     @Test fun aNewPlayerGetsOpenings() {
         val x = sim(); val all = x.answers(); assertTrue(all.size > 1); val f = DungeonGame.FirstRun(w, false)
@@ -151,7 +158,7 @@ class BookTest {
     }
 
     @Test fun onlyWithCardsAndWhenOn() {
-        for (m in listOf(Mode.CLASSIC, Mode.BATTLE)) assertEquals(emptyList<String>(), sim(mode = m).answers())
+        assertEquals(emptyList<String>(), sim(mode = Mode.BATTLE).answers()); assertEquals("Classic: only when asked for", emptyList<String>(), sim(mode = Mode.CLASSIC, on = false).answers())
         assertEquals(emptyList<String>(), sim(on = false).answers())
         val s = NewGame(two = true).with(Mode.ALLIES).build(Rules()).copy(clock = false); val x = Sim(s.copy(black = s.black.copy(help = s.black.help.copy(cards = false))), FallbackEngine(Random(1)), 3, latency = 100); x.step(3000)
         assertEquals(2, x.answers().size); x.go("e2e4"); assertEquals(emptyList<String>(), x.answers())

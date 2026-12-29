@@ -128,5 +128,5 @@
     <plurals name="remove_games"><item quantity="one">Het niveau van %d partij gaat weg.</item><item quantity="other">Het niveau van %d partijen gaat weg.</item></plurals>
     <!-- Always these words, wherever it is said. -->
     <string name="level_cards">Je niveau in Kaartschaak is geen echte schaakrating: je kaarten helpen je.</string>
-    <string name="level_classic">Gemeten tegen de tegenstanders in deze app. Hun getallen liggen dicht bij een blitzrating op Lichess.</string>
+    <string name="level_classic">Gemeten tegen de tegenstanders in deze app. Hun getallen liggen dicht bij een rapidrating op Lichess.</string>
 </resources>

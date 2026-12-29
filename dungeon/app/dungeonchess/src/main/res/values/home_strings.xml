@@ -128,5 +128,5 @@
     <plurals name="remove_games"><item quantity="one">The level of %d game goes.</item><item quantity="other">The level of %d games goes.</item></plurals>
     <!-- Always these words, wherever it is said. -->
     <string name="level_cards">Your Card Chess level is not a real chess rating: your cards help you.</string>
-    <string name="level_classic">Measured against the opponents in this app. Their numbers are close to blitz ratings on Lichess.</string>
+    <string name="level_classic">Measured against the opponents in this app. Their numbers are close to rapid ratings on Lichess.</string>
 </resources>

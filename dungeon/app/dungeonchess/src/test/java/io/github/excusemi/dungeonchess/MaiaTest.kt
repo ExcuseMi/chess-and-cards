@@ -30,19 +30,24 @@ class MaiaTest {
         }
     }
 
-    @Test fun matchesTestPositions() {
-        val maia = Maia(JvmNet(File(dir, "maia3-5m.onnx")))
-        val cases = JSONArray(File(dir, "testpositions.json").readText())
-        var ok = 0
+    @Test fun matchesTestPositions() = matches("maia3-5m.onnx", "testpositions.json", 1e-3)
+    /** The opponents' network: compressed, so the chances differ a little from the full one (0.012 on average); another first move only where two are about as likely. */
+    @Test fun theMediumOneToo() = matches("maia3-23m-int8.onnx", "testpositions-23m.json", 0.1)
+
+    private fun matches(net: String, positions: String, margin: Double) {
+        val maia = Maia(JvmNet(File(dir, net)))
+        val cases = JSONArray(File(dir, positions).readText())
+        var ok = 0; var off = 0.0
         val bad = mutableListOf<String>()
         for (i in 0 until cases.length()) {
             val c = cases.getJSONObject(i)
             val a = maia.analyze(ChessPosition.fromFen(c.getString("fen")), c.getInt("elo"))
             val (best, p) = a.moves.first()
-            if (best.uci == c.getString("expected")) ok++ else bad += "${c.getString("name")}@${c.getInt("elo")}: ${best.uci} vs ${c.getString("expected")}"
-            if (best.uci == c.getString("expected")) assertEquals(c.getDouble("prob"), p.toDouble(), 1e-3)
+            val wanted = a.moves.first { it.first.uci == c.getString("expected") }.second
+            if (best.uci == c.getString("expected") || margin > 0.01 && p - wanted < 0.05f) ok++ else bad += "${c.getString("name")}@${c.getInt("elo")}: ${best.uci} vs ${c.getString("expected")}"
+            assertEquals(c.getDouble("prob"), wanted.toDouble(), margin); off += kotlin.math.abs(c.getDouble("prob") - wanted)
             assertEquals(1f, a.wdl.sum(), 1e-4f)
         }
-        assertTrue("argmax must match all: $bad", ok == cases.length())
+        assertTrue("argmax must match all: $bad", ok == cases.length()); assertTrue("on average $off", off / cases.length() < margin / 5)
     }
 }

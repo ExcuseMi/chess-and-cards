@@ -18,8 +18,8 @@ android {
         targetSdk = 35
         // -Pdc.test=99: the same app as a newer version, for testing the update (debug builds, dungeon/tools/update-test).
         val test = providers.gradleProperty("dc.test").orNull?.toInt()
-        versionCode = test ?: 40
-        versionName = if (test == null) "0.15.13" else "0.15.12-test$test"
+        versionCode = test ?: 41
+        versionName = if (test == null) "0.15.14" else "0.15.13-test$test"
         buildConfigField("String", "EVO_KEY", "\"$serverKey\"")
         buildConfigField("String", "HOME_SERVERS", "\"${servers.getProperty("servers", "")}\"")
     }
@@ -53,7 +53,7 @@ android {
     testOptions { unitTests.isReturnDefaultValues = true; unitTests.all { it.systemProperty("maia.dir", rootDir.resolve("../../maia").absolutePath) } }
 }
 
-/** The Maia model comes straight from the repo's maia folder, as assets/maia3-5m.onnx. */
+/** The Maia model comes straight from the repo's maia folder, as assets: the small one for advice, the medium one for the opponents. */
 abstract class CopyModel : DefaultTask() {
     @get:InputFiles abstract val model: ConfigurableFileCollection
     @get:InputFiles abstract val texts: ConfigurableFileCollection
@@ -73,7 +73,7 @@ abstract class CopyModel : DefaultTask() {
 androidComponents {
     onVariants { variant ->
         val copy = tasks.register<CopyModel>("copy${variant.name.replaceFirstChar { it.uppercase() }}Model") {
-            model.from(rootDir.resolve("../../maia/maia3-5m.onnx"))
+            model.from(rootDir.resolve("../../maia/maia3-5m.onnx"), rootDir.resolve("../../maia/maia3-23m-int8.onnx"))
             // Dungeon Master lines and rhymes (dungeon/texts/<lang>.json), as assets/texts/.
             texts.from(fileTree(rootDir.resolve("../texts")) { include("*.json") })
             gpl.from(rootDir.resolve("../../LICENSE"))

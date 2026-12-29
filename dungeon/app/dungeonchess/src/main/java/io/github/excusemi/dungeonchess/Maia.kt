@@ -1,4 +1,4 @@
-// Maia3-5M port per maia/SPEC.md: board encoding, legal-move mask and move decoding.
+// Maia3 (5M and 23M) port per maia/SPEC.md: board encoding, legal-move mask and move decoding.
 package io.github.excusemi.dungeonchess
 
 import ai.onnxruntime.OnnxTensor
@@ -31,6 +31,8 @@ class Analysis(val moves: List<Pair<ChessMove, Float>>, val wdl: FloatArray) {
 
 interface Engine {
     fun analyze(position: ChessPosition, elo: Int, oppoElo: Int = elo): Analysis
+    /** What the opponent goes by for its own moves: the medium network. Cards, hints and the review stay with the small one, which they were tuned on: the medium one's scores before and after a move cannot be compared (LEVELS.md). */
+    fun opponent(position: ChessPosition, elo: Int): Analysis = analyze(position, elo, elo)
 }
 
 /** The raw network: tokens [64*96], Elos in; logits [4352] and value logits [3] out. */

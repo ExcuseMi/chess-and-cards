@@ -13,6 +13,8 @@ import kotlin.concurrent.thread
 
 /** Everybody's updates: version.json in the repository, the APK in its releases. */
 internal const val GITHUB = "https://raw.githubusercontent.com/ExcuseMi/chess-and-cards/main/version.json"
+/** The same file, at most a minute old instead of five; GitHub allows 60 questions an hour, so only for a check by hand. */
+internal const val GITHUB_NOW = "https://api.github.com/repos/ExcuseMi/chess-and-cards/contents/version.json?ref=main"
 internal const val RELEASES = "https://github.com/ExcuseMi/chess-and-cards/releases/download/"
 /** The family's build only: the home server first; outside the house the tunnel, which wants the key. */
 private val SERVERS = BuildConfig.HOME_SERVERS.split(",").filter { it.isNotBlank() }
@@ -75,10 +77,15 @@ object Updater {
     /** The version.json URL that answered last; kept, because the app may have been closed since. */
     private fun base(context: Context) = prefs(context).getString("base", null)?.takeIf { it in versionUrls() || testUrl != null } ?: versionUrls()[0]
 
-    private fun fetch(context: Context): String? {
+    /** Where to ask, in this order. By hand the quicker address first: the usual one said "Je hebt de nieuwste versie" two minutes after a release (owner, 12-30). */
+    internal fun asks(url: String, manual: Boolean) = if (manual && url == GITHUB) listOf(GITHUB_NOW, GITHUB) else listOf(url)
+
+    private fun read(url: String): String? = runCatching { open(URL(url)).apply { if (url == GITHUB_NOW) setRequestProperty("Accept", "application/vnd.github.raw+json") }.inputStream.use { it.readBytes().decodeToString() } }.getOrNull()?.takeIf { UpdateInfo.parse(it) != null }
+
+    private fun fetch(context: Context, manual: Boolean): String? {
         for (u in testUrl?.let { if (it.endsWith(".json")) listOf(it) else versionUrls(listOf(it.trimEnd('/'))) } ?: versionUrls(if (skipLan) SERVERS.drop(1) else SERVERS)) {
-            val text = runCatching { open(URL(u)).inputStream.use { it.readBytes().decodeToString() } }.getOrNull()
-            if (text != null && UpdateInfo.parse(text) != null) { prefs(context).edit().putString("base", u).apply(); return text }
+            val text = asks(u, manual).firstNotNullOfOrNull(::read)
+            if (text != null) { prefs(context).edit().putString("base", u).apply(); return text }
         }
         return null
     }
@@ -91,7 +98,7 @@ object Updater {
         prefs(context).edit().putLong("checked", now).apply()
         if (manual) state = State.CHECKING
         thread {
-            val text = fetch(context)
+            val text = fetch(context, manual)
             val info = text?.let(UpdateInfo::parse)
             if (info != null) prefs(context).edit().putString("info", text).apply()
             if (manual) state = if (info == null) State.OFFLINE else if (info.newerThan(installed(context))) State.READY else State.LATEST

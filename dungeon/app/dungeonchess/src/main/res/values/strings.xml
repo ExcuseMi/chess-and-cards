@@ -200,15 +200,13 @@
     <string name="book_own">Or play your own move.</string>
     <string name="msg_book_over">From here you think for yourself.</string>
     <string name="book_want_title">Your first moves</string>
-    <string name="book_want_line">Do you want to think for yourself, or learn well-known openings?\n\nWith openings on, we show you good first moves.\n\nYou can change this in Options.</string>
+    <string name="book_want_line">Do you want to think for yourself, or learn well-known openings?\n\nWith openings on, we show you good first moves.\n\nYou can change this when you start a new game.</string>
     <string name="book_want_yes">Show me openings</string>
     <string name="book_want_no">I think for myself</string>
     <string name="book_ask">You often go your own way. Do you want to keep seeing the opening book?</string>
     <string name="book_keep">Keep it</string>
     <string name="book_stop">Turn it off</string>
     <string name="row_dice_auto">Roll the die automatically</string>
-    <string name="row_book">Show openings</string>
-    <string name="book_hint">Shows good moves at the start of a game. Only in Card Chess.</string>
     <string name="book_name_white_e4">Italian, Scotch, Vienna</string>
     <string name="book_why_white_e4">All your pieces out fast.</string>
     <string name="book_name_white_d4">London, Queen\'s Gambit</string>

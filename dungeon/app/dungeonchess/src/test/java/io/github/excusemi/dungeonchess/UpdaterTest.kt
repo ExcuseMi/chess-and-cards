@@ -38,6 +38,13 @@ class UpdaterTest {
         for (bad in listOf("a.apk", "https://evil.example/a.apk", "https://github.com/evil/chess-and-cards/releases/download/v1/a.apk", RELEASES + "../../../../evil/x/releases/download/a.apk", RELEASES.replace("https", "http") + "a.apk")) assertNull(bad, Updater.downloadUrl(GITHUB, bad))
     }
 
+    /** By hand: the quicker address first, the usual one as the way back; by itself and at home only the usual one, and no key to GitHub. */
+    @Test fun byHandTheQuickAddress() {
+        assertEquals(listOf(GITHUB_NOW, GITHUB), Updater.asks(GITHUB, true)); assertEquals(listOf(GITHUB), Updater.asks(GITHUB, false))
+        for (u in versionUrls(own)) assertEquals(listOf(u), Updater.asks(u, true))
+        assertFalse(Updater.sendsKey(URL(GITHUB_NOW), own))
+    }
+
     @Test fun fingerprint() {
         val f = java.io.File.createTempFile("sha", ".txt"); f.writeText("abc")
         try { assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", Updater.sha256(f)) } finally { f.delete() }

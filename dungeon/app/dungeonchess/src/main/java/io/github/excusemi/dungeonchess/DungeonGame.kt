@@ -574,9 +574,9 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         val now = book.of(game.position) ?: game.moves.asReversed().firstNotNullOfOrNull { m -> book.of(ChessPosition.fromFen(m.fenBefore)) } ?: openingBefore
         if (now != opening) { opening = now; if (now != null) emit("opening", null, "eco" to now.eco, "name" to now.name) }
     }
-    /** One line about the opening, when nothing else asks for a look: that the book ends here, or the name of what stands on the board, each once for each player. Classic and Battle: only after the game. */
+    /** One line about the opening, when nothing else asks for a look: that the book ends here, or the name of what stands on the board, each once for each player. Battle, and Classic without the openings: only after the game. */
     private fun tellOpening(side: PieceColor) {
-        if (setup.mode != Mode.ALLIES || isBot(side) || firstHidesHand) return
+        if (setup.mode == Mode.BATTLE || setup.mode == Mode.CLASSIC && !bookOn || isBot(side) || firstHidesHand) return
         if (dangers.isNotEmpty() || game.position.inCheck || question != null || note?.let { it.side == side && host.now() < it.until } == true) return
         if (bookOver(side) && bookEnded.add(side)) { say(side, Msg("book_over"), 7000); return }
         val o = openingOf(side) ?: return
@@ -587,7 +587,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     fun openingOf(side: PieceColor): String? = bookPlace(side)?.takeIf { !it.left && it.kept > 0 }?.ids?.singleOrNull()?.let(Book.OWN::get) ?: opening?.takeIf { !it.plain }?.family
 
     // The opening book (OPENINGS.md)
-    /** The setting. */
+    /** The setting: Card Chess and Classic have their own (Classic: off unless asked for, owner 12-30). */
     var bookOn = true
     /** Chosen in the opening book before the game, or at the first move. */
     var bookWant: String? = null; set(v) { if (v != field) { field = v; pageFor = "" } }
@@ -600,7 +600,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     /** Where each player stood in the book when this game was continued; null: a new game. */
     private var bookBefore: Map<PieceColor, Book.Place>? = null
     private val bookEnded = HashSet<PieceColor>()
-    private fun hasBook(side: PieceColor, on: Boolean = bookOn) = on && setup.mode == Mode.ALLIES && !isBot(side) && player(side).help.cards
+    private fun hasBook(side: PieceColor, on: Boolean = bookOn) = on && setup.mode != Mode.BATTLE && !isBot(side) && (setup.mode == Mode.CLASSIC || player(side).help.cards)
     /** From the moves themselves, so a move that is taken back is taken back here too. Another start position has no book. */
     private fun bookPlace(side: PieceColor, moves: List<PlayedMove> = game.moves, on: Boolean = bookOn): Book.Place? {
         val book = Book.book ?: return null; if (!hasBook(side, on)) return null
@@ -3081,7 +3081,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             .also { android.util.Log.i("DungeonQA", "chose in ${host.now() - began} ms") }
     }
     /** What the network says at the strength of the opponent [side]. */
-    private fun seen(pos: ChessPosition, side: PieceColor) = Strength.of(player(side).elo).net.let { analyzeSafe(pos, it, it) }
+    private fun seen(pos: ChessPosition, side: PieceColor) = Strength.of(player(side).elo).net.let { n -> runCatching { engine.opponent(pos, n) }.getOrElse { android.util.Log.e("Dungeon", "opponent's network failed", it); analyzeSafe(pos, n, n) } }
     /** Longer than this the opponent does not look ahead: the best move so far is played. */
     private val AHEAD_MS = 6000L
     private fun botMove(pos: ChessPosition, side: PieceColor): ChessMove? = (if (setup.battle) analyzeSafe(pos, player(side).elo, player(side.opposite).elo) else seen(pos, side)).let { a ->

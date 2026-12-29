@@ -545,6 +545,12 @@ class SetupActivity : AppCompatActivity() {
             at(br, ChoiceRow(this, names, if (ng.bonusTo < names.size) ng.bonusTo else 0, 30f, names.indices.map { "bonus_$it" }) { i -> choose(ng.copy(bonusTo = i)) }, 192, 8, 476, 86)
         }
 
+        // Good first moves shown or not, for this kind of game (owner, 12-30: chosen with the game, not in the options).
+        if (!ng.battle) {
+            val sp = getSharedPreferences("settings", MODE_PRIVATE); val br = panel(100, "openings_row"); label(br, getString(R.string.book_short), 170)
+            at(br, ChoiceRow(this, listOf(getString(R.string.off), getString(R.string.on)), if (Book.shown(sp, ng.mode)) 1 else 0, 30f, listOf("openings_off", "openings_on")) { i -> sp.edit().putBoolean(Book.key(ng.mode), i == 1).putInt("book_own", 0).apply() }, 192, 8, 476, 86)
+        }
+
         // What else is set under "Meer" is said on its key, so nothing is hidden.
         at(host, Key(this, Key.Kind.SLATE, getString(R.string.more) + (if (ng.clock) ": " + getString(R.string.line_clock, ng.clockMinutes) else ""), "gear", labelSize = 34f, iconSize = 52f).apply {
             leftAligned = true; rightIcon = "next"; contentDescription = "more"; if (ng.clock) { labelColor = U.LIT; plain = true }
@@ -790,8 +796,6 @@ class SetupActivity : AppCompatActivity() {
                 k.setOnClickListener { sp.edit().putBoolean(Device.EVO, k.of == PieceArt.Look.EVO).apply(); PieceArt.choose(context); for (x in keys) x.on = x === k } }
         }, LinearLayout.LayoutParams(U.ipx(680), U.ipx(242)).apply { leftMargin = U.ipx(20); topMargin = U.ipx(14) })
         choiceRow(getString(R.string.row_dice_auto), listOf(getString(R.string.music_off), getString(R.string.pictures_on)), if (sp.getBoolean(Device.DICE, false)) 1 else 0, 110) { i -> sp.edit().putBoolean(Device.DICE, i == 1).apply() }
-        choiceRow(getString(R.string.row_book), listOf(getString(R.string.music_off), getString(R.string.pictures_on)), if (sp.getBoolean("book", true)) 1 else 0, 110) { i -> sp.edit().putBoolean("book", i == 1).putInt("book_own", 0).apply() }
-        hint(getString(R.string.book_hint))
         if (!inGame) linkRow(getString(R.string.proef_title), "play", "proefrit") { startActivity(Intent(this, ProefritActivity::class.java)) }
         if (inGame) hint(getString(R.string.update_later)) else linkRow(getString(R.string.check_update), "download", "check_update") { update.check() }
         linkRow(getString(R.string.about), "book", "about") { show(Page.ABOUT) }
@@ -1079,7 +1083,7 @@ class SeatChip(context: Context, white: Boolean, private val name: String, sub: 
         }
         val tp = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = U.atk(context, bold = true); textSize = U.px(30); color = U.DIM }
         c.drawText(sub, U.px(NAME + 2), U.px(if (rating.isEmpty()) 106 else 82) - (tp.ascent() + tp.descent()) / 2, tp)
-        if (rating.isNotEmpty()) { tp.color = U.LIT; c.drawText(rating, U.px(NAME + 2), U.px(120) - (tp.ascent() + tp.descent()) / 2, tp) }
+        if (rating.isNotEmpty()) { tp.color = U.LIT; tp.textSize = U.px(small(rating, room) { s, t -> tp.textSize = U.px(s); tp.measureText(t) }); c.drawText(rating, U.px(NAME + 2), U.px(120) - (tp.ascent() + tp.descent()) / 2, tp) }
         if (pencil) {
             // A small pencil: tap to change the name.
             pencil(c, width - U.px(24), U.px(if (rating.isEmpty()) 126 else 90))
@@ -1093,6 +1097,8 @@ class SeatChip(context: Context, white: Boolean, private val name: String, sub: 
     }
 
     companion object {
+        /** The letters of the level: "Niveau 2200" is wider than "Level 2200" and ran off the plate. */
+        fun small(t: String, room: Float, wide: (Int, String) -> Float) = (30 downTo 22).firstOrNull { wide(it, t) <= room } ?: 22
         /** The letters (28 down to 24) and lines of a long name in [room]; two lines at a space, else where the first is full. */
         fun rows(name: String, room: Float, wide: (Int, String) -> Float): Pair<Int, List<String>> {
             for (s in 28 downTo 24) if (wide(s, name) <= room) return s to listOf(name)

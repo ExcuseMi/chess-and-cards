@@ -33,7 +33,7 @@ class OpeningsTest {
         x.go("f1c4", "f8c5", "c2c3", "g8f6", "d2d3", "d7d6"); assertEquals(listOf("Italian Game", "Italian Game"), x.told())
     }
 
-    @Test fun quietInClassicAndBattle() { for (m in listOf(Mode.CLASSIC, Mode.BATTLE)) { val x = sim(m); x.listen(); x.go("e2e4", "c7c5", "g1f3", "d7d6"); assertEquals(emptyList<String>(), x.told()); assertEquals("Sicilian Defence", x.dg.opening!!.family) } }
+    @Test fun quietInClassicAndBattle() { for (m in listOf(Mode.CLASSIC, Mode.BATTLE)) { val x = sim(m); x.dg.bookOn = false; x.listen(); x.go("e2e4", "c7c5", "g1f3", "d7d6"); assertEquals(emptyList<String>(), x.told()); assertEquals("Sicilian Defence", x.dg.opening!!.family) } }
 
     @Test fun quietInDangerThenStill() {
         // 1 e4 d5: the pawn is in danger, so the name waits.

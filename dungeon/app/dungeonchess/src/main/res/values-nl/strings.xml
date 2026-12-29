@@ -198,15 +198,13 @@
     <string name="book_own">Of speel je eigen zet.</string>
     <string name="msg_book_over">Vanaf hier denk je zelf.</string>
     <string name="book_want_title">Je eerste zetten</string>
-    <string name="book_want_line">Wil je zelf nadenken, of bekende openingen leren?\n\nMet openingen aan tonen we je goede eerste zetten.\n\nJe kunt dit veranderen bij Opties.</string>
+    <string name="book_want_line">Wil je zelf nadenken, of bekende openingen leren?\n\nMet openingen aan tonen we je goede eerste zetten.\n\nJe kunt dit veranderen als je een nieuw spel begint.</string>
     <string name="book_want_yes">Toon me openingen</string>
     <string name="book_want_no">Ik denk zelf na</string>
     <string name="book_ask">Je kiest vaak je eigen weg. Wil je het openingsboek blijven zien?</string>
     <string name="book_keep">Blijf tonen</string>
     <string name="book_stop">Zet uit</string>
     <string name="row_dice_auto">Dobbelsteen vanzelf gooien</string>
-    <string name="row_book">Openingen tonen</string>
-    <string name="book_hint">Laat aan het begin van een spel goede zetten zien. Alleen bij Kaartschaak.</string>
     <string name="book_name_white_e4">Italiaans, Schots, Weens</string>
     <string name="book_why_white_e4">Snel al je stukken in het spel.</string>
     <string name="book_name_white_d4">Londen, damegambiet</string>
