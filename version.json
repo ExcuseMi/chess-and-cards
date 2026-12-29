@@ -1,10 +1,10 @@
 {
-  "versionCode": 27,
-  "versionName": "0.15.0",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.0/chess-and-cards-0.15.0.apk",
-  "sha256": "94dd7971463634ffd88ece6f10c4805e6439bee807869f9e4d876dd4a09f25b9",
+  "versionCode": 28,
+  "versionName": "0.15.1",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.1/chess-and-cards-0.15.1.apk",
+  "sha256": "104716360397343d2c15023f4267d647e519ca856bfd93ea863d3e50781dfa5f",
   "notes": {
-    "en": "The first public test version.",
-    "nl": "De eerste openbare testversie."
+    "en": "On the phone: a new layout with bigger cards. What your opponent says now goes away by itself once you have read it.",
+    "nl": "Op de telefoon: een nieuwe indeling met grotere kaarten. Wat je tegenstander zegt verdwijnt vanzelf na het lezen."
   }
 }
