@@ -7,7 +7,8 @@ import io.github.excusemi.dungeonchess.fx.table.Boss
  * always there, with the colours the Evo's own board would show. Every place is here, in 1/720 of the width; [high] is the height of the screen,
  * [top] what a camera takes at the top edge. From top to bottom: opponent, board with the column of what lies on the table beside it, gems, hand.
  */
-class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a corner, where the keys are. */ corner: Boolean = false) {
+class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a corner, where the keys are. */ corner: Boolean = false,
+                 /** The pieces are moved on the screen: the board as wide as the phone, the cards stick out under it and stand up when tapped (owner 2026-12-29, sketch B). */ val big: Boolean = false) {
     data class Box(val x: Int, val y: Int, val w: Int, val h: Int) {
         val right get() = x + w; val bottom get() = y + h
         fun hits(o: Box) = x < o.right && o.x < right && y < o.bottom && o.y < bottom
@@ -16,7 +17,10 @@ class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a corner,
     private val more = (high - 1560).coerceAtLeast(0); private val less = (1560 - high).coerceAtLeast(0)
     /** One card in the hand, up to three beside each other; higher phones get larger ones. */
     val card = minOf(224, 200 + more * 2 / 3) - less / 6
-    private val size = 500 - less * 36 / 100
+    /** [big]: where the board begins, and how much of the cards sticks out. */
+    private val far = 638 + more / 3 - less * 36 / 100
+    private val peek = maxOf(110, high - 712 - 94 - far)
+    private val size = if (big) minOf(712, high - peek - 94 - far) else 500 - less * 36 / 100
 
     /** The upper edge of the keys: back, "?" and pause. */
     val keys = if (corner) top + 8 else 14
@@ -25,12 +29,15 @@ class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a corner,
     private val first = maxOf(14, top + 2)
 
     /** The cards themselves, and the view they are drawn in: it goes a little under the edge. */
-    val cards = Box(0, high - card * 3 / 2 - UNDER, 720, card * 3 / 2 + UNDER)
-    val hand = Box(0, cards.y - 20, 720, high - cards.y + 20)
+    private val whole = Box(0, high - card * 3 / 2 - UNDER, 720, card * 3 / 2 + UNDER)
+    val cards = if (big) Box(0, high - peek, 720, peek) else whole
+    /** The hand with its cards standing whole, and how far it goes down to rest. */
+    val hand = Box(0, whole.y - 20, 720, high - whole.y + 20)
+    val rest = cards.y - whole.y
     /** Between board and hand: gems, lights, fire; or, in its place, what there is to do. */
     val strip = Box(8, cards.y - 90, 704, 84)
     /** The iron plate the board lies in, and the board with its letters. */
-    val frame = Box(4, strip.y - 4 - size, size, size)
+    val frame = Box(if (big) (720 - size) / 2 else 4, strip.y - 4 - size, size, size)
     val board = Box(frame.x + 8, frame.y + 8, size - 16, size - 16)
 
     /** The table top, from its far edge down: the opponent sits behind it. */
@@ -38,18 +45,22 @@ class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a corner,
 
     val gems = Box(10, strip.y, 324, 84)
     /** The gems while something else has their place (owner 2026-12-29: always in sight): where the pile lies, which steps back. */
-    val gemsAside get() = Box(side, pile.y + (pile.h - gems.h * sideW / gems.w) / 2, sideW, gems.h * sideW / gems.w)
+    val gemsAside get() = if (big) Box(8, frame.y - 2 - TALK - 46, 148, 38) else Box(side, pile.y + (pile.h - gems.h * sideW / gems.w) / 2, sideW, gems.h * sideW / gems.w)
     /** The lights on the board, or one sign of the opening book. */
     val lights = Box(340, strip.y, 270, 84)
     val fire = Box(618, strip.y - 4, 94, 88)
 
     /** Right of the board: who is better with your cards on the table beside it, under them resign and draw, then the pile. */
     private val side = frame.right + 4; private val sideW = 720 - side - 4
-    val pile = Box(side + (sideW - 100) / 2, frame.bottom - 120, 100, 112)
-    val resign = Box(side + sideW / 2 - 88, pile.y - 90, 80, 80)
-    val draw = Box(side + sideW / 2 + 8, resign.y, 80, 80)
-    val bar = Box(side, frame.y, 46, resign.y - 8 - frame.y)
-    val lying = Box(bar.right + 4, frame.y, 720 - bar.right - 8, bar.h)
+    val pile = if (big) Box(502, strip.y - 4, 78, 88) else Box(side + (sideW - 100) / 2, frame.bottom - 120, 100, 112)
+    val resign = if (big) Box(336, strip.y + 4, 76, 76) else Box(side + sideW / 2 - 88, pile.y - 90, 80, 80)
+    val draw = if (big) Box(412, strip.y + 4, 76, 76) else Box(side + sideW / 2 + 8, resign.y, 80, 80)
+    val bar = if (big) Box(8, keys + 112, 46, 276) else Box(side, frame.y, 46, resign.y - 8 - frame.y)
+    val lying = if (big) Box(640, keys + 112, 76, frame.y - 2 - TALK - 4 - keys - 112) else Box(bar.right + 4, frame.y, 720 - bar.right - 8, bar.h)
+    /** [big]: the cards on the table lie at the wall, as wide as his ears and horns allow. */
+    fun lyingAt(id: String) = if (!big) lying else maxOf(612, (HEAD[id]?.right ?: 636) + 4).let { lying.copy(x = it, w = 716 - it) }
+    /** [big]: resign, draw and the pile lie where a sign or a light comes; they step aside for it. */
+    val aside = Box(resign.x, strip.y, pile.right - resign.x, strip.h)
 
     /** On the upper edge of the frame: the name under his chin, what was taken beside it. */
     val name = Box(200, frame.y - 46, 300, 52)
@@ -82,12 +93,12 @@ class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a corner,
         /** Free under the cards: the name stays clear of the edge and of the phone's own stripe there. */
         private const val UNDER = 28
         /** For this screen; null on the Evo and on anything as high as that. */
-        fun of(a: android.app.Activity): PhoneTable? {
+        fun of(a: android.app.Activity, big: Boolean = false): PhoneTable? {
             val wide: Int; val high: Int; val top: Int; var holes = emptyList<android.graphics.Rect>()
             if (android.os.Build.VERSION.SDK_INT >= 30) { val m = a.windowManager.currentWindowMetrics; wide = m.bounds.width(); high = m.bounds.height(); m.windowInsets.displayCutout.let { top = it?.safeInsetTop ?: 0; holes = it?.boundingRects.orEmpty() } }
             else { val p = android.graphics.Point(); @Suppress("DEPRECATION") a.windowManager.defaultDisplay.getRealSize(p); wide = p.x; high = p.y; top = 0 }
             val u = wide / 720f; val h = (high / u).toInt()
-            return if (wide >= high || h >= BELOW) null else PhoneTable(h, Math.ceil((top / u).toDouble()).toInt(), holes.any { it.top < 110 * u && (it.left < 114 * u || it.right > 502 * u) })
+            return if (wide >= high || h >= BELOW) null else PhoneTable(h, Math.ceil((top / u).toDouble()).toInt(), holes.any { it.top < 110 * u && (it.left < 114 * u || it.right > 502 * u) }, big)
         }
         /** What a page has under the camera, mockup pixels; null: the Evo's page. */
         fun page(a: android.app.Activity) = of(a)?.let { it.high - it.top }

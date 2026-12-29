@@ -251,10 +251,15 @@ class HandView(context: Context) : View(context) {
     val focused get() = focus != null
     /** One stands up, or none any more. */
     var onFocus: (() -> Unit)? = null
-    private var pinned = false; set(v) { val was = field; field = v; if (was && !v) onLower?.invoke() }
+    private var pinned = false; set(v) { val was = field; field = v; if (was && !v) { onLower?.invoke(); onStand?.invoke(false) } }
     /** A tap on your own card: it goes up in the hand; a second tap, or holding it and letting go, opens it large ([onInspect]): never under a finger that may still drag it (owner, 12-29). */
     var onRaise: ((kind: Int, canPlayNow: Boolean) -> Unit)? = null
     var onLower: (() -> Unit)? = null
+    /** A tapped card stands up, or no longer: not while the finger is down. */
+    var onStand: ((up: Boolean) -> Unit)? = null
+    val standing get() = pinned && dragged == null
+    /** A card is on its way: the hand itself stays where it is. */
+    val moving get() = dragged != null || touching || cards.any { it.s != S.HAND }
     /** The raised card goes back. */
     fun lower() { pinned = false; if (dragged == null && !touching) rise(null) }
     private var held = false; private var up = false
@@ -632,6 +637,7 @@ class HandView(context: Context) : View(context) {
                     } else if (tap && !pinned && e.actionMasked == MotionEvent.ACTION_UP) pinned = true
                     else { pinned = false; rise(null) }
                 }
+                if (standing) onStand?.invoke(true)
                 return true
             }
         }

@@ -63,4 +63,22 @@ class PhoneTableTest {
 
     @Test fun `the end has room for its rows and the board of the lesson`() { for (t in phones) { assertTrue(t.endRow(0).bottom <= t.high - 16); for (n in 1..3) assertTrue(!t.endRow(n).hits(t.endRow(n - 1)))
         for (four in listOf(false, true)) assertTrue("${t.high}/${t.top} $four ${t.endBoard(four)}", t.endBoard(four) >= 300) } }
+
+    /** The pieces are moved on the screen (owner, 12-29, sketch B): the board as wide as the phone, the cards stick out under it. */
+    private val wide = listOf(PhoneTable(1560, big = true), PhoneTable(1600, big = true), PhoneTable(1560, 60, big = true), PhoneTable(1600, 60, big = true), PhoneTable(1500, big = true), PhoneTable(1680, 70, big = true), PhoneTable(1733, 70, corner = true, big = true))
+
+    @Test fun `the wide board has everything in its place`() { for (t in wide) {
+        val m = t.always() - "lights" + mapOf("gemsAside" to t.gemsAside, "talk" to t.talk); apart(t, m); apart(t, t.edge())
+        val all = Box(0, t.top, 720, t.high - t.top); for ((k, b) in m.filterKeys { it != "back" && it != "keys" } + t.edge() + mapOf("answers" to t.answers, "slot" to t.slot, "hand" to t.hand.copy(h = 1))) assertTrue("${t.high}: $k $b", all.holds(b))
+        for (b in listOf(t.low, t.strip, t.answers)) assertTrue(!b.hits(t.frame)); assertTrue("${t.high}", !t.answers.hits(t.strip)); for (b in t.edge().values + t.talk) assertTrue("$b", !b.hits(t.board))
+        // A tapped card stands whole; at rest its number and its picture are there.
+        assertTrue(t.cards.h >= 110); assertEquals(t.cards.y, t.hand.y + 20 + t.rest); assertTrue(t.hand.y + 20 + t.card * 3 / 2 <= t.high - 24)
+        // Whatever comes in the place of the lights takes only what steps aside.
+        for (b in listOf(t.gems, t.fire)) assertTrue(!t.lights.hits(b)); for (b in listOf(t.resign, t.draw, t.pile)) assertTrue(b.x >= t.aside.x && b.right <= t.aside.right)
+        if (t.high >= 1560) { assertEquals(712, t.frame.w); assertTrue("the opponent keeps his height", t.frame.y >= 637) } else assertTrue(t.frame.w >= 670) } }
+
+    @Test fun `on the wide board a head is free too`() { for (t in wide.filter { it.top <= 60 && it.high in 1560..1600 }) for ((id, h) in PhoneTable.HEAD) {
+        val on = h.copy(y = h.y - t.seat(Boss.of(id)).up.toInt())
+        for ((k, x) in mapOf("bar" to t.bar, "lying" to t.lyingAt(id), "gems" to t.gemsAside, "clock" to t.clock, "frame" to t.frame, "keys" to Box(506, t.keys, 200, 104)) + t.edge()) if (id != "bull" || k != "gems" /* under his horn and beside his ear, looked at */) assertTrue("${t.high}: $id $on and $k $x", !on.hits(x))
+        assertTrue("$id", t.lyingAt(id).w >= 76) } }
 }

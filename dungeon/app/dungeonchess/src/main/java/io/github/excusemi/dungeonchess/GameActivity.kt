@@ -187,7 +187,10 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
     private var switched = false
     private fun playOn(touch: Boolean) {
         if (touch != AidlBoard.touch(this)) {
-            AidlBoard.touch(this, touch); switched = !touch; board.setPlacementListener(null); board.close(); connected = null; boardView.fingers = null; dg.game.sure = false
+            AidlBoard.touch(this, touch)
+            // Another page, with another size of board: the game goes on from its save, as after a change of language.
+            if (phone != null && ::dg.isInitialized) { savedPly = -1; saveProgress(); recreate(); return }
+            switched = !touch; board.setPlacementListener(null); board.close(); connected = null; boardView.fingers = null; dg.game.sure = false
             makeBoard(); board.setPlacementListener(onBoard); board.open()
         }
         if (!touch) findBoard()
@@ -242,7 +245,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         listOfNotNull(slots.dm2, slots.banner2, slots.dmOrb).forEach { it.removeAllViews() }
         fx = io.github.excusemi.dungeonchess.fx.DungeonFx(this)
         fx.attach(slots)
-        (fx as? io.github.excusemi.dungeonchess.fx.DungeonFx)?.phone = phone?.high ?: 0; phone?.let { t -> fx.handView(humanSide21())?.cardWide = U21.px(t.card); seatPhone() }
+        (fx as? io.github.excusemi.dungeonchess.fx.DungeonFx)?.phone = phone?.high ?: 0; phone?.let { t -> fx.handView(humanSide21())?.let { h -> h.cardWide = U21.px(t.card); handUp = false; if (t.big) h.onStand = { up -> standUp(h, up) } }; seatPhone() }
         (fx as? io.github.excusemi.dungeonchess.fx.DungeonFx)?.let { f ->
             f.botSpeed = if (s.botSpeed == "fast") 0.5f else 1f
             f.moments = io.github.excusemi.dungeonchess.fx.Moments(rules().rhymeEveryMoves)
@@ -963,7 +966,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
     /** Phone: the board in its iron, the place of the hand, and the place of what is said. */
     private var frame21: FrameLayout? = null; private var handSlot: View? = null; private var talkSlot: FrameLayout? = null
     /** The shape of the screen decides, not the board: null on the Evo and on anything as high as that. */
-    private fun phoneTable() = PhoneTable.of(this)
+    private fun phoneTable() = PhoneTable.of(this, AidlBoard.choice(this) && AidlBoard.touch(this))
     /** Phone: under the hand, so that a card that is dragged goes over everything on the table. */
     private fun onTable(v: View, l: FrameLayout.LayoutParams) { val t = table21!!; val at = handSlot?.let { t.indexOfChild(it) } ?: -1; if (at < 0) t.addView(v, l) else t.addView(v, at, l) }
     /** Everything the Evo's table has, in its place on a phone ([PhoneTable]). */
@@ -983,11 +986,11 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         for (side in listOf(you.opposite, you)) { (taken21[side]?.parent as? android.view.ViewGroup)?.removeView(taken21[side])
             taken21[side] = TakenView(this, white = side == PieceColor.BLACK, brief = true).also { v -> v.setOnClickListener { takenTip(v, side) }; onTable(v, params(if (side == you) t.takenYours else t.takenHis)) } }
         put(bar, t.bar); put(clocks, t.clock); put(mana, t.gems); mana.room = t.gems.w.toFloat(); mana.free = 16f
-        put(fires[you], t.fire); put(hand, t.hand)
+        put(fires[you], t.fire); put(hand, t.hand); hand.translationY = U.px(t.rest)
         holds.forEach { h -> put(h.resign, t.resign); put(h.draw, t.draw) }
         // The pile is drawn in its own size: made smaller around its corner.
         deck21?.let { d -> d.layoutParams = FrameLayout.LayoutParams(U.ipx(116), U.ipx(130)).apply { leftMargin = U.ipx(t.pile.x); topMargin = U.ipx(t.pile.y) }; d.pivotX = 0f; d.pivotY = 0f; val k = minOf(t.pile.w / 116f, t.pile.h / 130f); d.scaleX = k; d.scaleY = k }
-        (lying21[you]?.parent as? android.view.ViewGroup)?.removeView(lying21[you]); onTable(lyingRow(you, LOW_CARD, stack = true), params(t.lying))
+        (lying21[you]?.parent as? android.view.ViewGroup)?.removeView(lying21[you]); onTable(lyingRow(you, LOW_CARD, stack = true), params(t.lyingAt(seated().id)))
         put(activeBox, t.lights); put(missionChip, t.lights.copy(x = t.lights.right - 88, w = 88)); put(chips21, t.lights)
         (missions.layoutParams as FrameLayout.LayoutParams).let { it.gravity = Gravity.TOP; it.topMargin = U.ipx(t.strip.y); it.bottomMargin = 0; it.leftMargin = U.ipx(8); it.rightMargin = U.ipx(8) }
         put(skipKey, PhoneTable.Box(118, 14 + t.top, 186, 72)); put(buttons, t.answers)
@@ -1042,19 +1045,31 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         for (sz in intArrayOf(36, 34, 32, 29)) { v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U21.px(sz)); if (android.text.StaticLayout.Builder.obtain(v.text, 0, v.text.length, v.paint, U21.ipx(room)).build().lineCount <= (if (sz > 30) 1 else 2)) break }
     }
     private var gemsAside = false
+    /** The board as wide as the phone: a tapped card brings the whole hand up; it goes down when that card does, and never under a card on its way. */
+    private var handUp = false
+    private fun standUp(h: io.github.excusemi.dungeonchess.fx.hand.HandView, up: Boolean) {
+        if (up) { if (h.standing && !handUp) { handUp = true; calm21() }; return }
+        if (!handUp) return
+        main.postDelayed({ if (h.standing) return@postDelayed; if (h.moving && h.isAttachedToWindow) standUp(h, false) else if (handUp) { handUp = false; calm21() } }, 90)
+    }
     private var backCorner: View? = null
     /** Phone: what is told lies over the gems; when it needs more, the hand goes down under the edge until it is gone. */
     private fun makeRoom(told: List<Pair<View, android.graphics.Rect>>) {
         val t = phone ?: return; val hand = handSlot ?: return; val U = U21
         // The whole plate counts here, not only its words.
         val seen = told.map { (v, r) -> v to Look.toWindow(v, 0f, 0f).let { a -> android.graphics.Rect(minOf(a.x.toInt() - U.ipx(16), r.left), minOf(a.y.toInt(), r.top), maxOf(a.x.toInt() + v.width + U.ipx(16), r.right), maxOf(a.y.toInt() + v.height, r.bottom)) } }
-        val down = dg.ended == null && seen.any { it.second.bottom > U.px(t.cards.y + 14) }; val y = if (down) U.px(t.high - t.hand.y + 60) else 0f
-        if (hand.tag != down) { hand.tag = down; hand.animate().translationY(y).setDuration(if (io.github.excusemi.dungeonchess.fx.fire.Fire.calm) 0 else 220).start() }
+        val down = dg.ended == null && seen.any { it.second.bottom > U.px(t.cards.y + 14) }; val up = handUp && !down; val y = if (down) U.px(t.high - t.hand.y + 60) else if (up) 0f else U.px(t.rest)
+        if (hand.tag != y) { hand.tag = y; hand.animate().translationY(y).setDuration(if (io.github.excusemi.dungeonchess.fx.fire.Fire.calm) 0 else 220).start() }
         val gems = android.graphics.Rect(U.ipx(t.gems.x), U.ipx(t.gems.y), U.ipx(minOf(t.gems.right, t.lights.x - 18)), U.ipx(t.gems.bottom)); val fire = android.graphics.Rect(U.ipx(t.fire.x + 4), U.ipx(t.fire.y + 4), U.ipx(t.fire.right), U.ipx(t.fire.bottom))
         gemsAside = seen.any { android.graphics.Rect.intersects(it.second, gems) }; val to = t.gemsAside
         manaRow21?.let { v -> v.pivotX = 0f; v.pivotY = 0f; val s = if (gemsAside) to.w / t.gems.w.toFloat() else 1f; v.scaleX = s; v.scaleY = s
             v.translationX = if (gemsAside) U.px(to.x - t.gems.x) else 0f; v.translationY = if (gemsAside) U.px(to.y - t.gems.y) else 0f }
         if (gemsAside) deck21?.alpha = 0f else if (!pileAway && midSlot21?.visibility == View.VISIBLE) deck21?.alpha = 1f
+        if (t.big) { val row = android.graphics.Rect(U.ipx(t.aside.x), U.ipx(t.aside.y), U.ipx(t.aside.right), U.ipx(t.aside.bottom))
+            val away = seen.any { android.graphics.Rect.intersects(it.second, row) } || activeBox.isShown && activeBox.childCount > 1 || missionChip?.isShown == true || chips21?.let { it.isShown && (it as android.view.ViewGroup).childCount > 0 } == true
+            for (v in holds.flatMap { listOf<View>(it.resign, it.draw) }) v.translationX = if (away) U.px(720) else 0f
+            // One light takes only the place of the pile.
+            deck21?.translationX = if (away || activeBox.isShown && activeBox.childCount > 0) U.px(720) else 0f }
         fires.values.forEach { it.translationX = if (seen.any { p -> android.graphics.Rect.intersects(p.second, fire) }) U.px(720) else 0f }
     }
     private fun placeWall() {
