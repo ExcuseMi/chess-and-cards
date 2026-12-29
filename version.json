@@ -1,10 +1,10 @@
 {
-  "versionCode": 32,
-  "versionName": "0.15.5",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.5/chess-and-cards-0.15.5.apk",
-  "sha256": "3a91d9c036e33424356bebb54706e129a05b64ec037191f965d942fdad8f4f08",
+  "versionCode": 33,
+  "versionName": "0.15.6",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.6/chess-and-cards-0.15.6.apk",
+  "sha256": "5fa4854ddfcd58335922b298d1d72d91835de08b94bf28b380a414d74bcbdb65",
   "notes": {
-    "en": "You start with the Shield and get your next card on turn 3. On a phone: gems always in sight, screenshots work, and back works after a game.",
-    "nl": "Je begint met het Schild en krijgt je volgende kaart in beurt 3. Op de telefoon: edelstenen altijd in beeld, schermafdrukken werken, en terug werkt na een spel."
+    "en": "In your first game you choose: think for yourself, or see openings.",
+    "nl": "Bij je eerste spel kies je zelf: zelf nadenken, of openingen zien."
   }
 }
