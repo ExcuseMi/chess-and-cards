@@ -1,10 +1,10 @@
 {
-  "versionCode": 37,
-  "versionName": "0.15.10",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.10/chess-and-cards-0.15.10.apk",
-  "sha256": "b6ffd288306c2f4a12a8bbbf1c0f741f4d077c4f702d6c8c33eba5aeecd0e88e",
+  "versionCode": 38,
+  "versionName": "0.15.11",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.11/chess-and-cards-0.15.11.apk",
+  "sha256": "bea12ebd21250cddfb643850fe93d088ee2054507fc56d761505879ad1d10778",
   "notes": {
-    "en": "Playing on your phone's screen: a board as wide as the phone. Tap a card and your hand comes up, or drag it straight onto the board.",
-    "nl": "Spelen op het scherm van je telefoon: een bord zo breed als de telefoon. Tik op een kaart en je hand komt omhoog, of sleep hem meteen naar het bord."
+    "en": "Two players on one phone, flat on the table between them. Repaired: on the screen a pawn can become any piece again, not only a queen.",
+    "nl": "Met twee op een telefoon, plat op tafel tussen jullie in. Hersteld: op het scherm kan een pion weer elk stuk worden, niet alleen een dame."
   }
 }
