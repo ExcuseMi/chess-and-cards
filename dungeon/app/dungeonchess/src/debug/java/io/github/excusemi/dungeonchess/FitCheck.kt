@@ -56,11 +56,10 @@ class FitCheck : ContentProvider() {
         // The game screen made anew, as Android does after a change it is not told about; CRASH: an error on the screen's thread.
         context!!.registerReceiver(object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
-                if (i.action!!.endsWith("LOGBOX")) { LogBox.testHome = i.getStringExtra("url"); return }
                 if (i.action!!.endsWith("CRASH")) error("a test")
                 for (r in roots()) { var x = (r as? ViewGroup)?.getChildAt(0)?.context ?: continue; while (x is android.content.ContextWrapper && x !is android.app.Activity) x = x.baseContext; (x as? GameActivity)?.let { it.recreate(); return } }
             }
-        }, IntentFilter("io.github.excusemi.dungeonchess.ANEW").apply { addAction("io.github.excusemi.dungeonchess.CRASH"); addAction("io.github.excusemi.dungeonchess.LOGBOX") }, Context.RECEIVER_EXPORTED)
+        }, IntentFilter("io.github.excusemi.dungeonchess.ANEW").apply { addAction("io.github.excusemi.dungeonchess.CRASH") }, Context.RECEIVER_EXPORTED)
         return true
     }
 

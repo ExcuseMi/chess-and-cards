@@ -18,11 +18,10 @@ android {
         targetSdk = 35
         // -Pdc.test=99: the same app as a newer version, for testing the update (debug builds, dungeon/tools/update-test).
         val test = providers.gradleProperty("dc.test").orNull?.toInt()
-        versionCode = test ?: 33
-        versionName = if (test == null) "0.15.6" else "0.15.6-test$test"
+        versionCode = test ?: 34
+        versionName = if (test == null) "0.15.7" else "0.15.7-test$test"
         buildConfigField("String", "EVO_KEY", "\"$serverKey\"")
         buildConfigField("String", "HOME_SERVERS", "\"${servers.getProperty("servers", "")}\"")
-        buildConfigField("String", "HOME_LOG", "\"${servers.getProperty("log", "")}\"")
     }
     // Same release key as ExcuseMi Evo; without it the release APK stays unsigned.
     val keyFile = File(home, ".config/evo-lights/release.properties")

@@ -184,10 +184,11 @@
     <string name="licences_full">Full licences</string>
     <string name="licences">Licences</string>
     <string name="about_tech">Technical info</string>
-    <string name="log_send">Send</string>
+    <string name="log_copy">Copy</string>
+    <string name="log_share">Share</string>
+    <string name="log_copied">Copied. Paste it where you like.</string>
     <string name="log_game">The moves of your last game go too, no names.</string>
-    <string name="log_sent">Sent. Thank you!</string>
-    <string name="log_failed">Sending does not work. Is the wifi on?</string>
+    <string name="log_failed">That did not work.</string>
     <string name="log_restarted">The game started over by itself.</string>
     <string name="msg_opening">Opening: %1$s</string>
     <string name="book_title">Opening book</string>

@@ -1343,10 +1343,12 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
     /** The opening book in the middle: up to three answers, or the next move (OPENINGS.md). */
     private var book21: io.github.excusemi.dungeonchess.fx.table.BookRow? = null; private var bookOf: DungeonGame.Page? = null
     private var liftOf: DungeonGame.Lifted? = null; private var lift21: io.github.excusemi.dungeonchess.fx.table.BookRow? = null
-    private fun bookRow(side: PieceColor, one: Boolean, n: Int = 1, find: Boolean = false) = phone?.let { t ->
+    private fun bookRow(side: PieceColor, one: Boolean, n: Int = 1, find: Boolean = false, name: String = "") = phone?.let { t ->
         // One sign beside the gems; more of them, and the key to the book, take the whole strip.
-        val wide = if (n == 1 && !find) t.lights.w else (t.strip.w - (if (find) 82 else 0) - (n - 1) * 4) / n
-        io.github.excusemi.dungeonchess.fx.table.BookRow(this, wide, signs = true).also { v -> onTable(v, FrameLayout.LayoutParams(-2, -2).apply { topMargin = U21.ipx(t.strip.y); leftMargin = U21.ipx(if (n == 1 && !find) t.lights.x else t.strip.x) }) }
+        // A long name alone has the strip for itself: the gems step aside.
+        val small = n == 1 && !find && io.github.excusemi.dungeonchess.fx.table.BookRow.oneLine(this, name, t.lights.w)
+        val wide = if (small) t.lights.w else (t.strip.w - (if (find) 82 else 0) - (n - 1) * 4) / n
+        io.github.excusemi.dungeonchess.fx.table.BookRow(this, wide, signs = true).also { v -> onTable(v, FrameLayout.LayoutParams(-2, -2).apply { topMargin = U21.ipx(t.strip.y); leftMargin = U21.ipx(if (small) t.lights.x else t.strip.x) }) }
     } ?: io.github.excusemi.dungeonchess.fx.table.BookRow(this, if (split21) io.github.excusemi.dungeonchess.fx.table.BookRow.NARROW else io.github.excusemi.dungeonchess.fx.table.BookRow.WIDE).also { v ->
         if (split21) { v.rotation = setup.seat(side == PieceColor.WHITE).toFloat(); stage.addView(v, FrameLayout.LayoutParams(U21.ipx(io.github.excusemi.dungeonchess.fx.table.BookRow.NARROW), -2, Gravity.CENTER)); if (one) v.translationY = U21.px(184) * (if (v.rotation == 0f) 1 else -1) }
         else table21!!.addView(v, FrameLayout.LayoutParams(U21.ipx(704), -2).apply { leftMargin = U21.ipx(8); topMargin = U21.ipx(if (herGems != null) 1052 else 952) }) }
@@ -1361,19 +1363,24 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         val known = dg.pageNow()?.takeIf { it.question }?.answers.orEmpty().associate { (m, a) -> m.uci to a.text }
         // Short, as our own book has them: "French", "Scotch".
         val brief = { n: String -> word(n).removeSuffix(" Defence").removeSuffix(" Game") }
-        lift21 = bookRow(l.side, l.steps.size == 1, l.steps.size).also { v -> v.set(l.steps.map { (m, s) -> val name = s.name ?: was ?: s.then.first(); val title = known[m.uci]?.let { str("book_name_$it") } ?: (if (name[0] == ':' && was != null) word(was) + ": " else "") + word(name)
+        val title = { m: io.github.excusemi.evo.chesscore.ChessMove, s: OpeningsNext.Step -> val name = s.name ?: s.then.firstOrNull()
+            known[m.uci]?.let { str("book_name_$it") } ?: if (s.name == null && was != null) fullOpening()!! else if (name == null) getString(R.string.book_title) else (if (name[0] == ':' && was != null) word(was) + ": " else "") + word(name) }
+        val steps = if (phone == null) l.steps else l.steps.take(io.github.excusemi.dungeonchess.fx.table.BookRow.full(this, l.steps.map { (m, s) -> title(m, s) }, phone!!.strip.w))
+        lift21 = bookRow(l.side, steps.size == 1, steps.size, name = steps[0].let { (m, s) -> title(m, s) }).also { v -> v.set(steps.map { (m, s) -> val name = s.name ?: was ?: s.then.firstOrNull(); val title = title(m, s)
             val then = s.then.filter { it != name }.map(brief).filter { it !in title }
             io.github.excusemi.dungeonchess.fx.table.BookRow.Line(io.github.excusemi.dungeonchess.fx.ui21.MoveLine.of(m, secret = true), doorText(m), title, known[m.uci]?.let { str("book_why_$it") }.orEmpty(), (then.size downTo 1).map { n -> getString(R.string.book_then_names, then.take(n).joinToString(", ")) }) }, null, null, "", high = io.github.excusemi.dungeonchess.fx.table.BookRow.HIGH) }
     }
+    /** "Sicilian Defence: McDonnell Attack": what stands on the board, with its kind. */
+    private fun fullOpening(): String? = dg.opening?.let { o -> val kind = o.name.substringAfter(':', "").substringBefore(',').trim(); Openings.word(this, o.family) + if (kind.isEmpty()) "" else ": $kind" }
     private fun showBook(on: Boolean) {
         val lift = if (on) dg.bookLift else null; showLift(lift)
         val p = if (on && lift == null) dg.pageNow() else null
         if (book21 != null && p !== bookOf) { (book21?.parent as? android.view.ViewGroup)?.removeView(book21); book21 = null }
         if (p == null) return
-        val v = book21 ?: bookRow(p.side, !p.question, p.answers.size, p.ply == 0).also { v -> book21 = v; bookOf = p; v.onPick = { i -> dg.pickPage(i); if (phone != null) closeTip(); if (phone != null && i != null) p.answers.getOrNull(i)?.second?.text?.let { a -> tip("book", v, str("book_why_$a")) } }; v.onFind = { findOpening(p.side) } }
         // The one that was chosen keeps its name, whatever the position is called so far.
         val wanted = dg.bookWant?.takeIf { w -> p.answers.singleOrNull()?.second?.ids?.contains(w) == true }?.let { w -> BookEntry.nameOf(w, { Openings.word(this, it) }, { str("book_name_$it") }) }
-        val family = wanted ?: dg.openingOf(p.side)?.let { Openings.word(this, it) } ?: p.answers.singleOrNull()?.second?.ids?.singleOrNull()?.let { str("book_name_$it") } ?: getString(R.string.book_title)
+        val family = wanted ?: dg.openingOf(p.side)?.let { o -> if (dg.opening?.family == o) fullOpening() else Openings.word(this, o) } ?: p.answers.singleOrNull()?.second?.ids?.singleOrNull()?.let { str("book_name_$it") } ?: getString(R.string.book_title)
+        val v = book21 ?: bookRow(p.side, !p.question, p.answers.size, p.ply == 0, p.answers.firstOrNull()?.second?.text?.let { str("book_name_$it") } ?: family).also { v -> book21 = v; bookOf = p; v.onPick = { i -> dg.pickPage(i); if (phone != null) closeTip(); if (phone != null && i != null) p.answers.getOrNull(i)?.second?.text?.let { a -> tip("book", v, str("book_why_$a")) } }; v.onFind = { findOpening(p.side) } }
         v.set(p.answers.map { (m, a) -> io.github.excusemi.dungeonchess.fx.table.BookRow.Line(io.github.excusemi.dungeonchess.fx.ui21.MoveLine.of(m, secret = true), doorText(m), a.text?.let { str("book_name_$it") } ?: family, a.text?.let { str("book_why_$it") } ?: getString(R.string.book_next)) },
             dg.pageTurn(now()), dg.pagePicked, getString(R.string.book_own), if (p.ply == 0) getString(R.string.book_find) else null)
     }
@@ -1527,7 +1534,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
             val a = Look.toWindow(v, r.left.toFloat(), r.top.toFloat()); val b = Look.toWindow(v, r.right.toFloat(), r.bottom.toFloat())
             android.graphics.Rect(minOf(a.x, b.x).toInt(), minOf(a.y, b.y).toInt(), maxOf(a.x, b.x).toInt(), maxOf(a.y, b.y).toInt())
         }
-        val told = (listOfNotNull(doors21, book21, plate21, *(task21?.takeIf { it.isShown }?.parts().orEmpty().toTypedArray()), status, liftCard, liftCardBlack, hintRow, troubleView, missions, setupBox) + keyBoxes.values.filter { it.childCount > 0 }).filter { it.isShown && it.alpha > 0f }.mapNotNull { v -> rect(v)?.let { v to it } }
+        val told = (listOfNotNull(doors21, book21, lift21.takeIf { phone != null }, plate21, *(task21?.takeIf { it.isShown }?.parts().orEmpty().toTypedArray()), status, liftCard, liftCardBlack, hintRow, troubleView, missions, setupBox) + keyBoxes.values.filter { it.childCount > 0 }).filter { it.isShown && it.alpha > 0f }.mapNotNull { v -> rect(v)?.let { v to it } }
         fun hit(o: android.graphics.Rect) = told.firstOrNull { android.graphics.Rect.intersects(it.second, o) }?.first
         if (phone != null) makeRoom(told + listOfNotNull(legendCard?.takeIf { it.parent != null }).mapNotNull { v -> rect(v)?.let { v to it } })
         // What came by itself makes room for what is told now.
@@ -1939,13 +1946,11 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
             rule()
             item(getString(R.string.menu_moves), K[0], "list", 34f) { showMoves(c) }
             if (setup.tutored && !setup.practice) item(getString(R.string.menu_first_again), K[0], "scroll", 34f) { close(); firstForce = true; newGame(setup) }
-            if (StartLog.unexpected && LogBox.there) {
-                val row = FrameLayout(this); val send = getString(R.string.log_send)
+            if (StartLog.unexpected) {
+                val row = FrameLayout(this); val send = getString(R.string.log_share)
                 val said = kitText(U.px(30), U.BONE, true).apply { text = getString(R.string.log_restarted); gravity = Gravity.CENTER_VERTICAL; maxLines = 2; contentDescription = "log_restarted" }
-                val key = io.github.excusemi.dungeonchess.fx.ui21.Key(this, K[0], send, labelSize = 32f).apply { contentDescription = "log_send" }
-                key.setOnClickListener { key.isClickable = false; said.text = "…"; LogBox.send(this) { ok ->
-                    said.text = getString(if (ok) R.string.log_sent else R.string.log_failed); key.isClickable = !ok
-                    if (ok) { key.visibility = View.GONE; said.layoutParams = (said.layoutParams as FrameLayout.LayoutParams).apply { width = U.ipx(616) } } } }
+                val key = io.github.excusemi.dungeonchess.fx.ui21.Key(this, K[0], send, labelSize = 32f).apply { contentDescription = "log_share" }
+                key.setOnClickListener { LogBox.share(this); StartLog.unexpected = false }
                 row.addView(said, FrameLayout.LayoutParams(U.ipx(384), U.ipx(92)).apply { leftMargin = U.ipx(4) })
                 row.addView(key, FrameLayout.LayoutParams(U.ipx(228), U.ipx(88)).apply { leftMargin = U.ipx(394) })
                 add(row, 92, 14)

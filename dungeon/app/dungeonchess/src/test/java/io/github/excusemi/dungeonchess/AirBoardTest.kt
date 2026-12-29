@@ -34,6 +34,9 @@ class AirBoardTest {
         assertFalse(OneColour.of(0)); assertFalse(OneColour.of(Way.soft(Way.BLUE, LedTiming.WAY_SOFT)))
     }
 
+    /** One missed round only asks again; the second one connects again. */
+    @Test fun aSilentBoardIsGone() { assertFalse(AirWire.dead(191)); assertFalse(AirWire.dead(AirWire.QUIET_MS + 200)); assertTrue(AirWire.dead(2 * AirWire.QUIET_MS)) }
+
     @Test fun names() { assertTrue(AirWire.isAir("Chessnut Air\n")); assertTrue(AirWire.isAir("Chessnut Air+")); assertFalse(AirWire.isAir("Chessnut Evo")); assertFalse(AirWire.isAir("JBL")) }
 
     /** Its lights are on or off: no page offers a brightness, the Evo and the pretend board keep theirs. */

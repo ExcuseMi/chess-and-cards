@@ -6,7 +6,7 @@ import androidx.appcompat.app.AppCompatDelegate
 class DungeonApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        StartLog.prepare(this)
+        StartLog.prepare(this); LedLog.file = java.io.File(filesDir, "board.log")
         // Dark dungeon, whatever the system says.
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
         io.github.excusemi.dungeonchess.fx.sound.BuiltInSounds.prepare(this)

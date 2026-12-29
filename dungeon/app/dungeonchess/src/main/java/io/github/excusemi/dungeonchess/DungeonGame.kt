@@ -613,7 +613,12 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     private fun lineAt(moves: List<PlayedMove>): Int { val l = bookWant?.let(BookEntry::line) ?: return -1
         if (lineBase < 0 || lineBase == 0 && ChessPosition.fromFen(moves.firstOrNull()?.fenBefore ?: game.position.fen).placement != ChessPosition.START.placement) return -1
         return if (moves.indices.all { moves[it].move.uci == l.getOrNull(lineBase + it) }) lineBase + moves.size else -1 }
-    private fun bookOver(side: PieceColor) = bookPlace(side)?.let { p -> !p.left && p.kept > 0 && Book.book!!.at(game.position, p).isEmpty() } == true
+    private fun bookOver(side: PieceColor) = bookPlace(side)?.let { p -> !p.left && p.kept > 0 && Book.book!!.at(game.position, p).isEmpty() && goesOn(side) == null } == true
+    /** The small book ends here, or never had this opening (the Sicilian), but what stands on the board has a name and goes on: its most played next move from the large list (owner, 12-29: "continue the opening I was doing"). Another opening is never proposed. */
+    private fun goesOn(side: PieceColor): ChessMove? {
+        if (side != sideToMove || opening?.plain != false || pliesPlayed >= OPENING_PLIES || bookPlace(side) == null) return null
+        return nextHere().firstOrNull { it.name == null || it.name[0] == ':' }?.let { game.option(it.uci) }
+    }
     /** What the book shows now: answers to choose from, or the next move of the opening that is being played. */
     class Page(val side: PieceColor, val ply: Int, val fen: String, val answers: List<Pair<ChessMove, Book.Answer>>) { val question get() = answers.size > 1; val moves = answers.map { it.first } }
     private var page: Page? = null; private var pageFor = ""; private var pageAt = -1L
@@ -626,7 +631,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     private var nextOf = ""; private var next: List<OpeningsNext.Step> = emptyList()
     private fun nextHere(): List<OpeningsNext.Step> { val b = OpeningsNext.book ?: return emptyList(); if (nextOf != game.position.fen) { nextOf = game.position.fen; next = b.of(game.position) }; return next }
     /** A piece was just taken up, and the openings may have something with it in a moment. */
-    val liftSoon get() = upFrom != null && bookLift == null && host.now() - upAt < LIFT_BOOK_MS && (nextHere().isNotEmpty() || rareSoon)
+    val liftSoon get() = bookLift == null && game.liftedPiece?.sourceSquare?.let { up -> (if (up == upFrom) host.now() - upAt < LIFT_BOOK_MS else bookFree(sideToMove)) && (nextHere().isNotEmpty() || rareSoon) } == true
     private var upFrom: String? = null; private var upAt = 0L; private var homeAt = -1L
     /** A piece that is only put straight changes nothing, and what is shown stays through a capture or a castle, until the move is made or every piece is home. */
     private fun liftBook(now: Long) {
@@ -667,7 +672,8 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             lineOf(side)?.let { l -> game.option(l[lineAt(game.moves)])?.let { page = Page(side, pliesPlayed, game.position.fen, listOf(it to Book.Answer(it.uci, null, setOf(bookWant!!)))) } }
             val at = bookPlace(side)?.takeIf { !it.left }
             // The next move by itself: only the one of the first opening it can still be.
-            at?.let { p -> Book.book!!.at(game.position, p).let { l -> if (l.any { it.text == null }) l.take(1) else l }.mapNotNull { a -> game.option(a.uci)?.let { it to a } }.takeIf { it.isNotEmpty() }?.let { page = Page(side, pliesPlayed, game.position.fen, it) } } }
+            at?.let { p -> Book.book!!.at(game.position, p).let { l -> if (l.any { it.text == null }) l.take(1) else l }.mapNotNull { a -> game.option(a.uci)?.let { it to a } }.takeIf { it.isNotEmpty() }?.let { page = Page(side, pliesPlayed, game.position.fen, it) } }
+            if (page == null && lineOf(side) == null) goesOn(side)?.let { m -> page = Page(side, pliesPlayed, game.position.fen, listOf(m to Book.Answer(m.uci, null, at?.ids.orEmpty()))) } }
         val p = page ?: return null
         if (pageAt < 0) { if (trail?.running(host.now()) == true) return null; pageAt = host.now(); emit("book", side, "moves" to p.moves.joinToString(",") { it.uci }) }
         return p

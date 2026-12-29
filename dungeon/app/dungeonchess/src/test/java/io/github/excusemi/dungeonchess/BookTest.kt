@@ -88,9 +88,20 @@ class BookTest {
         assertEquals(listOf("f1c4", "d2d4"), x.answers()); x.go("f1c4", "f8c5"); assertEquals(1, x.answers().size); assertFalse(x.dg.pageNow()!!.question)
     }
 
+    /** The other one leaves the small book: the own opening goes on, with the most played move that stays in it (owner, 12-29). Lifting never shows the plain line first. */
+    @Test fun theOwnOpeningGoesOn() {
+        val x = sim(); x.go("e2e4", "c7c5"); assertEquals("Sicilian Defence", x.dg.openingOf(b)); x.go("f2f4")
+        assertEquals(listOf("b8c6"), x.answers()); assertFalse(x.dg.pageNow()!!.question); assertEquals(0, x.tale.count { it.key == "book_over" })
+        x.board = x.without(x.board, "b8"); var shown = false
+        repeat(60) { x.step(20); if (x.dg.game.liftedPiece != null && !shown) { shown = x.dg.bookLift != null; assertTrue("plain line at $it", shown || x.dg.liftSoon) } }
+        assertTrue(shown); x.home(); x.play("b8c6"); x.play("g1f3"); assertEquals(1, x.answers().size)
+        // Turned off, nothing is shown.
+        val y = sim(on = false); y.go("e2e4", "c7c5", "f2f4"); assertEquals(emptyList<String>(), y.answers())
+    }
+
     @Test fun ownWayIsNeverAskedAgain() {
         val said = mutableListOf<Boolean>(); val x = sim(); x.dg.onBook = { said += it }
-        x.go("a2a3"); assertEquals(listOf(false), said); x.go("e7e5"); assertEquals(emptyList<String>(), x.answers()); x.go("e2e4", "a7a6"); assertEquals(emptyList<String>(), x.answers())
+        x.go("a2a3"); assertEquals(listOf(false), said); x.go("e7e5"); assertNotEquals(true, x.dg.pageNow()?.question); x.go("e2e4", "a7a6"); assertNotEquals(true, x.dg.pageNow()?.question); assertEquals(listOf(false), said.take(1)); assertTrue(x.answers().size <= 1)
     }
 
     /** The early queen: the four-move mate has an answer. */

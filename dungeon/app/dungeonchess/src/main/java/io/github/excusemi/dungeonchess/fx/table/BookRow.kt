@@ -29,7 +29,11 @@ class BookRow(context: Context, /** Mockup pixels. */ private val wide: Int, /**
         var lit = false; set(v) { if (v != field) { field = v; invalidate() } }
         private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = U.px(5); color = Meaning.YOURS.screen }; private val box = RectF()
         init {
-            if (signs) { orientation = VERTICAL; contentDescription = "book_$i"; background = PanelDrawable(); setPadding(U.ipx(8), U.ipx(4), U.ipx(8), U.ipx(8))
+            // Two beside each other and a long name: the move at the left, the name in up to three lines beside it. Never cut off ([full]).
+            if (signs && lines.size > 1 && !oneLine(context, l.name, wide)) { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; contentDescription = "book_$i"; background = PanelDrawable(); setPadding(U.ipx(8), U.ipx(2), U.ipx(8), U.ipx(6))
+                addView(MoveLineView(context, 40f).apply { set(l.move, l.says) }, LayoutParams(U.ipx(BESIDE), -1))
+                addView(kitText(context, U.px(MANY.first), U.LIT, true).apply { text = l.name; maxLines = 3; gravity = Gravity.CENTER; includeFontPadding = false; contentDescription = "book_name"; for (s in MANY) { setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.px(s)); if (rows(paint, l.name, U.ipx(wide - BESIDE - 22)) <= 3) break } }, LayoutParams(0, -2, 1f).apply { marginStart = U.ipx(4) }) }
+            else if (signs) { orientation = VERTICAL; contentDescription = "book_$i"; background = PanelDrawable(); setPadding(U.ipx(8), U.ipx(4), U.ipx(8), U.ipx(8))
                 addView(MoveLineView(context, 46f).apply { set(l.move, l.says) }, LayoutParams(-1, 0, 1f)); val room = U.px(wide - 20)
                 addView(kitText(context, U.px(28), U.LIT, true).apply { text = l.name; maxLines = 1; gravity = Gravity.CENTER; contentDescription = "book_name"; for (s in 28 downTo 22) { setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.px(s)); if (paint.measureText(l.name) <= room) break }; ellipsize = android.text.TextUtils.TruncateAt.END }, LayoutParams(-1, -2)) }
             else { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; contentDescription = "book_$i"; background = PanelDrawable(); setPadding(U.ipx(12), U.ipx(6), U.ipx(18), U.ipx(10))
@@ -54,7 +58,15 @@ class BookRow(context: Context, /** Mockup pixels. */ private val wide: Int, /**
             if (find != null) addView(io.github.excusemi.dungeonchess.fx.ui21.Key(context, io.github.excusemi.dungeonchess.fx.ui21.Key.Kind.SLATE, find, "book", labelSize = 32f, iconSize = 48f).apply { contentDescription = "book_find"; setOnClickListener { onFind() } }, LayoutParams(U.ipx(minOf(wide, 520)), U.ipx(92)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = U.ipx(6) }) } }
         picked = pick; plates.forEachIndexed { i, p -> p.lit = l.size > 1 && i == turn; p.alpha = if (pick == null || pick == i) 1f else 0.55f }
     }
-    companion object { /** Mockup pixels. */ const val HIGH = 126; const val ONE = 100; const val NAME = 30; const val WHY = 27; const val LOW = 84
+    companion object {
+        private const val BESIDE = 96; private val MANY = 24 downTo 20
+        private fun rows(p: android.text.TextPaint, t: String, room: Int) = if (t.split(' ').any { p.measureText(it) > room }) 99 else android.text.StaticLayout.Builder.obtain(t, 0, t.length, p, room).build().lineCount
+        private fun paint(c: Context, s: Int) = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = U.atk(c, bold = true); textSize = U.px(s) }
+        /** On one line of a sign this wide, in letters that can be read. */
+        fun oneLine(c: Context, t: String, wide: Int) = paint(c, 22).measureText(t) <= U.px(wide - 20)
+        /** On a phone: how many signs fit beside each other in [strip] with every name whole (owner, 12-29); a single one can have the whole strip. The most played come first. */
+        fun full(c: Context, names: List<String>, strip: Int): Int = listOf(names.size, 2, 1).first { n -> n == 1 || n <= names.size && ((strip - (n - 1) * 4) / n).let { w -> names.take(n).all { t -> oneLine(c, t, w) || n == 2 && rows(paint(c, MANY.last), t, U.ipx(w - BESIDE - 22)) <= 3 } } }
+        /** Mockup pixels. */ const val HIGH = 126; const val ONE = 100; const val NAME = 30; const val WHY = 27; const val LOW = 84
         /** How wide the plates are with one and with two players, and what is left for the words. */
         const val WIDE = 704; const val NARROW = 576; fun room(wide: Int) = wide - moveWide(wide) - 48; fun moveWide(wide: Int) = if (wide < 600) 168 else 212 }
 }

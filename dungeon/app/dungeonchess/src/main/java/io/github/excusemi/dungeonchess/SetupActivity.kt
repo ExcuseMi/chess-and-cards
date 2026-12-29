@@ -818,9 +818,10 @@ class SetupActivity : AppCompatActivity() {
         line(32, U.DIM, getString(R.string.about_gpl, getString(R.string.app_name)), 26)
         linkRow(getString(R.string.licences_full), "book", "licences") { show(Page.LICENCES) }
         StartLog.text(this).takeIf { it.isNotEmpty() }?.let { pages.answer(getString(R.string.about_tech), it, "about_tech")
-            if (LogBox.there) { line(30, U.DIM, getString(R.string.log_game), 14); val said = text(30, U.LIT).apply { gravity = Gravity.CENTER; contentDescription = "log_said" }
-                linkRow(getString(R.string.log_send), "scroll", "log_send") { said.text = "…"; LogBox.send(this) { ok -> said.text = getString(if (ok) R.string.log_sent else R.string.log_failed) } }
-                rows.addView(said, LinearLayout.LayoutParams(U.ipx(640), -2).apply { leftMargin = U.ipx(40); topMargin = U.ipx(8) }) } }
+            line(30, U.DIM, getString(R.string.log_game), 14); val said = text(30, U.LIT).apply { gravity = Gravity.CENTER; contentDescription = "log_said" }
+            linkRow(getString(R.string.log_copy), "scroll", "log_copy") { said.text = getString(if (LogBox.copy(this)) R.string.log_copied else R.string.log_failed) }
+            linkRow(getString(R.string.log_share), "scroll", "log_share") { if (!LogBox.share(this)) said.text = getString(R.string.log_failed) }
+            rows.addView(said, LinearLayout.LayoutParams(U.ipx(640), -2).apply { leftMargin = U.ipx(40); topMargin = U.ipx(8) }) }
     }
 
     // ---------- the players of this device ----------

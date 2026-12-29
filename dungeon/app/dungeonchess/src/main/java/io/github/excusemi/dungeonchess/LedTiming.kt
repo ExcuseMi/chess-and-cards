@@ -112,7 +112,13 @@ object LedLog {
         put("$first ${took}ms $what")
     }
     /** Something happened to the connection, or the board says the pieces changed. */
-    @Synchronized fun note(at: Long, s: String) { same = ""; put("${clock(at)} -- $s") }
+    @Synchronized fun note(at: Long, s: String) { same = ""; put("${clock(at)} -- $s"); if (!s.startsWith("pieces ")) keep(at, s) }
+    /** What happened to the connection stays, also when the app is closed. */
+    private const val KEEP = 200
+    @Volatile var file: java.io.File? = null
+    private fun keep(at: Long, s: String) { val f = file ?: return
+        runCatching { f.appendText(java.text.SimpleDateFormat("dd-MM HH:mm:ss.SSS", java.util.Locale.ROOT).format(java.util.Date(at)) + " " + s.replace('\n', ' ') + "\n"); if (f.length() > 60_000) f.writeText(f.readLines().takeLast(KEEP).joinToString("\n") + "\n") } }
+    @Synchronized fun kept(): String = file?.takeIf { it.exists() }?.let { f -> runCatching { f.readLines().takeLast(KEEP).reversed().joinToString("\n") }.getOrNull() }.orEmpty()
     private var power = ""; private var powerAt = 0L
     /** The battery between the pictures, when it became another one; looked at once a minute. */
     @Synchronized fun battery(at: Long, now: () -> String?) { if (powerAt != 0L && at - powerAt < 60_000) return; powerAt = at; now()?.takeIf { it.substringBefore(',') != power.substringBefore(',') }?.let { power = it; same = ""; put("battery $it") } }

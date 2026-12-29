@@ -87,7 +87,7 @@ internal class AirWire(private val app: Context) : BoardLink.Wire, BoardLink.Tim
     }
     private val scanned = object : ScanCallback() {
         override fun onScanResult(type: Int, r: ScanResult) { val name = r.scanRecord?.deviceName ?: r.device.name ?: return; if (isAir(name)) main.post { found(r.device) } }
-        override fun onScanFailed(code: Int) { main.post { scanning = false; link.retry() } }
+        override fun onScanFailed(code: Int) { main.post { say("search failed $code"); scanning = false; link.retry() } }
     }
     // Android quietly stops long scans, so it goes in rounds.
     private val round = Runnable { stopScan(); scan() }
@@ -99,13 +99,15 @@ internal class AirWire(private val app: Context) : BoardLink.Wire, BoardLink.Tim
     }
     private fun stopScan() { main.removeCallbacks(round); if (scanning) runCatching { adapter?.bluetoothLeScanner?.stopScan(scanned) }; scanning = false }
     private fun found(d: BluetoothDevice) { if (!wanted || gatt != null) return; stopScan(); gatt = d.connectGatt(app, false, callback, BluetoothDevice.TRANSPORT_LE); main.postDelayed(tooSlow, 15_000) }
-    private val tooSlow = Runnable { link.retry() }
+    private fun say(s: String) = LedLog.note(System.currentTimeMillis(), "air: $s")
+    private val tooSlow = Runnable { say("found, but no answer in 15 s"); link.retry() }
 
     // ---- talking to it
     private fun uuid(short: String) = UUID.fromString("1b7e$short-2877-41c3-b46e-cf057c562023")
     private val callback = object : BluetoothGattCallback() {
         private fun on(g: BluetoothGatt, block: () -> Unit) { main.post { if (g === gatt) block() } }
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, state: Int) = on(g) {
+            say("state $state status $status, last position ${if (lastAt == 0L) "never" else "${now - lastAt} ms ago"}")
             // A position is 38 bytes and does not fit in the standard 20.
             if (state == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) { if (!g.requestMtu(512)) g.discoverServices() }
             else if (state == BluetoothProfile.STATE_DISCONNECTED || status != BluetoothGatt.GATT_SUCCESS) link.retry()
@@ -130,8 +132,8 @@ internal class AirWire(private val app: Context) : BoardLink.Wire, BoardLink.Tim
         val d = c.getDescriptor(UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")) ?: return subscribe(g)
         d.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE; if (!g.writeDescriptor(d)) subscribe(g)
     }
-    /** Gone quiet: ask for the position again. */
-    private val wake: Runnable = object : Runnable { override fun run() { if (!ready) return; if (now - lastAt > QUIET_MS - 1000) { ask = true; pump.run() }; main.postDelayed(this, QUIET_MS) } }
+    /** Gone quiet: ask for the position again; still nothing: Android calls it connected, but it is not. A real Air sends ten positions a second and never paused longer than 0.2 s (AIR.md), so connect again. */
+    private val wake: Runnable = object : Runnable { override fun run() { if (!ready) return; if (dead(now - lastAt)) { say("silent for ${now - lastAt} ms: connect again"); link.retry(); return }; if (now - lastAt > QUIET_MS - 1000) { ask = true; pump.run() }; main.postDelayed(this, QUIET_MS) } }
 
     override fun register(): String? = last
     override fun unregister() {}
@@ -160,6 +162,7 @@ internal class AirWire(private val app: Context) : BoardLink.Wire, BoardLink.Tim
     companion object {
         const val GAP_MS = 100L
         const val QUIET_MS = 4000L
+        fun dead(quiet: Long) = quiet > 2 * QUIET_MS - 1000
         /** What the app has to ask for before it may look for the board. */
         val needed get() = if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT) else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
         fun allowed(c: Context) = needed.all { c.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }

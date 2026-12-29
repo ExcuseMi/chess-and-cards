@@ -182,10 +182,11 @@
     <string name="licences_full">Volledige licenties</string>
     <string name="licences">Licenties</string>
     <string name="about_tech">Technische info</string>
-    <string name="log_send">Versturen</string>
+    <string name="log_copy">Kopiëren</string>
+    <string name="log_share">Delen</string>
+    <string name="log_copied">Gekopieerd. Plak het waar je wilt.</string>
     <string name="log_game">Je laatste spel gaat mee, zonder namen.</string>
-    <string name="log_sent">Verstuurd. Dank je!</string>
-    <string name="log_failed">Versturen lukt niet. Is de wifi aan?</string>
+    <string name="log_failed">Dat lukt niet.</string>
     <string name="log_restarted">Het spel is opnieuw gestart.</string>
     <string name="msg_opening">Opening: %1$s</string>
     <string name="book_title">Openingsboek</string>
