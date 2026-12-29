@@ -1,0 +1,96 @@
+package io.github.excusemi.dungeonchess
+
+import io.github.excusemi.dungeonchess.fx.table.Boss
+
+/**
+ * One player against the computer on a phone (dungeon/AIR.md): a screen less high than the Evo's, and a board without colours beside it. The board is
+ * always there, with the colours the Evo's own board would show. Every place is here, in 1/720 of the width; [high] is the height of the screen,
+ * [top] what a camera takes at the top edge. From top to bottom: opponent, board, gems, hand.
+ */
+class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a corner, where the keys are. */ corner: Boolean = false) {
+    data class Box(val x: Int, val y: Int, val w: Int, val h: Int) {
+        val right get() = x + w; val bottom get() = y + h
+        fun hits(o: Box) = x < o.right && o.x < right && y < o.bottom && o.y < bottom
+        fun holds(o: Box) = o.x >= x && o.y >= y && o.right <= right && o.bottom <= bottom
+    }
+    private val more = (high - 1560).coerceAtLeast(0); private val less = (1560 - high).coerceAtLeast(0)
+    /** One card in the hand; higher phones get larger ones. */
+    val card = minOf(175, 146 + more * 2 / 3) - less / 10
+    private val size = 606 - less * 36 / 100
+
+    /** The upper edge of the keys: back, "?" and pause. */
+    val keys = if (corner) top + 8 else 14
+
+    /** Where words may begin: right under a camera, so that the clock ends above ears and horns. */
+    private val first = maxOf(14, top + 2)
+
+    /** The cards themselves, and the view they are drawn in: it goes a little under the edge. */
+    val cards = Box(0, high - card * 3 / 2 - 4, 720, card * 3 / 2 + 4)
+    val hand = Box(0, cards.y - 20, 720, high + 10 - cards.y + 20)
+    /** Between board and hand: gems, cards on the table, lights, fire; or, in its place, what there is to do. */
+    val strip = Box(8, cards.y - 90, 704, 84)
+    /** The iron plate the board lies in, and the board with its letters. */
+    val frame = Box(4, strip.y - 4 - size, size, size)
+    val board = Box(frame.x + 8, frame.y + 8, size - 16, size - 16)
+
+    val gems = Box(10, strip.y, 324, 84)
+    val lying = Box(340, strip.y, 270, 84)
+    val lights = lying
+    val fire = Box(618, strip.y - 4, 94, 88)
+
+    /** Right of the board: who is better, resign, draw, the pile. */
+    private val side = frame.right + 6; private val sideW = 720 - side - 6
+    private fun down(k: Int) = frame.y + k * frame.h / 606
+    val bar = Box(side, down(4), sideW, down(250) - down(4))
+    val resign = Box(side + (sideW - 84) / 2, down(272), 84, 84)
+    val draw = Box(resign.x, resign.bottom + 10, 84, 84)
+    val pile = Box(side, draw.bottom + 16, sideW, 116)
+
+    /** On the upper edge of the frame: the name in the middle, what was taken beside it. */
+    val name = Box(frame.x + frame.w / 2 - 150, frame.y - 46, 300, 52)
+    val takenHis = Box(8, frame.y - 40, name.x - 16, 36)
+    val takenYours = Box(name.right + 8, frame.y - 40, 720 - name.right - 16, 36)
+
+    /** What the opponent says, and every label: before his chest, over his name. It grows up from [talk]'s lower edge; more than [TALK] is rare. */
+    val talk = Box(10, frame.y - 2 - TALK, 700, TALK)
+    /** For who holds his head so low that there is no room under it: between his horns, in the place of the clock. */
+    val talkHigh = Box(180, first, 318, 240)
+
+    /** The middle of the board: a card that is played, for its moment. */
+    val slot = Box(frame.x + frame.w / 2 - 125, frame.y + frame.h / 2 - 172, 250, 345)
+    /** Under the board, where the gems and the hand make room: setting up, a question, a note. */
+    val low = Box(8, strip.y, 704, high - strip.y - 6)
+    val answers = Box(14, high - 116, 692, 100)
+    val clock = Box(140, first, 336, 56)
+
+    /** The end: how far its page starts under the upper edge (its first plate stands between the keys), its rows from the lower edge, the board of the lesson. */
+    val endTop = top - 38
+    fun endRow(n: Int): Box { val h = intArrayOf(92, 124, 88, 84); return Box(20, high - 16 - (0..n).sumOf { h[it] } - n * 10, 680, h[n]) }
+    fun endBoard(four: Boolean) = endRow(if (four) 3 else 2).y - 10 - (endTop + 556 - 256) - MomentsView.height(0)
+
+    /** [b] as he sits here: chin above [talk], ears and horns in the picture and clear of the keys. */
+    fun seat(b: Boss) = b.raised((UP[b.id] ?: b.up) + (639 - frame.y))
+    fun talkOf(id: String) = if (id in LOW_HEAD) talkHigh else talk
+
+    companion object {
+        const val TALK = 104
+        /** For this screen; null on the Evo and on anything as high as that. */
+        fun of(a: android.app.Activity): PhoneTable? {
+            val wide: Int; val high: Int; val top: Int; var holes = emptyList<android.graphics.Rect>()
+            if (android.os.Build.VERSION.SDK_INT >= 30) { val m = a.windowManager.currentWindowMetrics; wide = m.bounds.width(); high = m.bounds.height(); m.windowInsets.displayCutout.let { top = it?.safeInsetTop ?: 0; holes = it?.boundingRects.orEmpty() } }
+            else { val p = android.graphics.Point(); @Suppress("DEPRECATION") a.windowManager.defaultDisplay.getRealSize(p); wide = p.x; high = p.y; top = 0 }
+            val u = wide / 720f; val h = (high / u).toInt()
+            return if (wide >= high || h >= BELOW) null else PhoneTable(h, Math.ceil((top / u).toDouble()).toInt(), holes.any { it.top < 110 * u && (it.left < 114 * u || it.right > 502 * u) })
+        }
+        /** What a page has under the camera, mockup pixels; null: the Evo's page. */
+        fun page(a: android.app.Activity) = of(a)?.let { it.high - it.top }
+        /** Less high than this (in 1/720 of the width): a phone. The Evo has 1920. */
+        const val BELOW = 1800
+        private val LOW_HEAD = setOf("bull")
+        /** How much higher each picture is than it is painted. */
+        val UP = mapOf("rat" to 120f, "boar" to 245f, "goat" to 205f, "toad" to 225f, "bull" to 142f, "cats" to 176f, "lion" to 240f, "bear" to 110f, "tiger" to 180f, "dragon" to 82f)
+        /** What has to be seen of each: top, chin, left and right of the head with ears and horns, in pixels of the picture; the point of the Toad's hat may go behind the clock. */
+        val HEAD = mapOf("rat" to Box(230, 345, 270, 295), "boar" to Box(200, 410, 330, 365), "goat" to Box(160, 390, 445, 335), "toad" to Box(155, 432, 420, 270), "bull" to Box(105, 262, 525, 465),
+            "cats" to Box(180, 492, 370, 198), "lion" to Box(180, 360, 390, 410), "bear" to Box(215, 315, 300, 310), "tiger" to Box(200, 312, 322, 390), "dragon" to Box(180, 203, 456, 398))
+    }
+}

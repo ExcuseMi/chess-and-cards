@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mode_dice">D20</string>
+    <string name="mode_cards">Kaarten</string>
+    <string name="mode_slain">Slaan</string>
+    <string name="mode_riddle">Rijm</string>
+    <string name="d20_too_weak">Te zwak! Gooi harder</string>
+    <string name="cards_hint">Tik op een kaart om hem te spelen</string>
+    <string name="material">Materiaal %1$s</string>
+    <string name="drums">Trom</string>
+    <string name="drums_faster">Sneller</string>
+    <string name="plop">Plop</string>
+    <string name="uh_oh">Oei</string>
+    <string name="cat_crit">Kritiek</string>
+    <string name="cat_fumble">Misser</string>
+    <string name="cat_check">Schaak</string>
+    <string name="cat_queen">Dame</string>
+    <string name="cat_won">Winst</string>
+    <string-array name="pieces">
+        <item>Pion</item><item>Paard</item><item>Loper</item><item>Toren</item><item>Dame</item><item>Koning</item>
+    </string-array>
+    <string-array name="rarity">
+        <item>Gewoon</item><item>Zeldzaam</item><item>Episch</item>
+    </string-array>
+    <string name="fx_draw">Nieuwe kaart!</string>
+    <string name="play">Speel</string>
+    <string-array name="rhyme_crit">
+        <item>De stenen beven, de fakkels gloeien,\neen twintig! Laat de legende groeien!</item>
+        <item>Hoor mij, held, dit is jouw uur:\nje zwaard ontsteekt in heilig vuur.</item>
+        <item>De schaduw vlucht, het donker wijkt,\nde beste worp die ooit is bereikt.</item>
+        <item>Zo staat het geschreven in het oude boek:\neen twintig! Vervuld is je verzoek.</item>
+        <item>De draak knippert, de kobolden beven,\nzo\'n worp zag niemand in zijn leven.</item>
+        <item>Uit het diepste donker een gouden licht:\nhet geluk kijkt jou recht in het gezicht.</item>
+        <item>Blaas op de hoorn en sla de trom,\neen twintig! Iedereen kijkt om.</item>
+    </string-array>
+    <string-array name="rhyme_fumble">
+        <item>Eén stipje maar, wat een verdriet,\nje zwaard valt neer, je raakt hem niet.</item>
+        <item>De dobbelsteen spreekt, streng en kil:\neen één. Het wordt hier heel erg stil.</item>
+        <item>Je struikelt over een losse steen,\nen ligt daar plat, helemaal alleen.</item>
+        <item>De skeletten rammelen van plezier:\neen één! Wat een treurig gedoe hier.</item>
+        <item>Je spreuk gaat sis, je fakkel uit,\neen één! Wat een zielig geluid.</item>
+        <item>Schrijf het op in het kerkerboek:\neen één, en je held zit in de hoek.</item>
+    </string-array>
+    <string-array name="rhyme_check">
+        <item>Pas op, o koning, de val klapt dicht:\nschaak! Een schaduw valt op je gezicht.</item>
+        <item>Een schaduw sluipt er langs de muur,\nschaak! Je koning zit in het zuur.</item>
+        <item>De verteller fluistert zacht en traag:\nschaak! Je koning loopt gevaar vandaag.</item>
+        <item>Zwaarden getrokken, pijlen gericht,\nschaak! De weg van de koning is dicht.</item>
+        <item>Hoor! Een kling vlak bij de kroon:\nschaak! Dit is voor je koning niet gewoon.</item>
+        <item>De fakkels flakkeren, voetstappen dichtbij,\nschaak! De koning is niet meer blij.</item>
+    </string-array>
+    <string-array name="rhyme_queen">
+        <item>De koningin is gevallen, stil nu, stil,\nhaar kroon rolt weg, tegen haar wil.</item>
+        <item>Laat barden zingen van dit verdriet:\nde kerker nam de dame, zag je het niet?</item>
+        <item>In scherven van licht valt zij neer,\ndoor de stenen gangen galmt haar eer.</item>
+        <item>Het sterkste stuk is nu verslagen,\nde fakkels doven, de muren klagen.</item>
+        <item>Schrijf het in inkt op perkament zo oud:\nde dame is weg, haar troon is koud.</item>
+        <item>Een zucht gaat door de kerker heen:\nde dame verdween in steen op steen.</item>
+    </string-array>
+    <string-array name="rhyme_won">
+        <item>De laatste deur zwaait open, kijk:\nde schat is van jou, je bent nu rijk!</item>
+        <item>Hoor het verhaal dat de barden vertellen:\njij wist de vijand slim te vellen.</item>
+        <item>De kerkermeester buigt heel diep:\njij won het spel, terwijl de vijand sliep.</item>
+        <item>De monsters vluchten, wat een feest,\njij bent de grootste held geweest!</item>
+        <item>Je zoektocht is klaar, je naam is goud,\neen legende die iedereen onthoudt.</item>
+        <item>Schaakmat galmt door zaal en gang,\nde kroon is van jou, je leven lang!</item>
+    </string-array>
+    <string name="move_en_passant">En passant!</string>
+    <string name="move_castle_short">Kort rokeren!</string>
+    <string name="move_castle_long">Lang rokeren!</string>
+    <string name="move_promotion">De pion is nu een dame!</string>
+    <string name="move_underpromotion">Geen dame!</string>
+    <string name="move_stalemate">Pat! Geen zet meer, dus gelijkspel.</string>
+    <string name="move_smothered_mate">Stikmat! Ingesloten door zijn eigen stukken.</string>
+    <string name="move_mate_with_pawn">Schaakmat door een pion!</string>
+    <string name="move_draw_repetition">Drie keer dezelfde stelling: remise!</string>
+    <string name="special">Speciaal</string>
+    <string name="ann_first_blood">De eerste buit!</string>
+    <string name="ann_streak_2">Twee op rij!</string>
+    <string name="ann_streak_3">Drie op rij!</string>
+    <string name="ann_streak_4">Vier op rij!</string>
+    <string name="ann_streak_5">Niet te stoppen!</string>
+    <string name="ann_comeback">Je komt terug!</string>
+    <string name="ann_domination">Jij staat ver voor!</string>
+    <string name="announcer">Omroeper</string>
+    <string name="ann_eval_drop">Grote fout!</string>
+    <string name="ann_eval_rise">Wat een zet!</string>
+    <string name="ann_good_trade">Goede ruil!</string>
+    <string name="ann_good_sacrifice">Slim offer!</string>
+    <string name="deal">Delen</string>
+</resources>

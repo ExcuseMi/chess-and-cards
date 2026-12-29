@@ -1,0 +1,446 @@
+{
+ "meta": {
+  "language": "nl",
+  "name": "Nederlands",
+  "version": 1
+ },
+ "common": {
+  "nothing_here": "Hier is niets",
+  "nothing_right": [
+   "Klopt, hier is niets. Je krijgt de kaart terug.",
+   "Inderdaad, alles rustig. De kaart komt terug.",
+   "Goed gezien: geen truc. Hou je kaart maar.",
+   "Niets, zoals je zei. Kaart terug in je hand."
+  ],
+  "nothing_wrong": [
+   "Er is wel iets. Zullen we samen kijken?",
+   "O jawel hoor. De steen helpt je zo.",
+   "Hier zit toch iets verstopt. Kijk nog eens."
+  ],
+  "second_try": [
+   "Nog één poging. Kijk naar het hele bord.",
+   "Probeer het nog eens. Geen enkele haast.",
+   "Tweede kans. Waar zou het nog kunnen zijn?",
+   "Nog eens, rustig. Ik let niet op de tijd."
+  ],
+  "throw": [
+   "Dan bepaalt de steen hoeveel ik verklap.",
+   "Gooi de steen. Hoe hoger, hoe meer ik zeg.",
+   "Tijd voor de steen. Geef hem een goede tik!",
+   "Laat de steen maar spreken. Ik lees alleen voor."
+  ],
+  "free": [
+   "Zelf gevonden: deze kaart kostte je niets.",
+   "Goed antwoord, dus je houdt je edelstenen.",
+   "Goed kijken is gratis in mijn kerker.",
+   "Geen stenen nodig. Je ogen hebben betaald."
+  ],
+  "card_back": "Een twintig! Je krijgt de kaart ook terug.",
+  "ladder_low": "1 tot 6: de buurt",
+  "ladder_mid": "7 tot 13: de buurt en het idee",
+  "ladder_high": "14 tot 19: het hele antwoord",
+  "ladder_crit": "20: het antwoord en de kaart terug",
+  "reveals_left": "Hele antwoorden over vandaag: {count}.",
+  "reveals_out": "Geen hele antwoorden meer vandaag. Wel tips.",
+  "stamps": "Drie ideeën zelf gevonden: een extra kaart!",
+  "found_self": "Zelf gevonden: {count}",
+  "with_help": "Met hulp: {count}",
+  "new_card": "Nieuw in je stapel: {card}.",
+  "out_of_phase": "Deze kaart is nu te laat. Gratis ruilen?",
+  "mastered": "Deze ken je uit je hoofd. Hij komt minder vaak.",
+  "papa_hears": [
+   "De overkant hoorde dat ook. Speel het snel.",
+   "Let op: de overkant luisterde mee.",
+   "Deze muren hebben grote oren. Speel het snel."
+  ],
+  "buttons": {
+   "attackers": "Aanvallers",
+   "defenders": "Verdedigers",
+   "equal": "Gelijk",
+   "yes": "Ja",
+   "no": "Nee",
+   "loose_piece": "Los stuk",
+   "fork": "Vork",
+   "mate": "Mat",
+   "me": "Ik",
+   "him": "Hij"
+  }
+ },
+ "cards": {
+  "lookout": {
+   "name": "Uitkijk",
+   "face": "Wat valt zijn laatste zet aan?",
+   "ask": "Kijk naar zijn laatste zet. Wat valt die aan?",
+   "right": [
+    "Gezien! Langs jouw toren sluipt niets.",
+    "Ja, die. En wat ga je eraan doen?"
+   ],
+   "wrong": [
+    "Die niet. Waar kijkt zijn stuk nu naar?",
+    "Nee. Volg zijn stuk: waar kan het heen?"
+   ],
+   "reveal": {
+    "low": "Paars: het gevaar zit in deze hoek.",
+    "mid": "Paars, en denk aan: {idea}.",
+    "high": "Groen is jouw stuk. Paars valt het aan.",
+    "crit": "Paars valt groen aan. En de kaart is terug!"
+   }
+  },
+  "free_lunch": {
+   "name": "Gratis hapje",
+   "face": "Welk vijandelijk stuk staat los?",
+   "ask": "Welk stuk van hem wordt door niemand gedekt?",
+   "right": [
+    "Die staat moederziel alleen. Goed geroken!",
+    "Ja! Niemand past erop. Kun je erbij?"
+   ],
+   "wrong": [
+    "Die heeft een vriendje. Wie staat er alleen?",
+    "Nee, die is gedekt. Zoek een eenzaam stuk."
+   ],
+   "reveal": {
+    "low": "Paars: het hapje ligt aan deze kant.",
+    "mid": "Deze kant. Zoek een stuk zonder bewaker.",
+    "high": "Groen: dat stuk heeft geen bewaker.",
+    "crit": "Groen staat los. En je kaart is terug!"
+   },
+   "attacked": "Je valt het al aan. Eet smakelijk!",
+   "not_attacked": "Nog niemand valt het aan. Wie zou dat kunnen?"
+  },
+  "head_count": {
+   "name": "Koppen tellen",
+   "face": "Aanvallers of verdedigers: wie heeft meer?",
+   "ask": "Het paarse vakje. Wie heeft er daar meer?",
+   "right": [
+    "Goed geteld! De reus is jaloers.",
+    "Klopt. Eerst tellen, dan pas slaan."
+   ],
+   "wrong": [
+    "Net niet. Tel maar mee met de lichtjes.",
+    "Mis geteld. Kijk, ze gaan één voor één aan."
+   ],
+   "reveal": {
+    "show": "{attackers} tegen {defenders}. Groen valt aan.\nPaars verdedigt."
+   }
+  },
+  "stable_boy": {
+   "name": "Stalknecht",
+   "face": "Welk stuk slaapt nog thuis?",
+   "ask": "Welk stuk van jou ligt thuis nog te slapen?",
+   "right": [
+    "Ja, maak die maar wakker. Hup, naar buiten!",
+    "Goed. Die slaapkop wil ook meedoen."
+   ],
+   "wrong": [
+    "Die is al wakker. Wie snurkt er nog?",
+    "Nee. Kijk eens langs je achterste rij."
+   ],
+   "reveal": {
+    "low": "Paars: aan deze kant snurkt er iemand.",
+    "mid": "Deze kant. Eerst paarden en lopers naar buiten.",
+    "high": "Groen stuk, groen vakje. Goedemorgen!",
+    "crit": "Groen wijst de weg. En de kaart is terug!"
+   }
+  },
+  "three_doors": {
+   "name": "Drie deuren",
+   "face": "Drie zetten. Pas op de valkuil!",
+   "ask": "Gooi eerst. Kies daarna één van drie deuren.",
+   "right": [
+    "Een goede deur! Hier zat geen valkuil achter.",
+    "Goed gekozen. Je vergeleek voor je speelde."
+   ],
+   "wrong": [
+    "Dat was de valkuil. Nu weet je waarom.",
+    "Oeps, de valkuil. Kijk wat hij kost."
+   ],
+   "reveal": {
+    "low": "Eén goede zet en twee valkuilen. Pas op!",
+    "mid": "Twee goede zetten en één valkuil.",
+    "high": "Twee goede zetten. De valkuil: {idea}.",
+    "crit": "De valkuil: {idea}. En de kaart is terug!"
+   },
+   "lift": "Til een groen stuk op en zie waar het heen gaat."
+  },
+  "crossroads": {
+   "name": "Kruispunt",
+   "face": "Wie is de baas in het centrum?",
+   "ask": "Vier paarse vakjes. Wie is daar de baas?",
+   "right": [
+    "Klopt. Om het midden mag je best vechten.",
+    "Goed geteld! Wie het midden heeft, komt ver."
+   ],
+   "wrong": [
+    "Tel nog eens: wie kijkt er naar die vakjes?",
+    "Net niet. Tel wie er op het midden mikt."
+   ],
+   "reveal": {
+    "low": "Jij {mine}, hij {theirs}. Wie kan erbij helpen?",
+    "mid": "Jij {mine}, hij {theirs}. Eén stuk kan erbij.",
+    "high": "Groen stuk naar groen vakje: eentje erbij.",
+    "crit": "Groen gaat naar het midden. Kaart terug!"
+   }
+  },
+  "pitchfork": {
+   "name": "Hooivork",
+   "face": "Welk stuk valt er twee tegelijk aan?",
+   "ask": "Eén stuk kan er twee tegelijk aanvallen. Welk?",
+   "right": [
+    "Een vork! Twee worstjes aan één prik.",
+    "Ja! Hij kan er maar eentje redden."
+   ],
+   "wrong": [
+    "Die raakt er maar één. Wie raakt er twee?",
+    "Nee. Welk stuk springt tussen twee van hem in?"
+   ],
+   "reveal": {
+    "low": "Paars: de vork zit in deze hoek.",
+    "mid": "Hier. Zoek een vork: twee met één zet.",
+    "high": "Ga naar groen. Je raakt allebei de paarse.",
+    "crit": "Groen prikt twee paarse. Kaart terug!"
+   }
+  },
+  "pin": {
+   "name": "De penning",
+   "face": "Welk stuk kan niet weg?",
+   "ask": "Eén stuk zit vast op zijn plek. Welk?",
+   "right": [
+    "Gepend! Stapt het weg, dan wordt het erger.",
+    "Ja. Vast, als een mantel aan de muur."
+   ],
+   "wrong": [
+    "Die kan gewoon weglopen. Wie niet?",
+    "Nee. Zoek drie stukken op één lijn."
+   ],
+   "reveal": {
+    "low": "Paars: kijk langs deze lijn.",
+    "mid": "Deze lijn. Een penning: er staat iets achter.",
+    "high": "Groen pent paars. Val het nog eens aan!",
+    "crit": "Groen pent paars. En de kaart is terug!"
+   }
+  },
+  "skewer": {
+   "name": "Spies",
+   "face": "Twee op één lijn. Wie valt aan?",
+   "ask": "Twee van hem staan op één lijn. Wie valt aan?",
+   "right": [
+    "Aan het spit! De voorste moet wegrennen.",
+    "Ja. De eerste stapt opzij, de tweede valt."
+   ],
+   "wrong": [
+    "Die komt niet op de lijn. Wie wel?",
+    "Nee. Wie kan er langs die lijn schuiven?"
+   ],
+   "reveal": {
+    "low": "Paars: de lijn loopt hierlangs.",
+    "mid": "Deze lijn. Een spies: de grote staat voor.",
+    "high": "Groen stuk naar groen: twee paarse op een rij.",
+    "crit": "Groen rijgt de paarse aan het spit. Kaart terug!"
+   }
+  },
+  "moat": {
+   "name": "Slotgracht",
+   "face": "Hoeveel mikken er op je koning?",
+   "ask": "Hoeveel stukken van hem mikken op je koning?",
+   "right": [
+    "Precies. Een wijze koning kent zijn vijanden.",
+    "Goed geteld. Je koning slaapt nu rustiger."
+   ],
+   "wrong": [
+    "Tel nog eens. Ik zet ze voor je in het licht.",
+    "Net niet. Let op de paarse lichtjes."
+   ],
+   "reveal": {
+    "show": "Paars mikt op hem. Groen: daar kan hij heen."
+   },
+   "advice_castle": "Tip: rokeer, dan staat hij achter een muur.",
+   "advice_window": "Tip: een pionzetje geeft de koning een raampje.",
+   "advice_back_rank": "Tip: bewaak je achterste rij met een toren."
+  },
+  "shield": {
+   "name": "Schild",
+   "face": "3 zetten: optillen toont de telling.",
+   "ask": "Staat je stuk veilig op dit vakje?",
+   "right": [
+    "Klopt. Eerst tellen, dan stappen.",
+    "Goed geteld. Er komt een streepje op het schild."
+   ],
+   "wrong": [
+    "Tel maar mee: aanvallers en verdedigers.",
+    "Net niet. Op de kaart staat de telling."
+   ],
+   "reveal": {
+    "show": "{attackers} aanvallers, {defenders} verdedigers."
+   },
+   "active": "Drie zetten lang tel ik mee als je optilt.",
+   "red": "Rood vakje: meer aanvallers dan verdedigers.",
+   "ended": "Het schild rust uit. Nu tel je zelf."
+  },
+  "pawn_chain": {
+   "name": "Pionnenketting",
+   "face": "Welke pion van jou staat alleen?",
+   "ask": "Welke pion van jou staat zonder vriendje?",
+   "right": [
+    "Dat is de eenzame. Hou hem in de gaten.",
+    "Klopt. Pionnen zijn sterk hand in hand."
+   ],
+   "wrong": [
+    "Die heeft vriendjes. Wie staat er alleen?",
+    "Nee. Wie heeft er geen pion naast zich?"
+   ],
+   "reveal": {
+    "low": "Paars: kijk in deze kolom.",
+    "mid": "Deze kolom. Geen pion kan deze dekken.",
+    "high": "Paars is van jou. Groen is zijn zwakke pion.",
+    "crit": "Paars van jou, groen van hem. Kaart terug!"
+   }
+  },
+  "free_runner": {
+   "name": "Vrijpion",
+   "face": "Welke pion houdt niemand tegen?",
+   "ask": "Eén pion heeft vrij baan. Welke?",
+   "right": [
+    "Een vrijpion! Rennen, kleintje, rennen!",
+    "Ja. Die houdt geen pion meer tegen."
+   ],
+   "wrong": [
+    "Die wordt nog tegengehouden. Wie is er vrij?",
+    "Nee. Wie heeft een lege weg naar de overkant?"
+   ],
+   "reveal": {
+    "low": "Paars: de renner staat aan deze kant.",
+    "mid": "Deze kant. Geen pion voor of naast zijn weg.",
+    "high": "Groene pion, groene weg naar de kroon.",
+    "crit": "Groen rent naar de kroon. Kaart terug!"
+   }
+  },
+  "square": {
+   "name": "Het vierkant",
+   "face": "Haalt de koning die pion in?",
+   "ask": "De groene pion rent. Haalt de koning hem in?",
+   "right": [
+    "Goed! Je zag het vierkant zonder lichtjes.",
+    "Klopt. Koningen zijn sneller dan ze lijken."
+   ],
+   "wrong": [
+    "Kijk naar het paarse vierkant. Staat hij erin?",
+    "Net niet. Het vierkant verklapt het."
+   ],
+   "reveal": {
+    "show": "Koning in het paarse vierkant? Dan lukt het."
+   }
+  },
+  "advisor": {
+   "name": "Raadgever",
+   "face": "Eerst zetten. Dan oordeelt de uil.",
+   "ask": "Speel eerst je zet. Daarna kijkt de uil.",
+   "right": [
+    "GOED GEDACHT",
+    "De uil knikt. Beter kon hij het niet."
+   ],
+   "wrong": [
+    "De uil doet één oog open. Zet terug en gooi.",
+    "Oehoe. De uil weet iets beters. Zet maar terug."
+   ],
+   "reveal": {
+    "low": "Groen: dit stuk wil graag zetten.",
+    "mid": "Dit stuk. En denk aan: {idea}.",
+    "high": "Dit stuk, naar het groene vakje.",
+    "crit": "Stuk en vakje in het groen. Kaart terug!"
+   }
+  },
+  "time_traveller": {
+   "name": "Tijdreiziger",
+   "face": "Zet terug. Wat ging er mis?",
+   "ask": "Zet je zet terug. Wat ging er mis?",
+   "right": [
+    "Precies. Je eigen foutje vinden is echte magie.",
+    "Ja, dat was het. Zoek nu een betere zet."
+   ],
+   "wrong": [
+    "Het was iets anders. Kijk naar de lichtjes.",
+    "Dat niet. Ik laat het zien op het bord."
+   ],
+   "reveal": {
+    "show_loose": "Dit stuk zou los staan. Paars slaat het.",
+    "show_fork": "Paars kon er twee van jou tegelijk aanvallen.",
+    "show_mate": "Paars kon hier mat geven. Oef!"
+   },
+   "too_late": "Te laat: de andere kant heeft al gezet."
+  },
+  "masters_eye": {
+   "name": "Meesteroog",
+   "face": "Hier zit een truc. Vind hem.",
+   "ask": "Hier zit een truc: {idea}. Speel hem!",
+   "right": [
+    "Meesterlijk! Je wist waar je moest kijken.",
+    "Dat is hem. Mijn oog knipoogt naar je."
+   ],
+   "wrong": [
+    "Die zet niet. Zet terug en kijk nog eens.",
+    "Nee. De naam zegt waar je moet kijken: {idea}."
+   ],
+   "reveal": {
+    "low": "Paars: de truc zit in deze hoek.",
+    "mid": "Hier. Welk stuk kan dit: {idea}?",
+    "high": "Groen stuk naar het groene vakje.",
+    "crit": "Groen toont de truc. En de kaart is terug!"
+   }
+  },
+  "vow": {
+   "name": "Gelofte",
+   "face": "5 zetten met een gelofte. Hou vol!",
+   "ask": "Kies een gelofte. Vijf zetten lang.",
+   "right": [
+    "Gelofte gehouden. Een kaart. Ik sta paf.",
+    "Vijf zetten zonder smokkelen. Pak een kaart."
+   ],
+   "wrong": [
+    "Gelofte gebroken! Kaart voor de overkant.",
+    "Ach. Beloofd is beloofd. Dat kost een kaart."
+   ],
+   "reveal": {
+    "no_queen": "Geen zetten met de dame.",
+    "no_repeat": "Nooit twee keer achter elkaar hetzelfde stuk.",
+    "no_checks": "Geen schaak geven."
+   },
+   "left": "De gelofte: nog {count} zetten."
+  },
+  "bait": {
+   "name": "Lokaas",
+   "face": "Ik liet een truc achter. Zoek!",
+   "ask": "Er ligt een truc voor je klaar. Vind je hem?",
+   "right": [
+    "Gevonden! Allebei een kaart. Dapper gespeeld.",
+    "Hebbes! Dat lokaas kost een stuk."
+   ],
+   "wrong": [
+    "Niet gevonden. Ik laat het na het spel zien.",
+    "Het blijft verstopt. We kijken straks terug."
+   ],
+   "reveal": {
+    "low": "Paars: het lokaas ligt in deze hoek.",
+    "mid": "Hier. Dit lag voor je klaar: {idea}.",
+    "high": "Groen stuk naar het groene vakje. Hap!",
+    "crit": "Groen hapt toe. En de kaart is terug!"
+   },
+   "invalid": "Daar zit geen truc. Hou je kaart maar."
+  },
+  "masters_riddle": {
+   "name": "Raadsel van de meester",
+   "face": "Vind zelf de beste computerzet.",
+   "ask": "Speel de beste computerzet. Geen tips.",
+   "right": [
+    "De allerbeste zet. Pak een kaart.",
+    "Kijk eens aan. Jij kan het. Een kaart voor jou."
+   ],
+   "wrong": [
+    "Niet de beste. Een steen voor de overkant.",
+    "Bijna. Nou ja, niet echt. Dat kost een steen."
+   ],
+   "reveal": {
+    "show": "De computer vond deze zet beter."
+   }
+  }
+ }
+}

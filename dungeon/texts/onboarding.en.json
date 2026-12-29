@@ -1,0 +1,224 @@
+{
+ "meta": {
+  "language": "en",
+  "name": "English",
+  "version": 1
+ },
+ "first": {
+  "title": "First adventure",
+  "skip": "Skip",
+  "replay": "First adventure again",
+  "help_used": "Help used",
+  "welcome": [
+   "Welcome, hero. I am the Dungeon Master.\nYour first adventure starts small.",
+   "Ah, a new hero! Sit down by the torch.\nWe begin with one piece and one light.",
+   "Come in, come in. Mind the step.\nI will show you my dungeon bit by bit.",
+   "A fresh face in my dungeon. How nice!\nNo hurry. I explain as we go."
+  ],
+  "beats": {
+   "a1_lift": {
+    "say": "Lift a piece.",
+    "again": "Any piece of yours. Just pick it up.",
+    "done": "See? The board feels what you hold."
+   },
+   "a2_targets": {
+    "say": "White light: it may go there.",
+    "again": "Put it down on a square with white light.",
+    "done": "Your first move in my dungeon. Well done!"
+   },
+   "a3_bot": {
+    "say": "Blue: move my piece for me.",
+    "again": "Blinking blue: lift it. Steady blue: put it.",
+    "done": "Thank you. My arms are too short for this."
+   },
+   "b1_cards": {
+    "say": "For you: {count} cards.",
+    "again": "They are yours. The other side gets none.",
+    "done": "Keep them safe. They ask good questions."
+   },
+   "b2_drag": {
+    "say": "Drag the owl up.",
+    "again": "Finger on the owl card, then slide up.",
+    "done": "The owl wakes up. He costs one gem."
+   },
+   "b3_guess": {
+    "say": "Which piece would you move? Lift it.",
+    "again": "Lift your guess and put it back.\nThis is not a move yet.",
+    "right": "GOOD THINKING",
+    "right_dm": "Found it yourself! The owl goes back to sleep.",
+    "wrong": "Not quite. Then the die may help you."
+   },
+   "b4_throw": {
+    "say": "Throw the die!",
+    "again": "Flick it with your finger, like this.",
+    "done": "A {roll}! The higher, the more I tell."
+   },
+   "b5_tip": {
+    "say": "Green: that is the tip.",
+    "again": "Green blinks: that piece. Green stays: there.",
+    "done": "And look, a gem comes back for your move.",
+    "help_key": "Tap ? to see what every colour means."
+   },
+   "c_danger": {
+    "say": "I sense danger. Which piece? Lift it.",
+    "again": "Which of your pieces can be taken?\nLift it and put it back.",
+    "right": "Sharp eyes! You saw it before I said it.",
+    "wrong": "Not that one. Look at the red light.",
+    "red": "Red: attacked, and nobody guards it.",
+    "orange": "Orange: attacked, but a friend guards it."
+   },
+   "d_mission": {
+    "say": "A mission for you.",
+    "again": "Tap the scroll to read your mission.",
+    "done": "Do it and you earn a card. No hurry."
+   },
+   "e_eval": {
+    "say": "This bar says who stands better.",
+    "done": "It is only a guess. The game is yours."
+   }
+  },
+  "nudge": [
+   "No hurry. Follow the golden arrow.",
+   "Take your time. The arrow shows the way.",
+   "Shall I show it once more? Watch the hand.",
+   "I have waited 300 years. I can wait more."
+  ],
+  "dad_half": [
+   "You only get a mission. Good luck.",
+   "No cards for you. You have experience.",
+   "Your side stays empty. That is fair.",
+   "For you: one mission and my best wishes."
+  ],
+  "skipped": [
+   "As you wish. Everything is on now.\nTap ? if a light puzzles you.",
+   "A hero in a hurry! All of it at once, then.\nThe ? key knows every colour.",
+   "Fine, no lessons. Here is the whole dungeon.\nLost? Tap ? and I explain.",
+   "Skipped. Cards, gems and mission are yours.\nYou can replay this from the menu."
+  ],
+  "replay_start": [
+   "Once more from the start? Gladly.",
+   "Again? I love telling this story.",
+   "Back to the first torch. Here we go.",
+   "A good hero practises. From the top!"
+  ],
+  "finished": [
+   "That was your first adventure. Well played!\nNext time you get the whole dungeon.",
+   "You know the lights, the owl and the die.\nThe dungeon has no secrets left. Almost.",
+   "First adventure done. I am proud of you.\nTomorrow the dragon hears about this."
+  ]
+ },
+ "question": {
+  "danger": "Which piece is in danger? Lift it briefly.",
+  "put_back_first": "Put it back first.",
+  "nothing_here": "Nothing here",
+  "not_a_move": [
+   "This lift is an answer, not a move.",
+   "Just show me. You move after this.",
+   "Lift, show, put back. Then you play."
+  ],
+  "back_to_game": [
+   "Thank you. Now it is your move.",
+   "Question done. The board is yours again.",
+   "Good. Now play what you like.",
+   "That was the question. Your turn."
+  ],
+  "right": [
+   "Right! You saw it yourself.",
+   "Exactly that one. Sharp eyes!",
+   "Yes! I could not have said it better.",
+   "Correct. The dungeon is impressed.",
+   "That is the one. Well looked!",
+   "Right. And I did not help at all."
+  ],
+  "wrong": [
+   "Not that one. Look once more.",
+   "Close, but no. One more try.",
+   "Hmm, not quite. Take another look.",
+   "That one is fine. Which one is not?",
+   "No, but a good guess. Again?",
+   "Almost. The answer is still hiding."
+  ]
+ },
+ "trouble": {
+  "setup_count": "{count} to go",
+  "setup_legend": "Blue: put here. Yellow: wrong. Red: remove.",
+  "setup_done": [
+   "All thirty-two at home. We begin!",
+   "Everyone in place. Torches on!",
+   "The board is ready. So am I.",
+   "Neatly done. Let the adventure start."
+  ],
+  "orientation_flip": "Board the other way round? Fine, I turn too.",
+  "board_lost": "The board is gone. Your game is safe.\nWe go on when it is back.",
+  "board_retry": "Try again",
+  "board_back": "There it is again. Where were we?",
+  "piece_knocked": [
+   "Oops, {piece} fell over. Back to {square}.",
+   "{piece} took a tumble. It lives on {square}.",
+   "Someone bumped {piece}. Put it on {square}.",
+   "{piece} is lying down. Help it to {square}."
+  ],
+  "illegal_move": [
+   "That piece cannot go there. Put it back.",
+   "Not a chess move, I fear. Back it goes.",
+   "The rules say no. Try another square.",
+   "Even in my dungeon that is not allowed.",
+   "Nice idea, but the piece cannot do that."
+  ],
+  "illegal_in_check": [
+   "Your king is in check. Save him first.",
+   "Check! Only a move that helps the king.",
+   "The king calls for help. Him first.",
+   "Not now: the king is still in check."
+  ],
+  "illegal_third": "Let me help: white light shows where it may go.",
+  "not_your_turn": [
+   "Not your turn yet. Put it back, please.",
+   "Patience! The other side moves first.",
+   "That piece has to wait. Back it goes.",
+   "One at a time. It is not your move."
+  ],
+  "bot_move_shown": [
+   "My move: from blinking blue to steady blue.",
+   "I have moved. Will you carry my piece?",
+   "Blue shows my move. Your hands, my plan.",
+   "Done thinking. Move the blue piece, please."
+  ],
+  "bot_capture": "I take one. First remove the red piece.",
+  "bot_knock": "Knock knock. My piece is still waiting.",
+  "bot_wait": "I dim the lights and wait. Take your time.",
+  "wrong_bot_move": [
+   "That is not my move. Follow the blue lights.",
+   "Kind of you, but I meant the blue square.",
+   "Not there. My piece goes to steady blue."
+  ],
+  "bot_first": "My move first!",
+  "resumed": "Where were we?",
+  "restore_text": "Put the pieces as the lights show.\nThen we carry on.",
+  "new_game": "Start a new game",
+  "new_game_confirm": "Sure? The saved game will be gone.",
+  "position_mismatch": "The pieces do not match the game.\nPut them as the lights show.",
+  "update_pill": "Update: {version}",
+  "maia_missing": "My pupil is ill. Her little brother steps in.",
+  "hand_full": [
+   "Your hand is full. The new card waits.",
+   "No room! Play a card first.",
+   "Five is plenty. This one waits its turn.",
+   "Full hand. I keep the next card for you."
+  ],
+  "no_mana": [
+   "Not enough gems for that card yet.",
+   "That card costs more than you have.",
+   "Your gems are resting. A move brings more.",
+   "Save up a little. Moves bring gems."
+  ],
+  "one_card_per_turn": [
+   "One card per turn. The next one waits.",
+   "You already played a card. Now a move.",
+   "Easy! One card at a time.",
+   "That card is for your next turn."
+  ],
+  "unknown": "Something went wrong in the dungeon.\nYour game is safe with me.",
+  "stop_and_save": "Stop and save"
+ }
+}

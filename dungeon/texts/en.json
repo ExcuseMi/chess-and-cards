@@ -1,0 +1,1244 @@
+{
+  "openings": {},
+ "meta": {
+  "language": "en",
+  "name": "English",
+  "version": 1
+ },
+ "react": {
+  "you_capture_queen": [
+   "Ouch. My queen.",
+   "There goes my queen."
+  ],
+  "you_capture_rook": [
+   "My rook. Annoying."
+  ],
+  "you_capture_knight": [
+   "I still needed that knight."
+  ],
+  "you_check": [
+   "Check. I feel that."
+  ],
+  "you_double_check": [
+   "Two at once. That is mean."
+  ],
+  "you_promotion_queen": [
+   "Another queen. Really?"
+  ],
+  "you_en_passant": [
+   "En passant. I missed that one."
+  ],
+  "you_castle": [
+   "Your king is hard to reach now."
+  ],
+  "you_comeback": [
+   "You were losing. Not any more."
+  ],
+  "you_good": [
+   "Well spotted.",
+   "I did not expect that."
+  ],
+  "you_blunder": [
+   "I would not have done that."
+  ],
+  "you_crit": [
+   "A 20. That too."
+  ],
+  "you_fumble": [
+   "A 1. Bad luck."
+  ],
+  "you_takeback": [
+   "Fine. Again, then."
+  ],
+  "me_capture_queen": [
+   "Your queen is mine."
+  ],
+  "me_capture_rook": [
+   "That rook was in the way."
+  ],
+  "me_blunder": [
+   "That was not my best move.",
+   "Oops. I saw that too late."
+  ],
+  "me_promotion_queen": [
+   "I have another queen."
+  ],
+  "me_fumble": [
+   "A 1. Of course."
+  ]
+ },
+ "dm": {
+  "name": "The Dungeon Master",
+  "handout_mission": [
+   "Mission done: a card for you."
+  ],
+  "handout_found": [
+   "You saw the danger yourself: a card for you."
+  ],
+  "handout_crit": [
+   "A 20! You get your card back."
+  ],
+  "handout_favour": [
+   "You are behind: a card for you."
+  ]
+ },
+ "banners": {
+  "game_start": "ADVENTURE!",
+  "first_blood": "FIRST CAPTURE",
+  "streak_2": "DOUBLE HIT",
+  "streak_3": "TRIPLE HIT",
+  "streak_4": "FOUR IN A ROW",
+  "streak_5plus": "UNSTOPPABLE",
+  "domination": "FAR AHEAD",
+  "comeback": "COMEBACK!",
+  "eval_big_drop": "BIG MISTAKE",
+  "eval_big_rise": "POWER SURGE",
+  "en_passant": "EN PASSANT",
+  "check": "CHECK!",
+  "double_check": "DOUBLE CHECK",
+  "discovered_check": "SURPRISE CHECK",
+  "check_escape": "PHEW!",
+  "checkmate": "CHECKMATE",
+  "checkmate_win": "VICTORY",
+  "checkmate_lose": "QUEST OVER",
+  "smothered_mate": "SMOTHERED MATE",
+  "back_rank_mate": "BACK RANK",
+  "mate_with_knight": "KNIGHT MATE",
+  "mate_with_pawn": "PAWN MATE",
+  "stalemate": "STALEMATE",
+  "draw": "DRAW",
+  "resign": "RESIGNED",
+  "timeout": "TIME UP",
+  "promotion_queen": "NEW QUEEN",
+  "underpromotion": "BOLD CHOICE",
+  "pawn_on_7th": "ALMOST THERE",
+  "castle": "CASTLED",
+  "blunder": "OOPS!",
+  "brilliant": "BRILLIANT",
+  "good_move": "GOOD!",
+  "capture_free": "FREE PIECE",
+  "capture_trade": "FAIR TRADE",
+  "capture_sacrifice": "SACRIFICE",
+  "king_walk": "KING ON TOUR",
+  "illegal_move": "NOT ALLOWED",
+  "takeback": "REWIND",
+  "quick_move": "LIGHTNING",
+  "long_think": "ZZZ",
+  "crit": "A TWENTY!",
+  "fumble": "A ONE!",
+  "roll_low": "PIECE",
+  "roll_mid": "IDEA",
+  "roll_high": "MOVE",
+  "card_draw_rare": "RARE",
+  "card_draw_epic": "EPIC",
+  "hand_full": "HAND FULL",
+  "mission_done": "HIGH FIVE!",
+  "mission_failed": "QUEST FAILED",
+  "threat_found_self": "SHARP EYES",
+  "think_first_hit": "GOOD THINKING"
+ },
+ "ideas": {
+  "hanging_piece": {
+   "name": "Hanging piece",
+   "explain": "Hanging piece: attacked, and no friend guards it.",
+   "hint_danger": "One of your pieces has no friend guarding it. Which one?",
+   "hint_chance": "One enemy piece has no friend guarding it. Can you find it?",
+   "found": "You spotted the hanging piece yourself!"
+  },
+  "fork": {
+   "name": "Fork",
+   "explain": "Fork: one piece attacks two things at once.",
+   "hint_danger": "One enemy piece could attack two of yours at once. Where?",
+   "hint_chance": "One of your pieces can attack two things at once. Find it.",
+   "found": "You saw the fork coming!"
+  },
+  "pin": {
+   "name": "Pin",
+   "explain": "Pin: a piece cannot move, something valuable stands behind it.",
+   "hint_danger": "One of your pieces is stuck in front of a bigger one. See the line?",
+   "hint_chance": "Two enemy pieces on one line. Can the front one still move?",
+   "found": "You noticed the pin!"
+  },
+  "skewer": {
+   "name": "Skewer",
+   "explain": "Skewer: the big piece must step aside, the one behind is taken.",
+   "hint_danger": "Two of yours on one line, the big one in front. Who is aiming?",
+   "hint_chance": "Two enemy pieces on one line, the big one in front. Attack it?",
+   "found": "You found the skewer!"
+  },
+  "discovered_attack": {
+   "name": "Discovered attack",
+   "explain": "Discovered attack: one piece steps away, the one behind attacks.",
+   "hint_danger": "An enemy piece hides behind another. What if the front one moves?",
+   "hint_chance": "One of your pieces hides behind another. Move the front one?",
+   "found": "You saw the hidden attacker!"
+  },
+  "back_rank": {
+   "name": "Back rank",
+   "explain": "Back rank: a king behind his own pawns can be mated on his row.",
+   "hint_danger": "Look at your king behind his pawns. Does he have a way out?",
+   "hint_chance": "The enemy king is boxed in by his own pawns. Who can reach his row?",
+   "found": "You thought of the back rank!"
+  },
+  "trapped_piece": {
+   "name": "Trapped piece",
+   "explain": "Trapped piece: a piece that has no safe square left to go to.",
+   "hint_danger": "One of your pieces is running out of safe squares. Count them.",
+   "hint_chance": "One enemy piece has almost no safe squares. Close the last door?",
+   "found": "You saw the trap in time!"
+  }
+ },
+ "threat_sense": {
+  "title": "You sense danger...",
+  "none": "The dungeon is quiet. No danger right now.",
+  "one": "You sense danger... One of your pieces is in trouble.",
+  "two": "You sense danger... Two of your pieces are in trouble.",
+  "many": "You sense danger... {count} of your pieces are in trouble.",
+  "mate_threat": "You sense great danger... Your king himself is in trouble!",
+  "how_to_find": "Which piece is in danger? Lift it for a moment.",
+  "found": "Sharp eyes! You found the danger yourself.",
+  "found_card": "Sharp eyes! You found it yourself. +1 card",
+  "found_no_card": "Sharp eyes again! No more cards for this, but well spotted.",
+  "wrong_guess": "Not that one. Look again, there is no hurry.",
+  "point_offer": "Play the Lookout to light up the area?",
+  "show_offer": "Shall I show the piece and its attacker?",
+  "pointed": "The danger is somewhere in the glowing area.",
+  "shown": "This piece is in danger, and that one is attacking it.",
+  "revealed_late": "The danger was here. Next time you will spot it!",
+  "level_off": "Off",
+  "level_sense": "Sense",
+  "level_point": "Point",
+  "level_show": "Show",
+  "put_back": "Put it back first.",
+  "nothing_here": "Nothing here"
+ },
+ "missions": {
+  "child": [
+   {
+    "id": "castle_early",
+    "title": "Safe and Sound",
+    "text": "Castle before move 10.",
+    "check": "The side castles (short or long) on one of its first 9 moves.",
+    "rule": {
+     "goal": "do",
+     "event": "castle",
+     "until_move": 9
+    }
+   },
+   {
+    "id": "pawn_capture",
+    "title": "Little Hero",
+    "text": "Capture something with a pawn.",
+    "check": "The side makes a capture where the capturing piece is a pawn.",
+    "rule": {
+     "goal": "do",
+     "event": "capture",
+     "where": {
+      "piece": [
+       "pawn"
+      ]
+     }
+    }
+   },
+   {
+    "id": "knight_check",
+    "title": "Horse Alarm",
+    "text": "Give check with a knight.",
+    "check": "The side makes a knight move that gives check with that knight.",
+    "rule": {
+     "goal": "do",
+     "event": "check",
+     "where": {
+      "piece": [
+       "knight"
+      ]
+     }
+    }
+   },
+   {
+    "id": "no_loss_10",
+    "title": "Nobody Left Behind",
+    "text": "Lose no piece from move 6 to move 15 (pawns do not count).",
+    "check": "No knight, bishop, rook or queen of the side is captured during its moves 6 to 15.",
+    "rule": {
+     "goal": "avoid",
+     "event": "loss",
+     "where": {
+      "victim": [
+       "knight",
+       "bishop",
+       "rook",
+       "queen"
+      ]
+     },
+     "from_move": 6,
+     "until_move": 15
+    }
+   },
+   {
+    "id": "pawn_sixth",
+    "title": "The Long March",
+    "text": "Get a pawn to the 6th rank.",
+    "check": "A pawn of the side arrives on its 6th rank (counted from its own side).",
+    "rule": {
+     "goal": "do",
+     "event": "move",
+     "where": {
+      "piece": [
+       "pawn"
+      ],
+      "to_rank": 6
+     }
+    }
+   },
+   {
+    "id": "knights_out",
+    "title": "Saddle Up",
+    "text": "Bring out both knights before move 8.",
+    "check": "Both knights have left their start squares within the side's first 7 moves.",
+    "rule": {
+     "goal": "do",
+     "event": "develop",
+     "where": {
+      "piece": [
+       "knight"
+      ]
+     },
+     "count": 2,
+     "until_move": 7
+    }
+   },
+   {
+    "id": "everybody_out",
+    "title": "Everybody Out",
+    "text": "Bring out both knights and both bishops before move 12.",
+    "check": "All four minor pieces have left their start squares within the side's first 11 moves.",
+    "rule": {
+     "goal": "do",
+     "event": "develop",
+     "where": {
+      "piece": [
+       "knight",
+       "bishop"
+      ]
+     },
+     "count": 4,
+     "until_move": 11
+    }
+   },
+   {
+    "id": "centre_pawn",
+    "title": "King of the Hill",
+    "text": "Have a pawn in the centre after move 8.",
+    "check": "After the side's 8th move, one of its pawns stands on d4, e4, d5 or e5.",
+    "rule": {
+     "goal": "state",
+     "state": "pawn_on",
+     "squares": [
+      "d4",
+      "e4",
+      "d5",
+      "e5"
+     ],
+     "at_move": 8
+    }
+   },
+   {
+    "id": "first_strike",
+    "title": "First Strike",
+    "text": "Make the first capture of the game.",
+    "check": "The first capture of the game is made by this side.",
+    "rule": {
+     "goal": "do",
+     "event": "first_blood"
+    }
+   },
+   {
+    "id": "bishop_capture",
+    "title": "Sneaky Slide",
+    "text": "Capture something with a bishop.",
+    "check": "The side makes a capture where the capturing piece is a bishop.",
+    "rule": {
+     "goal": "do",
+     "event": "capture",
+     "where": {
+      "piece": [
+       "bishop"
+      ]
+     }
+    }
+   },
+   {
+    "id": "knight_capture",
+    "title": "Hop and Chop",
+    "text": "Capture something with a knight.",
+    "check": "The side makes a capture where the capturing piece is a knight.",
+    "rule": {
+     "goal": "do",
+     "event": "capture",
+     "where": {
+      "piece": [
+       "knight"
+      ]
+     }
+    }
+   },
+   {
+    "id": "rook_seventh",
+    "title": "Tower Raid",
+    "text": "Get a rook to the 7th rank.",
+    "check": "A rook of the side arrives on its 7th rank (counted from its own side).",
+    "rule": {
+     "goal": "do",
+     "event": "move",
+     "where": {
+      "piece": [
+       "rook"
+      ],
+      "to_rank": 7
+     }
+    }
+   },
+   {
+    "id": "three_checks",
+    "title": "Knock Knock Knock",
+    "text": "Give check three times.",
+    "check": "The side gives check on three of its moves.",
+    "rule": {
+     "goal": "do",
+     "event": "check",
+     "count": 3
+    }
+   },
+   {
+    "id": "free_piece",
+    "title": "Finders Keepers",
+    "text": "Capture a piece that nobody is guarding.",
+    "check": "The side makes a capture that the game marks as capture_free (victim undefended).",
+    "rule": {
+     "goal": "do",
+     "event": "capture_free"
+    }
+   },
+   {
+    "id": "promote",
+    "title": "New Queen",
+    "text": "Promote a pawn.",
+    "check": "A pawn of the side reaches the last rank and promotes.",
+    "rule": {
+     "goal": "do",
+     "event": "promotion"
+    }
+   },
+   {
+    "id": "trade_up",
+    "title": "Good Deal",
+    "text": "Capture a piece that is worth more than the one you capture with.",
+    "check": "The side makes a capture where the victim's value is higher than the capturing piece's value (pawn 1, knight 3, bishop 3, rook 5, queen 9; the king never counts).",
+    "rule": {
+     "goal": "do",
+     "event": "capture",
+     "where": {
+      "value_gain_min": 1,
+      "piece": [
+       "pawn",
+       "knight",
+       "bishop",
+       "rook",
+       "queen"
+      ]
+     }
+    }
+   },
+   {
+    "id": "patient_queen",
+    "title": "Patient Queen",
+    "text": "Do not move your queen before move 6.",
+    "check": "The side makes no queen move on its first 5 moves.",
+    "rule": {
+     "goal": "avoid",
+     "event": "move",
+     "where": {
+      "piece": [
+       "queen"
+      ]
+     },
+     "until_move": 5
+    }
+   },
+   {
+    "id": "steady_hands",
+    "title": "Steady Hands",
+    "text": "Reach move 15 without the blunder guard going off.",
+    "check": "No blunder_guard_fire event for the side during its first 15 moves.",
+    "rule": {
+     "goal": "avoid",
+     "event": "blunder_guard_fire",
+     "until_move": 15
+    }
+   },
+   {
+    "id": "sharp_eyes",
+    "title": "Sharp Eyes",
+    "text": "Find a danger all by yourself.",
+    "check": "The side triggers a threat_found_self event.",
+    "rule": {
+     "goal": "do",
+     "event": "threat_found_self"
+    }
+   },
+   {
+    "id": "make_fork",
+    "title": "Two at Once",
+    "text": "Attack two pieces at once with one move: a fork!",
+    "check": "The side makes a move that the game marks as a fork (one piece attacks two more valuable or undefended targets).",
+    "rule": {
+     "goal": "do",
+     "event": "fork"
+    }
+   },
+   {
+    "id": "three_captures",
+    "title": "Treasure Hunter",
+    "text": "Capture three times.",
+    "check": "The side makes three captures (pawns count).",
+    "rule": {
+     "goal": "do",
+     "event": "capture",
+     "count": 3
+    }
+   },
+   {
+    "id": "calm_king",
+    "title": "Royal Bodyguard",
+    "text": "Do not get checked before move 15.",
+    "check": "The side's king is not put in check before its 15th move.",
+    "rule": {
+     "goal": "avoid",
+     "event": "in_check",
+     "until_move": 14
+    }
+   },
+   {
+    "id": "rooks_connected",
+    "title": "Tower Talk",
+    "text": "Let your rooks see each other before move 16.",
+    "check": "At some point within the side's first 15 moves both its rooks stand on the same rank or file with nothing between them.",
+    "rule": {
+     "goal": "state",
+     "state": "rooks_connected",
+     "until_move": 15
+    }
+   },
+   {
+    "id": "pawn_wall",
+    "title": "Pawn Wall",
+    "text": "Still have six pawns after move 15.",
+    "check": "After the side's 15th move it has at least 6 pawns on the board.",
+    "rule": {
+     "goal": "state",
+     "state": "pawn_count_min",
+     "value": 6,
+     "at_move": 15
+    }
+   }
+  ],
+  "parent": [
+   {
+    "id": "sleeping_queen",
+    "title": "Sleeping Queen",
+    "text": "Win without moving your queen before move 15.",
+    "check": "The side makes no queen move on its first 14 moves, and wins the game.",
+    "rule": {
+     "goal": "avoid",
+     "event": "move",
+     "where": {
+      "piece": [
+       "queen"
+      ]
+     },
+     "until_move": 14,
+     "result": "win"
+    }
+   },
+   {
+    "id": "minor_mate",
+    "title": "Small but Deadly",
+    "text": "Give checkmate with a knight or a bishop.",
+    "check": "The side's mating move is made by a knight or a bishop.",
+    "rule": {
+     "goal": "do",
+     "event": "checkmate",
+     "where": {
+      "piece": [
+       "knight",
+       "bishop"
+      ]
+     }
+    }
+   },
+   {
+    "id": "pawn_mate",
+    "title": "Humble Finish",
+    "text": "Give checkmate with a pawn.",
+    "check": "The side's mating move is a pawn move that is not a promotion.",
+    "rule": {
+     "goal": "do",
+     "event": "checkmate",
+     "where": {
+      "piece": [
+       "pawn"
+      ],
+      "promotion": false
+     }
+    }
+   },
+   {
+    "id": "no_castle_win",
+    "title": "Homeless King",
+    "text": "Win without castling.",
+    "check": "The side never castles, and wins the game.",
+    "rule": {
+     "goal": "avoid",
+     "event": "castle",
+     "result": "win"
+    }
+   },
+   {
+    "id": "underpromote",
+    "title": "Not a Queen",
+    "text": "Promote a pawn to a knight, bishop or rook.",
+    "check": "The side promotes a pawn to a piece that is not a queen.",
+    "rule": {
+     "goal": "do",
+     "event": "promotion",
+     "where": {
+      "promoted_to": [
+       "knight",
+       "bishop",
+       "rook"
+      ]
+     }
+    }
+   },
+   {
+    "id": "pawn_parade",
+    "title": "Pawn Parade",
+    "text": "Make your first five moves with pawns only.",
+    "check": "Every one of the side's first 5 moves is a pawn move.",
+    "rule": {
+     "goal": "only",
+     "event": "move",
+     "where": {
+      "piece": [
+       "pawn"
+      ]
+     },
+     "until_move": 5
+    }
+   },
+   {
+    "id": "gentle_queen",
+    "title": "Gentle Giant",
+    "text": "Never capture with your queen, all game long.",
+    "check": "The side makes no capture with a queen during the whole game (checked at the end).",
+    "rule": {
+     "goal": "avoid",
+     "event": "capture",
+     "where": {
+      "piece": [
+       "queen"
+      ]
+     }
+    }
+   },
+   {
+    "id": "royal_stroll",
+    "title": "Royal Stroll",
+    "text": "Walk your king to the 3rd rank or further before move 20.",
+    "check": "The side's king arrives on its 3rd rank or beyond (counted from its own side) within its first 19 moves.",
+    "rule": {
+     "goal": "do",
+     "event": "move",
+     "where": {
+      "piece": [
+       "king"
+      ],
+      "to_rank_min": 3
+     },
+     "until_move": 19
+    }
+   },
+   {
+    "id": "silent_hunter",
+    "title": "Silent Hunter",
+    "text": "Give no check before move 20.",
+    "check": "The side gives no check on its first 19 moves.",
+    "rule": {
+     "goal": "avoid",
+     "event": "check",
+     "until_move": 19
+    }
+   },
+   {
+    "id": "before_bedtime",
+    "title": "Before Bedtime",
+    "text": "Win within 40 moves.",
+    "check": "The side wins and the game ends on or before its 40th move.",
+    "rule": {
+     "goal": "do",
+     "event": "game_end",
+     "until_move": 40,
+     "result": "win"
+    }
+   },
+   {
+    "id": "pawn_shepherd",
+    "title": "Pawn Shepherd",
+    "text": "Lose no pawn before move 15.",
+    "check": "No pawn of the side is captured before its 15th move.",
+    "rule": {
+     "goal": "avoid",
+     "event": "loss",
+     "where": {
+      "victim": [
+       "pawn"
+      ]
+     },
+     "until_move": 14
+    }
+   },
+   {
+    "id": "queens_off",
+    "title": "Queens Off",
+    "text": "Get both queens off the board before move 20.",
+    "check": "At some point within the side's first 19 moves there is no queen of either colour on the board.",
+    "rule": {
+     "goal": "state",
+     "state": "no_queens",
+     "until_move": 19
+    }
+   },
+   {
+    "id": "bishop_pair",
+    "title": "Two Bishops",
+    "text": "Still have both bishops after move 25.",
+    "check": "After the side's 25th move it has two bishops on the board.",
+    "rule": {
+     "goal": "state",
+     "state": "piece_count_min",
+     "piece": "bishop",
+     "value": 2,
+     "at_move": 25
+    }
+   },
+   {
+    "id": "three_kinds",
+    "title": "Team Effort",
+    "text": "Capture with three different kinds of piece.",
+    "check": "The side's captures are made by at least 3 different piece kinds.",
+    "rule": {
+     "goal": "do",
+     "event": "capture",
+     "distinct": "piece",
+     "count": 3
+    }
+   },
+   {
+    "id": "castle_long",
+    "title": "The Long Way",
+    "text": "Castle on the queenside.",
+    "check": "The side castles long.",
+    "rule": {
+     "goal": "do",
+     "event": "castle",
+     "where": {
+      "side": "long"
+     }
+    }
+   }
+  ]
+ },
+ "cards": {
+  "seer": {
+   "name": "Seer",
+   "effect": "See which piece has a good move.",
+   "flavour": "She sees a lot in that crystal ball. Mostly her own nose."
+  },
+  "danger_sense": {
+   "name": "Lookout",
+   "effect": "See which pieces are in danger.",
+   "flavour": "When your toes tingle, check your pieces."
+  },
+  "advisor": {
+   "name": "Advisor",
+   "effect": "Low: a good piece\nHigh: the whole move\n20: card back",
+   "flavour": "He has read every book in the dungeon. Twice."
+  },
+  "shield": {
+   "name": "Shield",
+   "effect": "See dangerous squares.\nLow: 2 moves\nHigh: 4, 20: always",
+   "flavour": "Dented by a hundred blunders, and still shiny."
+  },
+  "hourglass": {
+   "name": "Hourglass",
+   "effect": "Low: +1 minute\nHigh: +3 minutes\n20: +5 minutes",
+   "flavour": "The sand was borrowed from a very slow beach."
+  },
+  "time_traveller": {
+   "name": "Time Traveller",
+   "effect": "Take back your last move.",
+   "flavour": "She was here yesterday. And she will be here yesterday again."
+  },
+  "freeze": {
+   "name": "Freeze",
+   "effect": "Chaos: one enemy piece cannot move on its next turn.",
+   "flavour": "Even dragons need a scarf sometimes."
+  },
+  "ice_wall": {
+   "name": "Ice Wall",
+   "effect": "Chaos: 2 or 3 empty squares are blocked for 2 turns. Nothing moves onto or through them.",
+   "flavour": "Do not lick it."
+  },
+  "fireball": {
+   "name": "Fireball",
+   "effect": "Chaos: set an enemy piece on fire. It must move on its next turn or it burns away.",
+   "flavour": "Hot potato, dungeon style."
+  },
+  "zombie": {
+   "name": "Zombie",
+   "effect": "Chaos: an enemy piece shambles one square forward before each of its owner's moves, for 3 turns. It bites what it bumps into. Not the king.",
+   "flavour": "It only wants a hug. And maybe a snack."
+  },
+  "guard": {
+   "name": "Guard",
+   "effect": "Chaos: one of your pieces wears armour for 3 turns. To capture it, the attacker must roll {target} or more on the d20.",
+   "flavour": "Polished every morning, dented every evening."
+  },
+  "armour_up": {
+   "name": "Armour Up",
+   "effect": "Battle: play this instead of moving. One of your pieces gets +2 armour until it moves (at most +4).",
+   "flavour": "Standing still was never this stylish."
+  },
+  "rarity_common": "Common",
+  "rarity_rare": "Rare",
+  "rarity_epic": "Epic",
+  "chaos_only": "Chaos rules only",
+  "battle_only": "Battle mode only",
+  "clock_only": "Only in the deck when a clock is running",
+  "free_lunch": {
+   "name": "Free Lunch",
+   "effect": "See what you can take for free.",
+   "flavour": "Today only, and only while nobody is looking."
+  },
+  "stable_boy": {
+   "name": "Stable Boy",
+   "effect": "See where your sleeping pieces can go.",
+   "flavour": "He wakes up every knight with a carrot."
+  },
+  "pitchfork": {
+   "name": "Pitchfork",
+   "effect": "See how to attack two pieces at once.",
+   "flavour": "Two points, two problems. For the other side."
+  },
+  "moat": {
+   "name": "Moat",
+   "effect": "See who aims at your king.",
+   "flavour": "The water is cold and the ducks are strict."
+  },
+  "armour": {
+   "name": "Armour",
+   "effect": "A piece is harder to hit for 3 turns.",
+   "flavour": "It squeaks a little, but it works."
+  },
+  "haste": {
+   "name": "Haste",
+   "effect": "Move extra far this turn.",
+   "flavour": "Late for dinner again."
+  },
+  "resurrect": {
+   "name": "Resurrect",
+   "effect": "A lost piece comes back.",
+   "flavour": "It only took a little nap."
+  },
+  "lucky_throw": {
+   "name": "Lucky Throw",
+   "effect": "Throw two dice. The best one counts.",
+   "flavour": "Two dice, one grin."
+  },
+  "second_chance": {
+   "name": "Second Chance",
+   "effect": "Missed? Throw once more.",
+   "flavour": "The die slipped. Really."
+  },
+  "treasure_chest": {
+   "name": "Treasure Chest",
+   "effect": "Pay 1 gem. Get 2 next turn.",
+   "flavour": "Patience pays. In gems."
+  }
+ },
+ "pieces": {
+  "pawn": "pawn",
+  "knight": "knight",
+  "bishop": "bishop",
+  "rook": "rook",
+  "queen": "queen",
+  "king": "king",
+  "white": "White",
+  "black": "Black"
+ },
+ "ui": {
+  "app": {
+   "name": "Chess & Cards",
+   "tagline": "Real chess, with a dungeon master at the table."
+  },
+  "home": {
+   "new_game": "New game",
+   "continue_game": "Continue game",
+   "continue_detail": "{white} against {black}, move {move}",
+   "board_check": "Board check",
+   "settings": "Settings",
+   "update_available": "Update available: version {version}",
+   "update_install": "Install",
+   "board_connected": "Board connected",
+   "board_searching": "Looking for the board...",
+   "play_caption": "{white} against {black}, {preset}"
+  },
+  "setup": {
+   "title": "New adventure",
+   "white": "White",
+   "black": "Black",
+   "player_name": "Name",
+   "player_name_hint": "Who is playing?",
+   "kind": "Player",
+   "kind_human": "Human",
+   "kind_maia": "The computer",
+   "kind_maia_explain": "The computer plays like a person of the chosen level, including human mistakes. You move its pieces on the board.",
+   "elo": "Playing strength (Elo)",
+   "elo_explain": "A number for how strong someone plays. Beginner about 600, club player about 1500. A rough guess is fine.",
+   "elo_unknown": "Not sure",
+   "elo_beginner": "Beginner (about 600)",
+   "elo_improver": "Getting better (about 900)",
+   "elo_casual": "Plays regularly (about 1200)",
+   "elo_club": "Club player (about 1500)",
+   "elo_strong": "Strong (1800 and up)",
+   "preset": "Help preset",
+   "preset_none": "None",
+   "preset_none_desc": "Plain chess",
+   "preset_learner": "Learner",
+   "preset_learner_desc": "Help for one player",
+   "preset_equal": "Equal",
+   "preset_equal_desc": "Both get all cards",
+   "preset_tough": "Tough",
+   "preset_tough_desc": "Little help",
+   "preset_custom": "Custom",
+   "helped_side": "Who gets the help?",
+   "help_title": "Help for {name}",
+   "threats": "Threat lights",
+   "threats_explain": "Shows on the board which of your own pieces can be taken.",
+   "threats_off": "Off",
+   "threats_off_explain": "No lights for threatened pieces.",
+   "threats_always": "Always",
+   "threats_always_explain": "On your turn: unguarded attacked pieces glow red, pieces attacked by something cheaper glow orange.",
+   "threats_guard": "Blunder guard",
+   "threats_guard_explain": "Only warns when you put a piece on a square where it is lost. The square pulses and you may take the move back. At most {max} times per game.",
+   "sense": "Danger sense",
+   "sense_explain": "Tells that there is a danger, not where. The player has to look for it first.",
+   "sense_off_explain": "No danger messages.",
+   "sense_sense_explain": "The screen says a danger exists and how many. The board pulses softly. Finding it yourself earns a card.",
+   "sense_point_explain": "As Sense. The Lookout card lights up the area.",
+   "sense_show_explain": "As Point. Two wrong guesses show the piece.",
+   "cards": "Hint cards",
+   "cards_explain": "A hand of cards that give hints. They never move a piece for you.",
+   "cards_start": "Cards at the start",
+   "cards_start_explain": "How many cards the player begins with. The hand holds 5 at most.",
+   "mana_per_move": "Gems per move",
+   "mana_per_move_explain": "Cards cost gems. Every move gives 1 back.",
+   "mana_every_move": "1 every move",
+   "mana_start": "Gems at the start",
+   "mana_max": "Most gems",
+   "think_first": "Think first",
+   "think_first_explain": "Before the owl helps, lift a piece. Right guess: card back.",
+   "eval_bar": "Who is winning bar",
+   "eval_bar_explain": "A bar next to the board that shows who stands better.",
+   "eval_always": "Always",
+   "eval_after_move": "After your move",
+   "eval_off": "Off",
+   "mission": "Mission",
+   "mission_explain": "A small side quest for this game. Done: +1 card. If the stronger side fails its mission, the other side gets a card.",
+   "clock": "Clock",
+   "clock_explain": "Off by default, so nobody has to hurry while learning.",
+   "clock_off": "No clock",
+   "clock_minutes": "{minutes} minutes each",
+   "clock_handicap": "Less time for the stronger side",
+   "clock_handicap_explain": "The stronger side gets {minutes} minutes instead.",
+   "fade": "Help fades over time",
+   "fade_explain": "After two games with little help used, the next game starts with one card and one guard less. After two hard games it gives one more.",
+   "chaos": "Chaos rules",
+   "chaos_explain": "Not normal chess: spell cards like Freeze and Fireball. Coming later.",
+   "start": "Enter the dungeon",
+   "swap_colours": "Swap colours",
+   "both_see": "Both players always see all cards and every hint that is used.",
+   "preset_equal_note": "for equal players"
+  },
+  "game": {
+   "turn": "{name} to move",
+   "turn_white": "White to move",
+   "turn_black": "Black to move",
+   "move_number": "Move {move}",
+   "setup_start": "Set up the pieces. The lights show where.",
+   "setup_left": "{count} to go",
+   "setup_left_one": "Just one more!",
+   "setup_done": "Everything is in place. Let the adventure begin!",
+   "orientation_flip": "The board is the other way round. No problem, we flip with you.",
+   "piece_knocked": "A piece has fallen over. Put it back on {square}.",
+   "illegal_move": "That move is not allowed. Put the piece back.",
+   "illegal_in_check": "Your king is still in check. Save him first.",
+   "not_your_turn": "Wait a moment, it is {name}'s turn.",
+   "castle_lost_rights": "Castling is no longer possible on this side.",
+   "pawn_on_7th": "One more step and that pawn promotes!",
+   "promotion_choose": "What will your pawn become?",
+   "promotion_place": "Put a {piece} on {square}.",
+   "check_escape": "Phew, out of check.",
+   "capture_free": "That one was free!",
+   "capture_trade": "A fair trade.",
+   "capture_sacrifice": "A sacrifice! Brave.",
+   "good_move": "Good move!",
+   "bot_thinking": "{name} is thinking...",
+   "bot_move_shown": "{name} plays {piece} from {from} to {to}. Please move it.",
+   "bot_move_capture": "{name}: {piece} {from} takes on {to}. Remove that piece first.",
+   "bot_move_done": "Thanks! Your turn.",
+   "wrong_bot_move": "Not quite. {name} wants {from} to {to}.",
+   "bot_card_play": "{name} plays a card: {card}",
+   "bot_level_change": "{name} now plays at about {elo}.",
+   "opponent_card_play": "{name} plays {card}",
+   "hand": "Hand of {name}",
+   "hand_empty": "No cards left",
+   "hand_full": "Your hand is full. The new card waits its turn.",
+   "card_play_hint": "Drag a card up to play it.",
+   "card_blocked_mana": "Not enough gems. This card costs {cost}, you have {mana}.",
+   "card_blocked_one_per_turn": "One card per turn. Make your move first.",
+   "mana": "Gems",
+   "mana_count": "Gems: {mana} of {max}",
+   "mana_gain": "+1 gem",
+   "mana_full": "Your gems are full.",
+   "card_cost": "Gems: {cost}",
+   "mana_legend": "Every move gives 1 gem. Each card shows its cost.",
+   "card_blocked_turn": "You can only play a card on your own turn.",
+   "card_blocked_no_clock": "No clock is running, so the Hourglass has nothing to do.",
+   "card_blocked_nothing": "Nothing to show right now. Keep the card.",
+   "card_earned_mission": "Mission done: +1 card",
+   "card_earned_found": "Danger found yourself: +1 card",
+   "card_earned_mission_failed": "{name} failed the mission: +1 card for you",
+   "card_returned": "Natural 20: the card returns to your hand",
+   "think_first_prompt": "Which piece would you move? Lift it.",
+   "think_first_hit": "Good thinking! You keep the card.",
+   "think_first_miss": "Good try! Now throw the die.",
+   "seer_result": "The Seer points at this piece. Where should it go?",
+   "advisor_piece": "The owl says: move this piece.",
+   "advisor_move": "The owl says: {from} to {to}.",
+   "advisor_move_good": "The owl is sure: {from} to {to}!",
+   "shield_active": "Shield: {count} moves left",
+   "shield_done": "The Shield is used up.",
+   "hourglass_result": "+2 minutes",
+   "time_traveller_result": "Put the pieces back as the lights show, then move again.",
+   "blunder_guard_fire": "Careful! That piece is in danger there. Take it back?",
+   "blunder_guard_mate": "Careful! That allows checkmate. Take it back?",
+   "blunder_guard_take_back": "Take it back",
+   "blunder_guard_keep": "Keep the move",
+   "blunder_guard_ignored": "You kept the move. Brave!",
+   "blunder_guard_left": "Guards left: {count}",
+   "takeback_ask": "{name} wants to take back the last move. OK?",
+   "takeback_do": "Put the pieces back as the lights show.",
+   "mission": "Mission",
+   "mission_shown": "Your mission for this game:",
+   "mission_progress": "Halfway there!",
+   "mission_done": "Mission done!",
+   "mission_failed": "Mission failed",
+   "eval_white_better": "White is ahead",
+   "eval_black_better": "Black is ahead",
+   "eval_equal": "About equal",
+   "graveyard": "Captured",
+   "material_lead": "+{count}",
+   "clock_low": "{seconds} seconds left!",
+   "timeout": "Time is up for {name}.",
+   "menu_resign": "Resign",
+   "menu_resign_confirm": "Give up this game?",
+   "menu_draw": "Offer a draw",
+   "menu_draw_ask": "{name} offers a draw. Accept?",
+   "menu_takeback": "Take back",
+   "menu_sound": "Sound",
+   "menu_pause": "Pause",
+   "menu_quit": "Stop and save",
+   "paused": "Paused. The dungeon waits.",
+   "restore_title": "Unfinished adventure",
+   "restore_text": "A saved game. Put the pieces back as the lights show.",
+   "restore_discard": "Start a new one",
+   "yes": "Yes",
+   "no": "No",
+   "ok": "OK",
+   "help_used": "Help used: {guards}/{max} guards, {cards} cards",
+   "reveals_left": "Whole moves left: {count}",
+   "eval_soft_drop": "Ouch.",
+   "bot_move_first": "My move first!",
+   "resume": "Where were we?",
+   "offer_asked": "Asked...",
+   "menu_continue": "Continue",
+   "menu_moves": "Moves",
+   "menu_brightness": "Brightness",
+   "menu_first_again": "First adventure again",
+   "confirm_sure": "Are you sure?"
+  },
+  "dice": {
+   "prompt": "Throw the d20!",
+   "prompt_hint": "Put your finger on the die and flick it away.",
+   "too_weak": "Too weak! Throw harder",
+   "roll_low": "{roll}: a small tip.",
+   "roll_mid": "{roll}: a good tip.",
+   "roll_high": "{roll}: a big tip!",
+   "crit": "20! Everything, and you keep your card!",
+   "fumble": "1! No harm done. You still get a tip.",
+   "guard_target": "Roll {target} or more to break the armour.",
+   "guard_hit": "{roll}: the armour shatters!",
+   "guard_miss": "{roll}: the attack bounces off. Piece back, turn over.",
+   "table": "The higher the roll, the more you get."
+  },
+  "review": {
+   "title": "After the adventure",
+   "result_white_wins": "White wins",
+   "result_black_wins": "Black wins",
+   "result_draw": "Draw",
+   "result_by_checkmate": "by checkmate",
+   "result_by_resign": "the other side resigned",
+   "result_by_timeout": "on time",
+   "result_stalemate": "stalemate",
+   "result_repetition": "the same position three times",
+   "result_50": "fifty moves without a capture or pawn move",
+   "result_material": "not enough pieces to win",
+   "result_agreed": "agreed",
+   "moves_played": "{count} moves",
+   "cards_used": "Cards used: {count}",
+   "guards_used": "Blunder guards used: {count}",
+   "show_on_board": "Show on the board",
+   "next": "Next",
+   "previous": "Back",
+   "rematch": "Play again",
+   "rematch_swap": "Swap colours",
+   "export_pgn": "Save the game (PGN)",
+   "share_log": "Share the log",
+   "home": "Back to the start"
+  },
+  "settings": {
+   "title": "Settings",
+   "language": "Language",
+   "language_device": "Same as the device",
+   "language_en": "English",
+   "language_nl": "Nederlands",
+   "sound": "Sound",
+   "sound_volume": "Volume",
+   "sound_narrator": "Rhymes on screen",
+   "sound_lift": "Lift sounds",
+   "brightness": "Brightness of the board lights",
+   "brightness_explain": "Lower saves the board's battery.",
+   "board": "Board",
+   "board_evo": "Chessnut Evo",
+   "board_air": "Chessnut Air (Bluetooth)",
+   "board_screen": "Board on screen",
+   "board_screen_explain": "Play by dragging pieces on the screen, without a real board.",
+   "board_check": "Board check",
+   "board_check_explain": "A short guided test of the board: setup, castling, en passant, promotion and more.",
+   "share_log": "Share the last game log",
+   "share_log_explain": "Sends the recorded game so a bug can be replayed.",
+   "reset_fade": "Reset help levels",
+   "reset_fade_explain": "Puts cards and guards back to the preset values.",
+   "update_check": "Check for update",
+   "update_none": "You have the newest version.",
+   "version": "Version {version}",
+   "about": "About",
+   "about_text": "Made at home, for playing chess together. Free software (GPL 3)."
+  },
+  "board_check": {
+   "title": "Board check",
+   "intro": "We try everything once. Follow the lights.",
+   "step_setup": "Set up the start position.",
+   "step_castle_short": "Castle short.",
+   "step_castle_long": "Castle long.",
+   "step_en_passant": "Capture en passant.",
+   "step_promotion": "Promote a pawn.",
+   "step_illegal": "Try a move that is not allowed.",
+   "step_takeback": "Take a move back.",
+   "step_knocked": "Knock a piece over and put it back.",
+   "step_ok": "Works!",
+   "all_ok": "All green. The board is ready for adventure.",
+   "skip": "Skip"
+  },
+  "errors": {
+   "board_unreachable": "Board not reachable",
+   "board_unreachable_detail": "Is the Evo switched on, and is this app running on it?",
+   "board_lost": "The board is gone. Your game is saved, we go on when it is back.",
+   "board_retry": "Try again",
+   "bluetooth_off": "Bluetooth is off. Switch it on to find the board.",
+   "maia_missing": "Your opponent will not load. A simpler computer takes over.",
+   "update_failed": "The update did not work. Try again later.",
+   "save_failed": "The game could not be saved.",
+   "restore_failed": "The saved game could not be opened.",
+   "position_mismatch": "The pieces do not match the game. Put them as the lights show.",
+   "export_failed": "The game could not be exported.",
+   "unknown": "Something went wrong in the dungeon. Please try again."
+  },
+  "first": {
+   "title": "First adventure",
+   "skip": "Skip",
+   "lift": "Lift a piece.",
+   "targets": "White light: it may go there.",
+   "bot": "Blue: move my piece for me.",
+   "card": "For you: your first card.",
+   "cards": "For you: two cards.",
+   "drag": "Drag the owl up.",
+   "throw": "Throw the die!",
+   "tip": "Green: that is the tip.",
+   "danger": "I sense danger. Which piece? Lift it.",
+   "mission": "A mission for you.",
+   "eval": "This bar shows who is ahead."
+  }
+ },
+ "review": {
+  "heading": "One thing each",
+  "intro": "Nobody plays a perfect game. One moment for each of you.",
+  "intro_solo": "Nobody plays a perfect game. One moment for you, one for {name}.",
+  "card_title": "{name}: one to remember",
+  "mistake_played": "Here you played {played}.",
+  "mistake_better": "{better} was stronger.",
+  "mistake_idea": "The idea behind it: {idea}",
+  "mistake_try": "Try it: which move would you play now?",
+  "mistake_try_right": "Yes! That is the one.",
+  "mistake_try_again": "Almost. Look once more.",
+  "mistake_show": "Show me",
+  "missed_win": "There was a winning move hiding here. Can you find it now?",
+  "none_found": "No big slip found for {name}. Well played!",
+  "small_only": "Only small things for {name} this time. That is a strong game!",
+  "bot_card_title": "Even {name} slipped",
+  "bot_mistake": "{name} played {played}, but {better} was better. Computers trip too.",
+  "found_self_title": "Found yourself",
+  "found_self": "You found this one all by yourself: {idea}",
+  "needed_help_title": "With a little help",
+  "needed_help": "Here a card helped you: {idea}. Next time you might see it yourself!",
+  "no_ideas": "No tricks came up this game. More next time!",
+  "best_moment_title": "Your best moment",
+  "best_moment": "Move {move}: {played}. That was a real good one.",
+  "counter": "Found yourself: {found}. With help: {helped}.",
+  "fade_less": "Next time 1 card less. You are getting strong!",
+  "dm_win": [
+   "You win!"
+  ],
+  "dm_lose": [
+   "{Boss} wins."
+  ],
+  "dm_draw": [
+   "A draw. Nobody wins."
+  ],
+  "dm_two": [
+   "{side} wins!"
+  ]
+ }
+}

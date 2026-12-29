@@ -1,0 +1,45 @@
+package io.github.excusemi.dungeonchess
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.net.URL
+
+class UpdaterTest {
+    private val own = listOf("http://10.1.2.3:8099", "https://home.example")
+
+    /** Code review 24: the key only goes to our own server over https; downloads stay on the version.json host. */
+    @Test fun keyOnlyToOwnHost() {
+        assertTrue(Updater.sendsKey(URL("https://home.example/dungeon/version.json"), own))
+        assertFalse(Updater.sendsKey(URL("http://home.example/dungeon/version.json"), own))
+        assertFalse(Updater.sendsKey(URL("https://evil.example/dungeon.apk"), own))
+        assertFalse(Updater.sendsKey(URL("http://10.1.2.3:8099/dungeon/version.json"), own))
+        for (u in listOf(GITHUB, RELEASES + "v27/a.apk")) { assertFalse(Updater.sendsKey(URL(u), own)); assertFalse(Updater.sendsKey(URL(u), emptyList())) }
+        val base = "https://home.example/dungeon/version.json"
+        assertEquals("https://home.example/dungeon/dungeonchess.apk", Updater.downloadUrl(base, "dungeonchess.apk").toString())
+        assertNull(Updater.downloadUrl(base, "https://evil.example/a.apk"))
+        assertNull(Updater.downloadUrl("http://10.1.2.3:8099/dungeon/version.json", "https://home.example/dungeon/a.apk"))
+    }
+
+    /** The new address on both servers, then the old one; the key goes to the tunnel only. */
+    @Test fun newAddressFirst() {
+        val all = versionUrls(own)
+        assertEquals(listOf("http://10.1.2.3:8099/chess/version.json", "https://home.example/chess/version.json", "http://10.1.2.3:8099/dungeon/version.json", "https://home.example/dungeon/version.json"), all)
+        assertEquals(listOf(false, true, false, true), all.map { Updater.sendsKey(URL(it), own) })
+        for (u in all) { assertEquals(u.replace("version.json", "dungeonchess.apk"), Updater.downloadUrl(u, "dungeonchess.apk").toString()); assertNull(Updater.downloadUrl(u, "https://evil.example/a.apk")) }
+    }
+
+    /** Without own servers: GitHub, and only files from our own releases. */
+    @Test fun github() {
+        assertEquals(listOf(GITHUB), versionUrls(emptyList()))
+        assertEquals(RELEASES + "v0.15.0/chess-and-cards-0.15.0.apk", Updater.downloadUrl(GITHUB, RELEASES + "v0.15.0/chess-and-cards-0.15.0.apk").toString())
+        for (bad in listOf("a.apk", "https://evil.example/a.apk", "https://github.com/evil/chess-and-cards/releases/download/v1/a.apk", RELEASES + "../../../../evil/x/releases/download/a.apk", RELEASES.replace("https", "http") + "a.apk")) assertNull(bad, Updater.downloadUrl(GITHUB, bad))
+    }
+
+    @Test fun fingerprint() {
+        val f = java.io.File.createTempFile("sha", ".txt"); f.writeText("abc")
+        try { assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", Updater.sha256(f)) } finally { f.delete() }
+    }
+}

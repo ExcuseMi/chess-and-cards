@@ -1,0 +1,459 @@
+{
+ "meta": {
+  "language": "nl",
+  "name": "Nederlands",
+  "version": 1
+ },
+ "campaign": {
+  "title": "De Kerker",
+  "dad_route": "De Diepte",
+  "floor_label": "Verdieping {floor}",
+  "keys": "{keys} van de {need} sleutels",
+  "key_win": "Gewonnen! Twee sleutels voor jou.",
+  "key_draw": "Remise. Dat is één sleutel waard.",
+  "key_mission": "Opdracht gelukt: één sleutel.",
+  "key_danger": "Gevaar zelf gezien: één sleutel.",
+  "star_1": "Eén ster: de deur is open.",
+  "star_2": "Twee sterren: deur open, en gewonnen.",
+  "star_3": "Drie sterren: winst en opdracht in één spel!",
+  "door_opens": [
+   "Klik. De deur gaat open. Naar beneden!",
+   "Drie sleutels, één deur. Pas op de trap.",
+   "Het slot geeft mee. Een nieuwe verdieping wacht.",
+   "Hoor je dat gekraak? Dat is jouw deur."
+  ],
+  "skin_drop": "Hij liet iets voor je achter: {skin}.",
+  "sticker": "Een nieuwe sticker voor je prijzenkamer.",
+  "torch_offer": [
+   "Het is hier donker. Neem mijn fakkel mee:\néén extra kaart bij de start.",
+   "Hier, een fakkel. Dan zie je net wat meer.\nJe begint met een kaart extra.",
+   "Elke held draagt hier een fakkel.\nBij die van jou hoort een extra kaart.",
+   "Ik vond nog een fakkel. Hij staat je goed.\nEén kaart extra om mee te beginnen."
+  ],
+  "boss_tires": [
+   "{boss} staat te gapen. Lange dag voor een baas.",
+   "{boss} wordt moe. Bazen hebben dat ook.",
+   "Kijk, {boss} wrijft in zijn ogen."
+  ],
+  "lost_generic": [
+   "Deze keer niet. Toch {keys} sleutels verdiend.",
+   "De baas won, maar de deur hoorde je kloppen.",
+   "Verloren, en toch dichter bij de deur.",
+   "Een lastige verdieping. Goed kijken telt ook.",
+   "Hij had geluk. Proberen we het nog eens?"
+  ],
+  "floors": {
+   "rat_cellar": {
+    "name": "Rattenkelder",
+    "boss": "de Rattenkoning",
+    "intro": [
+     "Hoor je dat gepiep? Dat is de Rattenkoning.\nHij eet stukken op die thuisblijven.",
+     "\"Mijn kelder, mijn kaas!\" piept de Rattenkoning.\nBreng je stukken naar buiten, held."
+    ],
+    "rule": "Regel hier: de Rattenkoning heeft geen kaarten.",
+    "first_key": "Je eerste sleutel! Hij ruikt wel naar kaas.",
+    "boss_wins": [
+     "De Rattenkoning piept van plezier. Voor even.",
+     "Hij knaagde net te veel weg. Nog eens?"
+    ],
+    "boss_beaten": [
+     "De Rattenkoning laat zijn kroon vallen en rent.\nJij krijgt de sleutel en een halve kaas.",
+     "\"Te veel stukken buiten!\" piept hij.\nDe kelder is van jou, held."
+    ]
+   },
+   "spider_den": {
+    "name": "Spinnenhol",
+    "boss": "de Webweefster",
+    "intro": [
+     "Voorzichtig, overal webben. De Webweefster\nvangt elk stuk dat alleen staat.",
+     "\"Losse stukken zijn het lekkerst,\" fluistert ze.\nGeef elk stuk een vriendje."
+    ],
+    "rule": "Regel hier: ik zeg alleen hoeveel gevaren.",
+    "first_key": "Een sleutel aan een zijden draadje. Zachtjes!",
+    "boss_wins": [
+     "Eén stuk bleef in haar web hangen. Kan gebeuren.",
+     "Acht poten is ook veel. Nog een keer?"
+    ],
+    "boss_beaten": [
+     "De Webweefster rolt mokkend haar web op.\n\"Niets los. Niets te eten.\"",
+     "Ze klimt weg langs haar draad.\nJouw stukken stonden samen. Knap gedaan."
+    ]
+   },
+   "goblin_camp": {
+    "name": "Koboldkamp",
+    "boss": "de Koboldtweeling",
+    "intro": [
+     "Twee kobolden, één vork. Ze willen\naltijd twee dingen tegelijk.",
+     "\"Twee voor één!\" roept de Koboldtweeling.\nDie truc kun jij ook, held."
+    ],
+    "rule": "Regel hier: gevaar gevonden is twee kaarten.",
+    "first_key": "Een sleutel! De tweeling ruziet wie hem verloor.",
+    "boss_wins": [
+     "De tweeling geeft een high five. Twee tegen één.",
+     "Hun vork was vandaag sneller. Nog eens?"
+    ],
+    "boss_beaten": [
+     "De Koboldtweeling geeft elkaar luid de schuld.\nJij pakt hun sleutel, en hun dobbelstenen.",
+     "\"Zij nam ONS in de vork!\" huilen ze in koor.\nHet kamp is van jou."
+    ]
+   },
+   "bone_guard": {
+    "name": "Knekelwacht",
+    "boss": "de Skelettenkapitein",
+    "intro": [
+     "Rammel, rammel. De Skelettenkapitein\njaagt op koningen die in het midden blijven.",
+     "\"Een koning zonder muur is van mij,\" ratelt hij.\nBreng de jouwe op tijd in veiligheid."
+    ],
+    "rule": "Regel hier: hij wil zijn koning rustig houden.",
+    "first_key": "Een botwitte sleutel. Hij telt zijn ribben na.",
+    "boss_wins": [
+     "De Kapitein salueert. Hij vond je koning.",
+     "Zijn botten hadden geluk vandaag. Nog eens?"
+    ],
+    "boss_beaten": [
+     "De Skelettenkapitein valt beleefd uit elkaar.\n\"Een veilige koning. Daar kluif ik niet op.\"",
+     "Hij geeft je de sleutel met een knokige buiging.\nJe koning bleef veilig in zijn kasteel."
+    ]
+   },
+   "ogre_hall": {
+    "name": "Reuzenhal",
+    "boss": "de Reus",
+    "intro": [
+     "Boem. Boem. De Reus is dol op torens,\nwant die zijn groot en gaan rechtdoor.",
+     "\"Ik beuk met torens!\" brult de Reus.\nLaat zien wat jouw torens kunnen."
+    ],
+    "rule": "Regel hier: de Reus speelt ook kaarten.",
+    "first_key": "Een sleutel zo groot als je arm. Twee handen!",
+    "boss_wins": [
+     "De Reus klapt in zijn handen. De hal trilt.",
+     "Groot en geluk gehad. Zullen we nog eens?"
+    ],
+    "boss_beaten": [
+     "De Reus gaat zitten. De vloer kraakt.\n\"Kleine held, grote torens,\" moppert hij.",
+     "Hij telt zijn torens op zijn vingers. Nul over.\nDe hal is van jou."
+    ]
+   },
+   "ghost_library": {
+    "name": "Spookbieb",
+    "boss": "de Spookbibliothecaris",
+    "intro": [
+     "Sst. In deze bieb zegt niemand\nwie er voor staat. Ik ook niet.",
+     "\"Stilte!\" sist de Spookbibliothecaris.\nHier moet je zelf kijken."
+    ],
+    "rule": "Regel hier: de balk blijft het hele spel weg.",
+    "first_key": "Een sleutel tussen twee bladzijden. Zachtjes.",
+    "boss_wins": [
+     "Het spook stempelt je pasje: te laat.",
+     "Hij las meer boeken. Nog eens, maar zachtjes?"
+    ],
+    "boss_beaten": [
+     "De Spookbibliothecaris slaat zijn boek dicht.\n\"Jij las het bord zonder mijn hulp.\"",
+     "Hij zweeft weg door een boekenkast.\nJe eigen ogen waren genoeg."
+    ]
+   },
+   "witch_kitchen": {
+    "name": "Heksenkeuken",
+    "boss": "de Heks",
+    "intro": [
+     "Er borrelt iets. De Heks prikt stukken\nvast als briefjes op een prikbord.",
+     "\"Blijf maar staan, schatje,\" kakelt de Heks.\nLet op de lijnen in haar keuken."
+    ],
+    "rule": "Regel hier: twee startkaarten, geen Ziener.",
+    "first_key": "Een plakkerige sleutel uit de soep. Eerst vegen.",
+    "boss_wins": [
+     "De Heks roert in haar pot en neuriet.",
+     "Haar spreuk werkte deze keer. Nog eens?"
+    ],
+    "boss_beaten": [
+     "De Heks laat haar lepel vallen. \"Gepend! Ik!\"\nHaar soep kookt over. Wegwezen.",
+     "Ze vliegt mopperend weg op haar bezem.\nDe keuken en de sleutel zijn van jou."
+    ]
+   },
+   "maze": {
+    "name": "Doolhof",
+    "boss": "de Minotaurus",
+    "intro": [
+     "Links, rechts, links. In dit doolhof\nweten alleen pionnen de uitgang.",
+     "\"Geen dames in mijn doolhof!\" snuift hij.\nJe pionnen moeten naar de overkant."
+    ],
+    "rule": "Regel hier: allebei beginnen zonder dame.",
+    "first_key": "Een sleutel in een doodlopend gangetje. Hebbes.",
+    "boss_wins": [
+     "De Minotaurus vond de uitgang eerder.",
+     "Je sloeg één keer verkeerd af. Nog eens?"
+    ],
+    "boss_beaten": [
+     "De Minotaurus verdwaalt in zijn eigen doolhof.\nJouw pion liep recht naar de kroon.",
+     "\"Een pion werd een dame? In MIJN doolhof?\"\nHij stampt weg. De weg is vrij."
+    ]
+   },
+   "crypt": {
+    "name": "Crypte",
+    "boss": "de Vampiergraaf",
+    "intro": [
+     "Koud hier. De Vampiergraaf sluipt\naltijd binnen langs de achterste rij.",
+     "\"Ik kom via de achterdeur,\" glimlacht hij.\nGeef je koning een raampje, held."
+    ],
+    "rule": "Regel hier: geen Schild, geen Tijdreiziger.",
+    "first_key": "Een zilveren sleutel. Hij durft hem niet aan.",
+    "boss_wins": [
+     "De Graaf buigt. Hij vond je achterdeur.",
+     "Hij oefent al eeuwen. Nog een keer?"
+    ],
+    "boss_beaten": [
+     "De Vampiergraaf trekt zijn cape over zijn\nhoofd. \"Een raampje! Daglicht! Vreselijk.\"",
+     "Hij buigt diep en geeft je de sleutel.\n\"Je achterste rij zat dicht. Bravo.\""
+    ]
+   },
+   "dragon_lair": {
+    "name": "Drakenhol",
+    "boss": "de Draak",
+    "intro": [
+     "Warm hier, hè? Dat is de Draak.\nHij kent elke truc die jij hebt geleerd.",
+     "\"Eindelijk, een held,\" bromt de Draak.\nGebruik alles wat je weet."
+    ],
+    "rule": "Regel hier: vijf sleutels, minstens één winst.",
+    "first_key": "Een warme sleutel. Eerst even blazen.",
+    "boss_wins": [
+     "De Draak blaast een klein rookkringetje.",
+     "Draken zijn oud en wijs. Nog een keer?"
+    ],
+    "boss_beaten": [
+     "De Draak gaapt, buigt en geeft je\nzijn mooiste schub. Verdiend, held.",
+     "\"Driehonderd jaar. Niemand versloeg mij.\"\nHij glimlacht. \"Tot jij kwam.\""
+    ]
+   }
+  },
+  "finished": "Tien verdiepingen, tien bazen. Alles van jou.\nIk ga op zoek naar een diepere kerker.",
+  "dad_intro": "De Diepte. Geen fakkel, vier sleutels.\nDe andere held mag komen kijken."
+ },
+ "levels": {
+  "1": "Fakkeldrager",
+  "2": "Schildknaap",
+  "3": "Spoorzoeker",
+  "4": "Vallenzoeker",
+  "5": "Ridder",
+  "6": "Torenwachter",
+  "7": "Runenlezer",
+  "8": "Drakentemmer",
+  "9": "Leerling van de Meester",
+  "10": "Grootmeester van de Kerker",
+  "label": "Niveau {level}",
+  "level_up": [
+   "Kniel, held. Sta op als {title}!",
+   "Vanaf vandaag noemt de kerker jou {title}.",
+   "Een nieuwe titel op je schild: {title}.",
+   "Ik schrijf het in mijn grote boek: {title}.",
+   "Zelfs de draak zal het horen: {title}!"
+  ],
+  "unlock": "Er hoort een cadeau bij: {skin}.",
+  "xp": {
+   "found_danger": "{xp} voor het gevaar dat je zelf zag.",
+   "new_idea": "{xp} voor je allereerste keer: {idea}.",
+   "mission": "{xp} voor je opdracht.",
+   "think_first": "{xp} omdat je eerst zelf nadacht.",
+   "try_it": "{xp} voor het raadsel na het spel.",
+   "warm_up": "{xp} voor de opwarmer. Les geleerd!",
+   "good_moves": "{xp} voor een bord vol goede zetten.",
+   "finished": "{xp} omdat je het spel uitspeelde.",
+   "achievement": "{xp} voor een nieuwe prijs op je plank.",
+   "total": [
+    "Samen zijn dat {xp} munten.",
+    "Ik tel {xp} munten. Verdiend met goed kijken.",
+    "{xp} munten in je buidel. Netjes gedaan.",
+    "Dat zijn {xp} munten. Mijn beurs wordt licht."
+   ],
+   "half_day": "De schatbewaarder is moe: halve munten vandaag.",
+   "next_level": "Nog {xp} munten tot {title}."
+  }
+ },
+ "achievements": {
+  "title": "Prijzenplank",
+  "earned": [
+   "Een nieuwe prijs voor je plank: {name}!",
+   "Gouden kaart! Jij verdient: {name}.",
+   "De kerker juicht. Nieuwe prijs: {name}!",
+   "Maak plaats op de plank voor: {name}."
+  ],
+  "list": {
+   "home_safe": {
+    "name": "Veilig thuis",
+    "desc": "Rokeer in drie spellen voor zet 10."
+   },
+   "everybody_out": {
+    "name": "Iedereen naar buiten",
+    "desc": "Beide paarden en beide lopers buiten voor zet 12."
+   },
+   "heart_of_the_board": {
+    "name": "Hart van het bord",
+    "desc": "Een pion in het centrum op zet 10, in vijf spellen."
+   },
+   "patient_queen": {
+    "name": "Geduldige dame",
+    "desc": "Hou de dame thuis tot zet 8 en verlies niet."
+   },
+   "free_lunch": {
+    "name": "Gratis hapje",
+    "desc": "Sla een stuk dat niemand dekt, zelf gevonden."
+   },
+   "guardian": {
+    "name": "Bewaker",
+    "desc": "Red een stuk dat los stond, tien keer in totaal."
+   },
+   "fork_lifter": {
+    "name": "Vorkheftruck",
+    "desc": "Win een stuk of pion met een vork."
+   },
+   "family_fork": {
+    "name": "Familievork",
+    "desc": "Neem koning en dame in de vork met een paard."
+   },
+   "pinned_down": {
+    "name": "Vastgepind",
+    "desc": "Win een stuk dat gepend stond."
+   },
+   "kebab": {
+    "name": "Spiesje",
+    "desc": "Win een stuk of pion met een spies."
+   },
+   "peekaboo": {
+    "name": "Kiekeboe",
+    "desc": "Stap opzij, en het stuk erachter wint iets."
+   },
+   "double_trouble": {
+    "name": "Dubbel schaak",
+    "desc": "Geef schaak met twee stukken tegelijk."
+   },
+   "back_door": {
+    "name": "Achterdeur",
+    "desc": "Geef mat op de achterste rij."
+   },
+   "air_hole": {
+    "name": "Luchtgaatje",
+    "desc": "Geef je koning een raampje en overleef de achterste rij."
+   },
+   "trapper": {
+    "name": "Vallenzetter",
+    "desc": "Vang een stuk dat nergens meer veilig heen kan."
+   },
+   "good_trade": {
+    "name": "Goede ruil",
+    "desc": "Ruil vijf keer een klein stuk tegen een groter."
+   },
+   "pig_on_the_seventh": {
+    "name": "Toren op de zevende",
+    "desc": "Sla met een toren op de zevende rij."
+   },
+   "rooks_holding_hands": {
+    "name": "Torens hand in hand",
+    "desc": "Verbind je torens voor zet 16 in drie spellen."
+   },
+   "pawn_star": {
+    "name": "Pionnenster",
+    "desc": "Loop met een pion helemaal naar de overkant."
+   },
+   "croissant": {
+    "name": "Croissantje",
+    "desc": "Sla en passant."
+   },
+   "square_dance": {
+    "name": "Koningsdans",
+    "desc": "Win een pionneneindspel met je koning voorop."
+   },
+   "no_stalemate": {
+    "name": "Geen pat",
+    "desc": "Zet een kale koning mat met dame of toren. Geen pat!"
+   },
+   "comeback_kid": {
+    "name": "Terug uit de kerker",
+    "desc": "Maak van een verloren spel nog remise of winst."
+   },
+   "clean_sheet": {
+    "name": "Schone lei",
+    "desc": "25 zetten of meer zonder één blunder."
+   },
+   "eagle_eye": {
+    "name": "Arendsoog",
+    "desc": "Vind elk gevaar van een spel zelf, minstens drie."
+   }
+  }
+ },
+ "scales": {
+  "title": "De weegschaal",
+  "season": "Seizoen {season}, spel {game} van 10",
+  "intro": [
+   "Eerst wegen. De kerker wil een eerlijk gevecht.",
+   "Voor we spelen, weeg ik. Eerlijk is eerlijk.",
+   "Mijn oude weegschaal. Wie krijgt een gewicht?",
+   "Momentje. De weegschaal wil iets zeggen.",
+   "Een eerlijk gevecht is het mooiste. Even wegen."
+  ],
+  "reason": {
+   "dad_won": [
+    "{side} won. De weegschaal helt een beetje over.",
+    "{side} pakte de vorige. Er schuift één gewicht.",
+    "Winst voor {side}. De kerker trekt het recht.",
+    "{side} stond voor. De weegschaal zag het."
+   ],
+   "dad_won_twice": [
+    "{side} won twee keer. Nu vraag ik wat meer.",
+    "Twee voor {side}! Er schuiven twee gewichten.",
+    "Twee op rij, {side}? De weegschaal fronst.",
+    "{side} is op dreef. Tijd voor zware laarzen."
+   ],
+   "child_won": [
+    "De held won. Er schuift één gewicht terug.",
+    "Winst voor de held! De weegschaal trekt recht.",
+    "Eerlijk gewonnen. Nu met iets minder hulp.",
+    "De held groeit. De weegschaal groeit mee."
+   ],
+   "child_won_twice": [
+    "Twee keer winst voor de held! Twee terug.",
+    "Twee op rij! {side} krijgt weer wat ruimte.",
+    "De held is op dreef. De weegschaal haast zich.",
+    "Twee voor de held. {side}, adem even uit."
+   ],
+   "draw": [
+    "Remise. De weegschaal hangt doodstil.",
+    "Niemand won, dus er schuift niets. Heerlijk.",
+    "In evenwicht, net als het spel. Niets schuift."
+   ],
+   "big_win": "Dat ging wel erg snel. Eén gewicht extra."
+  },
+  "steps": {
+   "1": "Gewicht één: ik waarschuw de held voor gevaar.",
+   "2": "Gewicht twee: {side} krijgt een opdracht.",
+   "3": "Gewicht drie: de held begint met 3 kaarten.",
+   "4": "Gewicht vier: twee keer een zet terug mogen.",
+   "5": "Gewicht vijf: {side} speelt zonder de balk.",
+   "6": "Gewicht zes: meer edelstenen voor de held.",
+   "7": "Gewicht zeven: nog een opdracht voor {side}.",
+   "8": "Gewicht acht: vier keer terug, en mijn gunst.",
+   "9": "Gewicht negen: de held begint met 4 kaarten.",
+   "10": "Gewicht tien: {side} speelt zonder f-pion.",
+   "11": "Gewicht elf: {side} speelt zonder een paard.",
+   "12": "Gewicht twaalf: {side} speelt zonder een toren."
+  },
+  "step_removed": "Dat gewicht gaat eraf: {step}.",
+  "level": "De weegschaal hangt recht. Gewoon schaken.",
+  "full": "De gewichten zijn op. Nu moet je zelf.",
+  "tease_dad": [
+   "De weegschaal is niet boos. Wel eerlijk.",
+   "Zwaardere laarzen staan je goed.",
+   "Kijk niet naar mij. De weegschaal beslist.",
+   "Een sterke speler draagt zijn gewicht lachend."
+  ],
+  "veto_ask": "Dit gewicht niet? Elk mag er één weigeren.",
+  "veto_done": "Geweigerd. Dan wordt het het volgende gewicht.",
+  "veto_used": "Je hebt dit seizoen al een gewicht geweigerd.",
+  "season_end": [
+   "Tien spellen gespeeld. Hier is jullie beker.",
+   "Het seizoen zit erop. Twee namen op één beker."
+  ],
+  "season_score": "{child} tegen {side}",
+  "season_look_back": "Goede zetten toen: {first}. Nu: {last}.",
+  "season_ideas": "Ideeën die je zelf vond: {count}.",
+  "season_step": "De weegschaal ging van {from} naar {to}.",
+  "season_skin": "Voor jullie allebei: {skin}."
+ }
+}

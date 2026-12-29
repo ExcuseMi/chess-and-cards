@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: the card hand demo (fx/hand/HandDemoActivity). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity android:name=".fx.hand.HandDemoActivity" android:exported="true" android:screenOrientation="portrait"
+            android:theme="@style/Theme.Dungeon" />
+        <!-- tools/emu-qa fit: measures every text on the screen. -->
+        <provider android:name=".FitCheck" android:authorities="${applicationId}.fit" android:exported="false" />
+    </application>
+</manifest>

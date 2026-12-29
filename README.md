@@ -1,0 +1,55 @@
+# Chess & Cards for Chessnut
+
+Real chess on your Chessnut board, with cards that help you.
+
+You play against one of nine opponents, from the Rat King (level 600) to the Dragon (level 2200). While you play you earn gems and draw cards. A card never changes the rules of chess: it shows you something, warns you or gives you a choice. The board's lights show the way.
+
+<p>
+<img src="pictures/table.webp" width="190" alt="Playing the Goat on the Evo's screen">
+<img src="pictures/look_back.webp" width="190" alt="Looking back at a mistake">
+<img src="pictures/three_choices.webp" width="190" alt="The card Three Choices on a phone">
+<img src="pictures/phone.webp" width="190" alt="Poe and Sky make their move, on a phone">
+</p>
+
+**First public test version.** It works, but expect rough edges. Tell us what goes wrong under Issues.
+
+## What you need
+
+| Board | Where the app runs |
+|---|---|
+| Chessnut Evo | on the Evo itself |
+| Chessnut Air | on an Android phone (Android 8 or newer), over Bluetooth |
+
+Tested on one Evo and one Air with a Samsung phone. Other Chessnut boards: not tried. No iPhone version. You need a board: moving pieces by touch is not possible yet.
+
+## Install
+
+1. Download the `.apk` from [Releases](../../releases) on the Evo or the phone.
+2. Open it and allow installing from this source.
+3. Air: switch on the board, close the Chessnut app, start Chess & Cards and allow Bluetooth.
+
+On the Evo, switch off Chessnut Vision while you play. Vision reads the screen and lights the board itself.
+
+## In the game
+
+- **Card Chess:** fifteen helping cards. The Spy shows the opponent's next move, the Shield warns you before a mistake, Three Choices lets you find the best of three moves.
+- **Classic:** the same opponents, without cards.
+- **Two players** on one board, with or without cards.
+- **Openings:** lift a piece and see which openings start there.
+- **Look back:** your biggest mistakes, what was better, and play on from any moment.
+- English and Dutch. No account, no advertising, nothing to buy.
+
+On the Air the lights have one colour, so your phone shows the coloured board.
+
+## Good to know
+
+- Not made by, or connected to, Chessnut.
+- The opponents think with [Maia 3](https://github.com/CSSLab/maia3) (University of Toronto), a network that learned to play like people. It runs on your device.
+- The pictures were made with AI, and the app was built with a lot of AI help.
+- The app only goes online to look for a new version here.
+
+## Source and licence
+
+Build it yourself: `cd dungeon/app && ./gradlew :dungeonchess:assembleDebug` (JDK 21, Android SDK 35).
+
+The full source is in this repository, under GPL-3.0. Maia 3 is AGPL-3.0; parts of the board logic come from [ChessnutNext](https://github.com/chessnutech/ChessnutNext) (GPL-3.0). All sources and licences are in the app and in [LICENSES.md](dungeon/app/dungeonchess/src/main/assets/licences/LICENSES.md).

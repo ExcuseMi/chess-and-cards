@@ -1,0 +1,1382 @@
+{
+  "openings": {
+    "Italian Game": "Italiaans",
+    "Ruy Lopez": "Spaans",
+    "Sicilian Defence": "Siciliaans",
+    "French Defence": "Frans",
+    "Caro-Kann Defence": "Caro-Kann",
+    "Scandinavian Defence": "Scandinavisch",
+    "Queen's Gambit Declined": "Geweigerd damegambiet",
+    "Queen's Gambit Accepted": "Aangenomen damegambiet",
+    "Queen's Gambit": "Damegambiet",
+    "King's Gambit": "Koningsgambiet",
+    "King's Gambit Accepted": "Aangenomen koningsgambiet",
+    "King's Gambit Declined": "Geweigerd koningsgambiet",
+    "English Opening": "Engels",
+    "King's Indian Defence": "Koningsindisch",
+    "Queen's Indian Defence": "Dame-Indisch",
+    "Nimzo-Indian Defence": "Nimzo-Indisch",
+    "Bogo-Indian Defence": "Bogo-Indisch",
+    "Old Indian Defence": "Oud-Indisch",
+    "Indian Defence": "Indisch",
+    "East Indian Defence": "Oost-Indisch",
+    "King's Indian Attack": "Koningsindische aanval",
+    "Slav Defence": "Slavisch",
+    "Semi-Slav Defence": "Half-Slavisch",
+    "Dutch Defence": "Hollands",
+    "Benoni Defence": "Benoni",
+    "Grünfeld Defence": "Grünfeld-Indisch",
+    "Neo-Grünfeld Defence": "Neo-Grünfeld",
+    "Alekhine Defence": "Aljechin-verdediging",
+    "Scotch Game": "Schots",
+    "Petrov's Defence": "Russisch",
+    "Four Knights Game": "Vierpaardenspel",
+    "Three Knights Opening": "Driepaardenspel",
+    "Philidor Defence": "Philidor-verdediging",
+    "Réti Opening": "Réti-opening",
+    "Nimzowitsch Defence": "Nimzowitsch-verdediging",
+    "Vienna Game": "Weens",
+    "Vienna Gambit": "Weens gambiet",
+    "Bishop's Opening": "Loperspel",
+    "Modern Defence": "Moderne verdediging",
+    "Van Geet Opening": "Van Geet-opening",
+    "Catalan Opening": "Catalaans",
+    "Pirc Defence": "Pirc-verdediging",
+    "Bird Opening": "Bird-opening",
+    "Tarrasch Defence": "Tarrasch-verdediging",
+    "Polish Opening": "Pools",
+    "Polish Defence": "Poolse verdediging",
+    "Hungarian Opening": "Hongaars",
+    "Grob Opening": "Grob-opening",
+    "Nimzo-Larsen Attack": "Nimzo-Larsen-aanval",
+    "Centre Game": "Middengambiet",
+    "Blackmar-Diemer Gambit": "Blackmar-Diemer-gambiet",
+    "Latvian Gambit": "Lets gambiet",
+    "Ponziani Opening": "Ponziani-opening",
+    "Danish Gambit": "Deens gambiet",
+    "Danish Gambit Accepted": "Aangenomen Deens gambiet",
+    "Danish Gambit Declined": "Geweigerd Deens gambiet",
+    "Englund Gambit": "Englund-gambiet",
+    "Benko Gambit": "Wolga-gambiet",
+    "Benko Gambit Accepted": "Aangenomen Wolga-gambiet",
+    "Benko Gambit Declined": "Geweigerd Wolga-gambiet",
+    "Trompowsky Attack": "Trompowsky-aanval",
+    "Torre Attack": "Torre-aanval",
+    "London System": "Londens systeem",
+    "Colle System": "Colle-systeem",
+    "Owen Defence": "Owen-verdediging",
+    "English Defence": "Engelse verdediging",
+    "Elephant Gambit": "Olifantgambiet",
+    "Portuguese Opening": "Portugees",
+    "Rat Defence": "Rat-verdediging",
+    "Lion Defence": "Leeuw-verdediging",
+    "Hippopotamus Defence": "Nijlpaard-verdediging",
+    "Kangaroo Defence": "Kangoeroe-verdediging",
+    "St. George Defence": "Sint-Joris-verdediging",
+    "Mieses Opening": "Mieses-opening",
+    "Ware Opening": "Ware-opening",
+    "Barnes Opening": "Barnes-opening",
+    "Van't Kruijs Opening": "Van 't Kruijs-opening",
+    "Pterodactyl Defence": "Pterodactylus-verdediging",
+    "Queen's Pawn Game": "Damepionspel",
+    "King's Pawn Game": "Koningspionspel",
+    "Queen's Pawn": "Damepion",
+    "King's Pawn Opening": "Koningspionopening",
+    "King's Knight Opening": "Koningspaardopening",
+    "Blackmar-Diemer Gambit Accepted": "Aangenomen Blackmar-Diemer-gambiet",
+    "Blackmar-Diemer Gambit Declined": "Geweigerd Blackmar-Diemer-gambiet",
+    "Latvian Gambit Accepted": "Aangenomen Lets gambiet",
+    "Englund Gambit Declined": "Geweigerd Englund-gambiet",
+    "Blumenfeld Countergambit": "Blumenfeld-tegengambiet",
+    "Blumenfeld Countergambit Accepted": "Aangenomen Blumenfeld-tegengambiet",
+    "Centre Game Accepted": "Aangenomen middengambiet",
+    "Semi-Slav Defence Accepted": "Aangenomen Half-Slavisch",
+    "Duras Gambit": "Duras-gambiet",
+    "Irish Gambit": "Iers gambiet",
+    "Slav Indian": "Slavisch-Indisch",
+    "Queen's Indian Accelerated": "Versneld Dame-Indisch",
+    "Pseudo Queen's Indian Defence": "Pseudo-Dame-Indisch",
+    "English Orangutan": "Engelse orang-oetan",
+    "Formation": "Opstelling",
+    "Anderssen's Opening": "Anderssen-opening",
+    "Basque Opening": "Baskische opening",
+    "Amsterdam Attack": "Amsterdamse aanval",
+    "Amazon Attack": "Amazone-aanval",
+    "Mexican Defence": "Mexicaanse verdediging",
+    "Australian Defence": "Australische verdediging",
+    "Czech Defence": "Tsjechische verdediging",
+    "Zaire Defence": "Zaïre-verdediging",
+    "Rapport-Jobava System": "Rapport-Jobava-systeem",
+    "Marienbad System": "Marienbad-systeem",
+    "Yusupov-Rubinstein System": "Yusupov-Rubinstein-systeem",
+    "Kádas Opening": "Kádas-opening",
+    "Rubinstein Opening": "Rubinstein-opening",
+    "Amar Opening": "Amar-opening",
+    "Clemenz Opening": "Clemenz-opening",
+    "Saragossa Opening": "Saragossa-opening",
+    "Valencia Opening": "Valencia-opening",
+    "Canard Opening": "Canard-opening",
+    "Dresden Opening": "Dresden-opening",
+    "Richter-Veresov Attack": "Richter-Veresov-aanval",
+    "Sodium Attack": "Sodium-aanval",
+    "Paleface Attack": "Paleface-aanval",
+    "Bongcloud Attack": "Bongcloud-aanval",
+    "Borg Defence": "Borg-verdediging",
+    "Mikenas Defence": "Mikenas-verdediging",
+    "Zukertort Defence": "Zukertort-verdediging",
+    "Horwitz Defence": "Horwitz-verdediging",
+    "Carr Defence": "Carr-verdediging",
+    "Goldsmith Defence": "Goldsmith-verdediging",
+    "Ware Defence": "Ware-verdediging",
+    "Montevideo Defence": "Montevideo-verdediging",
+    "Robatsch Defence": "Robatsch-verdediging",
+    "Wade Defence": "Wade-verdediging",
+    "Döry Defence": "Döry-verdediging",
+    "Vulture Defence": "Vulture-verdediging",
+    "Barnes Defence": "Barnes-verdediging",
+    "Fried Fox Defence": "Fried Fox-verdediging",
+    "Lemming Defence": "Lemming-verdediging",
+    "Gunderam Defence": "Gunderam-verdediging"
+  },
+ "meta": {
+  "language": "nl",
+  "name": "Nederlands",
+  "version": 1
+ },
+ "react": {
+  "you_capture_queen": [
+   "Au. Mijn dame.",
+   "Daar gaat mijn dame."
+  ],
+  "you_capture_rook": [
+   "Mijn toren. Vervelend."
+  ],
+  "you_capture_knight": [
+   "Dat paard had ik nog nodig."
+  ],
+  "you_check": [
+   "Schaak. Dat voel ik."
+  ],
+  "you_double_check": [
+   "Twee tegelijk. Dat is gemeen."
+  ],
+  "you_promotion_queen": [
+   "Nog een dame. Moet dat nou?"
+  ],
+  "you_en_passant": [
+   "En passant. Die zag ik niet."
+  ],
+  "you_castle": [
+   "Je koning staat nu lastig voor mij."
+  ],
+  "you_comeback": [
+   "Je stond slecht. Nu niet meer."
+  ],
+  "you_good": [
+   "Goed gezien.",
+   "Die had ik niet verwacht."
+  ],
+  "you_blunder": [
+   "Dat had ik niet gedaan."
+  ],
+  "you_crit": [
+   "Een 20. Dat ook nog."
+  ],
+  "you_fumble": [
+   "Een 1. Pech."
+  ],
+  "you_takeback": [
+   "Goed. Opnieuw dan."
+  ],
+  "me_capture_queen": [
+   "Je dame is van mij."
+  ],
+  "me_capture_rook": [
+   "Die toren stond in de weg."
+  ],
+  "me_blunder": [
+   "Dat was niet mijn beste zet.",
+   "Oeps. Dat zag ik te laat."
+  ],
+  "me_promotion_queen": [
+   "Ik heb er een dame bij."
+  ],
+  "me_fumble": [
+   "Een 1. Natuurlijk."
+  ]
+ },
+ "dm": {
+  "name": "De Kerkermeester",
+  "handout_mission": [
+   "Missie gelukt: een kaart voor jou."
+  ],
+  "handout_found": [
+   "Zelf het gevaar gezien: een kaart voor jou."
+  ],
+  "handout_crit": [
+   "Een 20! Je krijgt je kaart terug."
+  ],
+  "handout_favour": [
+   "Je staat achter: een kaart voor jou."
+  ]
+ },
+ "banners": {
+  "game_start": "AVONTUUR!",
+  "first_blood": "EERSTE SLAG",
+  "streak_2": "DUBBELSLAG",
+  "streak_3": "DRIEKLAPPER",
+  "streak_4": "OP DREEF",
+  "streak_5plus": "NIET TE STOPPEN",
+  "domination": "OPPERMACHTIG",
+  "comeback": "COMEBACK!",
+  "eval_big_drop": "GROTE FOUT",
+  "eval_big_rise": "KRACHTSTOOT",
+  "en_passant": "EN PASSANT",
+  "check": "SCHAAK!",
+  "double_check": "DUBBEL SCHAAK",
+  "discovered_check": "AFTREKSCHAAK",
+  "check_escape": "OEF!",
+  "checkmate": "SCHAAKMAT",
+  "checkmate_win": "GEWONNEN",
+  "checkmate_lose": "SPEL UIT",
+  "smothered_mate": "STIKMAT",
+  "back_rank_mate": "ONDERSTE RIJ",
+  "mate_with_knight": "PAARDENMAT",
+  "mate_with_pawn": "PIONNENMAT",
+  "stalemate": "PAT",
+  "draw": "REMISE",
+  "resign": "OPGEGEVEN",
+  "timeout": "TIJD OM",
+  "promotion_queen": "NIEUWE DAME",
+  "underpromotion": "SLIM PLAN?",
+  "pawn_on_7th": "BIJNA DAAR",
+  "castle": "ROKADE",
+  "blunder": "OEPS!",
+  "brilliant": "BRILJANT",
+  "good_move": "GOED!",
+  "capture_free": "GRATIS STUK",
+  "capture_trade": "EERLIJKE RUIL",
+  "capture_sacrifice": "OFFER",
+  "king_walk": "KONING OP STAP",
+  "illegal_move": "MAG NIET",
+  "takeback": "TERUGSPOELEN",
+  "quick_move": "BLIKSEMSNEL",
+  "long_think": "ZZZ",
+  "crit": "TWINTIG!",
+  "fumble": "EENTJE!",
+  "roll_low": "HET STUK",
+  "roll_mid": "HET IDEE",
+  "roll_high": "DE ZET",
+  "card_draw_rare": "ZELDZAAM",
+  "card_draw_epic": "EPISCH",
+  "hand_full": "HAND VOL",
+  "mission_done": "HIGH FIVE!",
+  "mission_failed": "MISSIE MISLUKT",
+  "threat_found_self": "SCHERPE OGEN",
+  "think_first_hit": "GOED GEDACHT"
+ },
+ "ideas": {
+  "hanging_piece": {
+   "name": "Los stuk",
+   "explain": "Los stuk: het wordt aangevallen en geen vriend dekt het.",
+   "hint_danger": "Eén van je stukken staat los. Welk?",
+   "hint_chance": "Eén stuk van de tegenstander staat los. Vind jij het?",
+   "found": "Je zag het losse stuk helemaal zelf!"
+  },
+  "fork": {
+   "name": "Vork",
+   "explain": "Vork: één stuk valt twee dingen tegelijk aan.",
+   "hint_danger": "Eén vijandelijk stuk kan er twee van jou tegelijk aanvallen. Waar?",
+   "hint_chance": "Eén van je stukken kan twee dingen tegelijk aanvallen. Zoek het.",
+   "found": "Je zag de vork aankomen!"
+  },
+  "pin": {
+   "name": "Penning",
+   "explain": "Penning: een stuk kan niet weg, er staat iets duurders achter.",
+   "hint_danger": "Eén van je stukken staat vast voor iets duurders. Zie je de lijn?",
+   "hint_chance": "Twee vijandelijke stukken op één lijn. Kan het voorste nog weg?",
+   "found": "Je had de penning door!"
+  },
+  "skewer": {
+   "name": "Spies",
+   "explain": "Spies: het grote stuk moet opzij, het stuk erachter sneuvelt.",
+   "hint_danger": "Twee van je stukken op één lijn, het grote vooraan. Wie mikt er?",
+   "hint_chance": "Twee vijanden op één lijn, de grote vooraan. Val jij aan?",
+   "found": "Je vond de spies!"
+  },
+  "discovered_attack": {
+   "name": "Aftrekaanval",
+   "explain": "Aftrekaanval: één stuk stapt opzij, het stuk erachter valt aan.",
+   "hint_danger": "Een vijand verstopt zich achter een ander stuk. Wat als dat weggaat?",
+   "hint_chance": "Eén van je stukken verstopt zich achter een ander. Voorste opzij?",
+   "found": "Je zag de verstopte aanvaller!"
+  },
+  "back_rank": {
+   "name": "Onderste rij",
+   "explain": "Onderste rij: een koning achter zijn pionnen kan daar mat gaan.",
+   "hint_danger": "Kijk naar je koning achter zijn pionnen. Kan hij nog ergens heen?",
+   "hint_chance": "De vijandelijke koning zit vast achter zijn pionnen. Wie komt erbij?",
+   "found": "Je dacht aan de onderste rij!"
+  },
+  "trapped_piece": {
+   "name": "Opgesloten stuk",
+   "explain": "Opgesloten stuk: een stuk dat geen enkel veilig veld meer heeft.",
+   "hint_danger": "Eén van je stukken heeft bijna geen veilige velden meer. Tel ze.",
+   "hint_chance": "Eén vijandelijk stuk kan bijna nergens heen. Sluit jij de deur?",
+   "found": "Je zag de val op tijd!"
+  }
+ },
+ "threat_sense": {
+  "title": "Je voelt gevaar...",
+  "none": "Het is stil in de kerker. Nu geen gevaar.",
+  "one": "Je voelt gevaar... Eén van je stukken zit in de problemen.",
+  "two": "Je voelt gevaar... Twee van je stukken zitten in de problemen.",
+  "many": "Je voelt gevaar... {count} van je stukken zitten in de problemen.",
+  "mate_threat": "Je voelt groot gevaar... Je koning zelf zit in de problemen!",
+  "how_to_find": "Welk stuk is in gevaar? Til het even op.",
+  "found": "Scherpe ogen! Je vond het gevaar helemaal zelf.",
+  "found_card": "Scherpe ogen! Je vond het zelf. +1 kaart",
+  "found_no_card": "Weer scherpe ogen! Geen kaart meer hiervoor, maar knap gezien.",
+  "wrong_guess": "Die is het niet. Kijk nog eens, er is geen haast.",
+  "point_offer": "De Uitkijk spelen om het gebied te zien?",
+  "show_offer": "Zal ik het stuk en zijn aanvaller tonen?",
+  "pointed": "Het gevaar zit ergens in het gebied dat oplicht.",
+  "shown": "Dit stuk loopt gevaar, en dat stuk valt het aan.",
+  "revealed_late": "Hier zat het gevaar. De volgende keer zie je het!",
+  "level_off": "Uit",
+  "level_sense": "Zintuig",
+  "level_point": "Wijzen",
+  "level_show": "Tonen",
+  "put_back": "Eerst terugzetten.",
+  "nothing_here": "Hier is niets"
+ },
+ "missions": {
+  "child": [
+   {
+    "id": "castle_early",
+    "title": "Veilig thuis",
+    "text": "Doe de rokade voor zet 10.",
+    "check": "De speler rokeert (kort of lang) in een van zijn eerste 9 zetten.",
+    "rule": {
+     "goal": "do",
+     "event": "castle",
+     "until_move": 9
+    }
+   },
+   {
+    "id": "pawn_capture",
+    "title": "Kleine held",
+    "text": "Sla iets met een pion.",
+    "check": "De speler slaat een stuk of pion met een pion.",
+    "rule": {
+     "goal": "do",
+     "event": "capture",
+     "where": {
+      "piece": [
+       "pawn"
+      ]
+     }
+    }
+   },
+   {
+    "id": "knight_check",
+    "title": "Paardenalarm",
+    "text": "Geef schaak met een paard.",
+    "check": "De speler doet een paardzet waarbij dat paard schaak geeft.",
+    "rule": {
+     "goal": "do",
+     "event": "check",
+     "where": {
+      "piece": [
+       "knight"
+      ]
+     }
+    }
+   },
+   {
+    "id": "no_loss_10",
+    "title": "Niemand blijft achter",
+    "text": "Verlies geen stuk van zet 6 tot zet 15 (pionnen tellen niet).",
+    "check": "Geen paard, loper, toren of dame van de speler wordt geslagen tijdens zijn zetten 6 tot en met 15.",
+    "rule": {
+     "goal": "avoid",
+     "event": "loss",
+     "where": {
+      "victim": [
+       "knight",
+       "bishop",
+       "rook",
+       "queen"
+      ]
+     },
+     "from_move": 6,
+     "until_move": 15
+    }
+   },
+   {
+    "id": "pawn_sixth",
+    "title": "De lange mars",
+    "text": "Breng een pion naar de zesde rij.",
+    "check": "Een pion van de speler komt aan op zijn zesde rij (geteld vanaf de eigen kant).",
+    "rule": {
+     "goal": "do",
+     "event": "move",
+     "where": {
+      "piece": [
+       "pawn"
+      ],
+      "to_rank": 6
+     }
+    }
+   },
+   {
+    "id": "knights_out",
+    "title": "Opzadelen",
+    "text": "Breng je twee paarden in het spel voor zet 8.",
+    "check": "Beide paarden hebben hun beginveld verlaten binnen de eerste 7 zetten van de speler.",
+    "rule": {
+     "goal": "do",
+     "event": "develop",
+     "where": {
+      "piece": [
+       "knight"
+      ]
+     },
+     "count": 2,
+     "until_move": 7
+    }
+   },
+   {
+    "id": "everybody_out",
+    "title": "Iedereen naar buiten",
+    "text": "Breng je paarden en je lopers in het spel voor zet 12.",
+    "check": "De twee paarden en de twee lopers hebben hun beginveld verlaten binnen de eerste 11 zetten van de speler.",
+    "rule": {
+     "goal": "do",
+     "event": "develop",
+     "where": {
+      "piece": [
+       "knight",
+       "bishop"
+      ]
+     },
+     "count": 4,
+     "until_move": 11
+    }
+   },
+   {
+    "id": "centre_pawn",
+    "title": "Midden in handen",
+    "text": "Heb een pion in het midden na zet 8.",
+    "check": "Na de achtste zet van de speler staat een van zijn pionnen op d4, e4, d5 of e5.",
+    "rule": {
+     "goal": "state",
+     "state": "pawn_on",
+     "squares": [
+      "d4",
+      "e4",
+      "d5",
+      "e5"
+     ],
+     "at_move": 8
+    }
+   },
+   {
+    "id": "first_strike",
+    "title": "De eerste klap",
+    "text": "Sla als eerste iets in dit spel.",
+    "check": "De eerste slagzet van de partij wordt door deze speler gedaan.",
+    "rule": {
+     "goal": "do",
+     "event": "first_blood"
+    }
+   },
+   {
+    "id": "bishop_capture",
+    "title": "Stiekeme schuiver",
+    "text": "Sla iets met een loper.",
+    "check": "De speler slaat een stuk of pion met een loper.",
+    "rule": {
+     "goal": "do",
+     "event": "capture",
+     "where": {
+      "piece": [
+       "bishop"
+      ]
+     }
+    }
+   },
+   {
+    "id": "knight_capture",
+    "title": "Hop en hap",
+    "text": "Sla iets met een paard.",
+    "check": "De speler slaat een stuk of pion met een paard.",
+    "rule": {
+     "goal": "do",
+     "event": "capture",
+     "where": {
+      "piece": [
+       "knight"
+      ]
+     }
+    }
+   },
+   {
+    "id": "rook_seventh",
+    "title": "Torenbezoek",
+    "text": "Breng een toren naar de zevende rij.",
+    "check": "Een toren van de speler komt aan op zijn zevende rij (geteld vanaf de eigen kant).",
+    "rule": {
+     "goal": "do",
+     "event": "move",
+     "where": {
+      "piece": [
+       "rook"
+      ],
+      "to_rank": 7
+     }
+    }
+   },
+   {
+    "id": "three_checks",
+    "title": "Klop klop klop",
+    "text": "Geef drie keer schaak.",
+    "check": "De speler geeft in drie van zijn zetten schaak.",
+    "rule": {
+     "goal": "do",
+     "event": "check",
+     "count": 3
+    }
+   },
+   {
+    "id": "free_piece",
+    "title": "Gevonden is gehouden",
+    "text": "Sla een stuk dat door niemand gedekt wordt.",
+    "check": "De speler doet een slagzet die het spel als capture_free aanduidt (het geslagen stuk was onverdedigd).",
+    "rule": {
+     "goal": "do",
+     "event": "capture_free"
+    }
+   },
+   {
+    "id": "promote",
+    "title": "Nieuwe dame",
+    "text": "Laat een pion promoveren.",
+    "check": "Een pion van de speler bereikt de laatste rij en promoveert.",
+    "rule": {
+     "goal": "do",
+     "event": "promotion"
+    }
+   },
+   {
+    "id": "trade_up",
+    "title": "Goede ruil",
+    "text": "Sla een stuk dat meer waard is dan het stuk waarmee je slaat.",
+    "check": "De speler slaat een stuk met een hogere waarde dan het slaande stuk (pion 1, paard 3, loper 3, toren 5, dame 9; de koning telt nooit).",
+    "rule": {
+     "goal": "do",
+     "event": "capture",
+     "where": {
+      "value_gain_min": 1,
+      "piece": [
+       "pawn",
+       "knight",
+       "bishop",
+       "rook",
+       "queen"
+      ]
+     }
+    }
+   },
+   {
+    "id": "patient_queen",
+    "title": "Geduldige dame",
+    "text": "Zet je dame niet voor zet 6.",
+    "check": "De speler doet geen damezet in zijn eerste 5 zetten.",
+    "rule": {
+     "goal": "avoid",
+     "event": "move",
+     "where": {
+      "piece": [
+       "queen"
+      ]
+     },
+     "until_move": 5
+    }
+   },
+   {
+    "id": "steady_hands",
+    "title": "Vaste hand",
+    "text": "Haal zet 15 zonder dat de blunderwacht afgaat.",
+    "check": "Geen blunder_guard_fire voor de speler tijdens zijn eerste 15 zetten.",
+    "rule": {
+     "goal": "avoid",
+     "event": "blunder_guard_fire",
+     "until_move": 15
+    }
+   },
+   {
+    "id": "sharp_eyes",
+    "title": "Scherpe ogen",
+    "text": "Vind helemaal zelf een gevaar.",
+    "check": "De speler veroorzaakt een threat_found_self.",
+    "rule": {
+     "goal": "do",
+     "event": "threat_found_self"
+    }
+   },
+   {
+    "id": "make_fork",
+    "title": "Twee tegelijk",
+    "text": "Val met één zet twee stukken tegelijk aan: een vork!",
+    "check": "De speler doet een zet die het spel als vork aanduidt (één stuk valt twee waardevollere of onverdedigde doelen aan).",
+    "rule": {
+     "goal": "do",
+     "event": "fork"
+    }
+   },
+   {
+    "id": "three_captures",
+    "title": "Schattenjager",
+    "text": "Sla drie keer iets.",
+    "check": "De speler doet drie slagzetten (pionnen tellen mee).",
+    "rule": {
+     "goal": "do",
+     "event": "capture",
+     "count": 3
+    }
+   },
+   {
+    "id": "calm_king",
+    "title": "Lijfwacht van de koning",
+    "text": "Kom niet schaak te staan voor zet 15.",
+    "check": "De koning van de speler komt niet schaak te staan voor zijn vijftiende zet.",
+    "rule": {
+     "goal": "avoid",
+     "event": "in_check",
+     "until_move": 14
+    }
+   },
+   {
+    "id": "rooks_connected",
+    "title": "Torenpraat",
+    "text": "Laat je torens elkaar zien voor zet 16.",
+    "check": "Ergens binnen de eerste 15 zetten van de speler staan zijn twee torens op dezelfde rij of lijn met niets ertussen.",
+    "rule": {
+     "goal": "state",
+     "state": "rooks_connected",
+     "until_move": 15
+    }
+   },
+   {
+    "id": "pawn_wall",
+    "title": "Pionnenmuur",
+    "text": "Heb na zet 15 nog zes pionnen.",
+    "check": "Na de vijftiende zet van de speler heeft hij nog minstens 6 pionnen op het bord.",
+    "rule": {
+     "goal": "state",
+     "state": "pawn_count_min",
+     "value": 6,
+     "at_move": 15
+    }
+   }
+  ],
+  "parent": [
+   {
+    "id": "sleeping_queen",
+    "title": "Slapende dame",
+    "text": "Win zonder je dame te zetten voor zet 15.",
+    "check": "De speler doet geen damezet in zijn eerste 14 zetten, en wint de partij.",
+    "rule": {
+     "goal": "avoid",
+     "event": "move",
+     "where": {
+      "piece": [
+       "queen"
+      ]
+     },
+     "until_move": 14,
+     "result": "win"
+    }
+   },
+   {
+    "id": "minor_mate",
+    "title": "Klein maar dodelijk",
+    "text": "Zet mat met een paard of een loper.",
+    "check": "De matzet van de speler wordt gedaan door een paard of een loper.",
+    "rule": {
+     "goal": "do",
+     "event": "checkmate",
+     "where": {
+      "piece": [
+       "knight",
+       "bishop"
+      ]
+     }
+    }
+   },
+   {
+    "id": "pawn_mate",
+    "title": "Bescheiden slot",
+    "text": "Zet mat met een pion.",
+    "check": "De matzet van de speler is een pionzet zonder promotie.",
+    "rule": {
+     "goal": "do",
+     "event": "checkmate",
+     "where": {
+      "piece": [
+       "pawn"
+      ],
+      "promotion": false
+     }
+    }
+   },
+   {
+    "id": "no_castle_win",
+    "title": "Koning zonder huis",
+    "text": "Win zonder rokade.",
+    "check": "De speler rokeert nooit, en wint de partij.",
+    "rule": {
+     "goal": "avoid",
+     "event": "castle",
+     "result": "win"
+    }
+   },
+   {
+    "id": "underpromote",
+    "title": "Geen dame",
+    "text": "Laat een pion promoveren tot paard, loper of toren.",
+    "check": "De speler promoveert een pion tot een stuk dat geen dame is.",
+    "rule": {
+     "goal": "do",
+     "event": "promotion",
+     "where": {
+      "promoted_to": [
+       "knight",
+       "bishop",
+       "rook"
+      ]
+     }
+    }
+   },
+   {
+    "id": "pawn_parade",
+    "title": "Pionnenparade",
+    "text": "Speel je eerste vijf zetten alleen met pionnen.",
+    "check": "Elk van de eerste 5 zetten van de speler is een pionzet.",
+    "rule": {
+     "goal": "only",
+     "event": "move",
+     "where": {
+      "piece": [
+       "pawn"
+      ]
+     },
+     "until_move": 5
+    }
+   },
+   {
+    "id": "gentle_queen",
+    "title": "Zachte reus",
+    "text": "Sla het hele spel lang niets met je dame.",
+    "check": "De speler slaat de hele partij niets met een dame (gecontroleerd op het einde).",
+    "rule": {
+     "goal": "avoid",
+     "event": "capture",
+     "where": {
+      "piece": [
+       "queen"
+      ]
+     }
+    }
+   },
+   {
+    "id": "royal_stroll",
+    "title": "Koninklijk wandelingetje",
+    "text": "Wandel met je koning naar de derde rij of verder voor zet 20.",
+    "check": "De koning van de speler komt aan op zijn derde rij of verder (geteld vanaf de eigen kant) binnen zijn eerste 19 zetten.",
+    "rule": {
+     "goal": "do",
+     "event": "move",
+     "where": {
+      "piece": [
+       "king"
+      ],
+      "to_rank_min": 3
+     },
+     "until_move": 19
+    }
+   },
+   {
+    "id": "silent_hunter",
+    "title": "Stille jager",
+    "text": "Geef geen schaak voor zet 20.",
+    "check": "De speler geeft geen schaak in zijn eerste 19 zetten.",
+    "rule": {
+     "goal": "avoid",
+     "event": "check",
+     "until_move": 19
+    }
+   },
+   {
+    "id": "before_bedtime",
+    "title": "Voor bedtijd",
+    "text": "Win binnen 40 zetten.",
+    "check": "De speler wint en de partij eindigt ten laatste op zijn veertigste zet.",
+    "rule": {
+     "goal": "do",
+     "event": "game_end",
+     "until_move": 40,
+     "result": "win"
+    }
+   },
+   {
+    "id": "pawn_shepherd",
+    "title": "Pionnenherder",
+    "text": "Verlies geen pion voor zet 15.",
+    "check": "Geen pion van de speler wordt geslagen voor zijn vijftiende zet.",
+    "rule": {
+     "goal": "avoid",
+     "event": "loss",
+     "where": {
+      "victim": [
+       "pawn"
+      ]
+     },
+     "until_move": 14
+    }
+   },
+   {
+    "id": "queens_off",
+    "title": "Dames eraf",
+    "text": "Zorg dat beide dames van het bord zijn voor zet 20.",
+    "check": "Ergens binnen de eerste 19 zetten van de speler staat er geen enkele dame meer op het bord.",
+    "rule": {
+     "goal": "state",
+     "state": "no_queens",
+     "until_move": 19
+    }
+   },
+   {
+    "id": "bishop_pair",
+    "title": "Twee lopers",
+    "text": "Heb na zet 25 nog je twee lopers.",
+    "check": "Na de vijfentwintigste zet van de speler heeft hij twee lopers op het bord.",
+    "rule": {
+     "goal": "state",
+     "state": "piece_count_min",
+     "piece": "bishop",
+     "value": 2,
+     "at_move": 25
+    }
+   },
+   {
+    "id": "three_kinds",
+    "title": "Samen sterk",
+    "text": "Sla met drie verschillende soorten stukken.",
+    "check": "De slagzetten van de speler zijn gedaan door minstens 3 verschillende soorten stukken.",
+    "rule": {
+     "goal": "do",
+     "event": "capture",
+     "distinct": "piece",
+     "count": 3
+    }
+   },
+   {
+    "id": "castle_long",
+    "title": "De lange weg",
+    "text": "Doe de lange rokade.",
+    "check": "De speler rokeert lang.",
+    "rule": {
+     "goal": "do",
+     "event": "castle",
+     "where": {
+      "side": "long"
+     }
+    }
+   }
+  ]
+ },
+ "cards": {
+  "seer": {
+   "name": "Ziener",
+   "effect": "Zie welk stuk een goede zet heeft.",
+   "flavour": "Ze ziet veel in die glazen bol. Vooral haar eigen neus."
+  },
+  "danger_sense": {
+   "name": "Uitkijk",
+   "effect": "Zie welke stukken gevaar lopen.",
+   "flavour": "Kriebelen je tenen? Kijk dan snel naar je stukken."
+  },
+  "advisor": {
+   "name": "Raadgever",
+   "effect": "Laag: een goed stuk\nHoog: de hele zet\n20: kaart terug",
+   "flavour": "Hij las elk boek in de kerker. Twee keer."
+  },
+  "shield": {
+   "name": "Schild",
+   "effect": "Zie gevaarlijke velden.\nLaag: 2 zetten\nHoog: 4, 20: altijd",
+   "flavour": "Vol deuken van honderd blunders, en toch nog blinkend."
+  },
+  "hourglass": {
+   "name": "Zandloper",
+   "effect": "Laag: +1 minuut\nHoog: +3 minuten\n20: +5 minuten",
+   "flavour": "Het zand komt van een heel traag strand."
+  },
+  "time_traveller": {
+   "name": "Tijdreiziger",
+   "effect": "Neem je laatste zet terug.",
+   "flavour": "Ze was hier gisteren al. En gisteren komt ze nog eens terug."
+  },
+  "freeze": {
+   "name": "Bevriezing",
+   "effect": "Chaos: één stuk van de ander mag een beurt niet bewegen.",
+   "flavour": "Zelfs draken hebben soms een sjaal nodig."
+  },
+  "ice_wall": {
+   "name": "IJsmuur",
+   "effect": "Chaos: 2 of 3 lege velden zijn 2 beurten lang versperd. Niets mag erop of erdoor.",
+   "flavour": "Niet aan likken."
+  },
+  "fireball": {
+   "name": "Vuurbal",
+   "effect": "Chaos: zet een stuk van de tegenstander in brand. Het moet de volgende beurt weg, anders verbrandt het.",
+   "flavour": "Hete aardappel, maar dan in de kerker."
+  },
+  "zombie": {
+   "name": "Zombie",
+   "effect": "Chaos: een stuk van de tegenstander sloft 3 beurten lang eerst één veld vooruit, voor de gewone zet van zijn baas. Wat in de weg staat, wordt gebeten. Niet op de koning.",
+   "flavour": "Hij wil alleen een knuffel. En misschien een hapje."
+  },
+  "guard": {
+   "name": "Lijfwacht",
+   "effect": "Chaos: één van je stukken draagt 3 beurten lang een harnas. Wie het wil slaan, moet {target} of meer gooien met de d20.",
+   "flavour": "Elke ochtend opgepoetst, elke avond weer vol deuken."
+  },
+  "armour_up": {
+   "name": "Pantser",
+   "effect": "Gevecht: speel deze kaart in plaats van een zet. Eén van je stukken krijgt +2 pantser tot het beweegt (hoogstens +4).",
+   "flavour": "Stilstaan was nog nooit zo stoer."
+  },
+  "rarity_common": "Gewoon",
+  "rarity_rare": "Zeldzaam",
+  "rarity_epic": "Episch",
+  "chaos_only": "Alleen met chaosregels",
+  "battle_only": "Alleen in de gevechtsmodus",
+  "clock_only": "Zit alleen in de stapel als er een klok loopt",
+  "free_lunch": {
+   "name": "Gratis hapje",
+   "effect": "Zie wat je gratis kunt pakken.",
+   "flavour": "Alleen vandaag, en alleen als niemand het bewaakt."
+  },
+  "stable_boy": {
+   "name": "Stalknecht",
+   "effect": "Zie waar je slapende stukken heen kunnen.",
+   "flavour": "Hij maakt elk paard wakker, met een wortel."
+  },
+  "pitchfork": {
+   "name": "Hooivork",
+   "effect": "Zie hoe je twee stukken tegelijk aanvalt.",
+   "flavour": "Twee punten, twee problemen. Voor de ander."
+  },
+  "moat": {
+   "name": "Slotgracht",
+   "effect": "Zie wie op je koning mikt.",
+   "flavour": "Het water is koud en de eendjes zijn streng."
+  },
+  "armour": {
+   "name": "Pantser",
+   "effect": "Een stuk is 3 beurten moeilijker te raken.",
+   "flavour": "Het piept een beetje, maar het werkt."
+  },
+  "haste": {
+   "name": "Haast",
+   "effect": "Ga deze beurt extra ver.",
+   "flavour": "Weer te laat voor het eten."
+  },
+  "resurrect": {
+   "name": "Herrijs",
+   "effect": "Een verloren stuk komt terug.",
+   "flavour": "Het deed maar een dutje."
+  },
+  "lucky_throw": {
+   "name": "Geluksworp",
+   "effect": "Gooi twee dobbelstenen. De beste telt.",
+   "flavour": "Twee stenen, één grijns."
+  },
+  "second_chance": {
+   "name": "Tweede Kans",
+   "effect": "Mis? Gooi nog één keer.",
+   "flavour": "De steen gleed weg. Echt."
+  },
+  "treasure_chest": {
+   "name": "Schatkist",
+   "effect": "Betaal 1 edelsteen. Krijg er 2 in je volgende beurt.",
+   "flavour": "Geduld wordt beloond. Met edelstenen."
+  }
+ },
+ "pieces": {
+  "pawn": "pion",
+  "knight": "paard",
+  "bishop": "loper",
+  "rook": "toren",
+  "queen": "dame",
+  "king": "koning",
+  "white": "Wit",
+  "black": "Zwart"
+ },
+ "ui": {
+  "app": {
+   "name": "Chess & Cards",
+   "tagline": "Echt schaken, met een kerkermeester aan tafel."
+  },
+  "home": {
+   "new_game": "Nieuw spel",
+   "continue_game": "Verder spelen",
+   "continue_detail": "{white} tegen {black}, zet {move}",
+   "board_check": "Proefrit",
+   "settings": "Instellingen",
+   "update_available": "Update beschikbaar: versie {version}",
+   "update_install": "Installeren",
+   "board_connected": "Bord verbonden",
+   "board_searching": "Het bord wordt gezocht...",
+   "play_caption": "{white} tegen {black}, {preset}"
+  },
+  "setup": {
+   "title": "Nieuw avontuur",
+   "white": "Wit",
+   "black": "Zwart",
+   "player_name": "Naam",
+   "player_name_hint": "Wie speelt er?",
+   "kind": "Speler",
+   "kind_human": "Mens",
+   "kind_maia": "De computer",
+   "kind_maia_explain": "De computer speelt zoals een mens van het gekozen niveau, met menselijke foutjes erbij. Jij verzet zijn stukken op het bord.",
+   "elo": "Speelsterkte (Elo)",
+   "elo_explain": "Een getal dat zegt hoe sterk iemand speelt. Beginner ongeveer 600, clubspeler ongeveer 1500. Een ruwe schatting is prima.",
+   "elo_unknown": "Geen idee",
+   "elo_beginner": "Beginner (ongeveer 600)",
+   "elo_improver": "Wordt beter (ongeveer 900)",
+   "elo_casual": "Speelt geregeld (ongeveer 1200)",
+   "elo_club": "Clubspeler (ongeveer 1500)",
+   "elo_strong": "Sterk (1800 en meer)",
+   "preset": "Soort hulp",
+   "preset_none": "Geen",
+   "preset_none_desc": "Gewoon schaken",
+   "preset_learner": "Leerling",
+   "preset_learner_desc": "Hulp voor één speler",
+   "preset_equal": "Gelijk",
+   "preset_equal_desc": "Allebei alle kaarten",
+   "preset_tough": "Pittig",
+   "preset_tough_desc": "Weinig hulp",
+   "preset_custom": "Zelf kiezen",
+   "helped_side": "Wie krijgt de hulp?",
+   "help_title": "Hulp voor {name}",
+   "threats": "Dreigingslichtjes",
+   "threats_explain": "Toont op het bord welke van je eigen stukken geslagen kunnen worden.",
+   "threats_off": "Uit",
+   "threats_off_explain": "Geen lichtjes bij bedreigde stukken.",
+   "threats_always": "Altijd",
+   "threats_always_explain": "Als je aan zet bent: aangevallen stukken zonder dekking gloeien rood, stukken die door iets goedkopers worden aangevallen oranje.",
+   "threats_guard": "Blunderwacht",
+   "threats_guard_explain": "Waarschuwt alleen als je een stuk op een veld zet waar het verloren gaat. Het veld knippert en je mag de zet terugnemen. Hoogstens {max} keer per spel.",
+   "sense": "Gevaarzin",
+   "sense_explain": "Zegt dat er gevaar is, niet waar. De speler moet eerst zelf zoeken.",
+   "sense_off_explain": "Geen berichten over gevaar.",
+   "sense_sense_explain": "Het scherm zegt dat er gevaar is en hoeveel. Het bord gloeit zacht. Wie het zelf vindt, verdient een kaart.",
+   "sense_point_explain": "Zoals Zintuig. De kaart Uitkijk laat het gebied oplichten.",
+   "sense_show_explain": "Zoals Wijzen. Na twee foute gokken zie je het stuk.",
+   "cards": "Tipkaarten",
+   "cards_explain": "Een hand kaarten die tips geven. Ze zetten nooit zelf een stuk.",
+   "cards_start": "Kaarten bij de start",
+   "cards_start_explain": "Met hoeveel kaarten de speler begint. In de hand passen er hoogstens 5.",
+   "mana_per_move": "Edelstenen per zet",
+   "mana_per_move_explain": "Kaarten kosten edelstenen. Elke zet geeft er 1 terug.",
+   "mana_every_move": "1 per zet",
+   "mana_start": "Edelstenen bij de start",
+   "mana_max": "Meeste edelstenen",
+   "think_first": "Eerst denken",
+   "think_first_explain": "Voor de uil helpt, til je een stuk op. Juist? Kaart terug.",
+   "eval_bar": "Wie staat er beter",
+   "eval_bar_explain": "Een balk naast het bord die toont wie er beter voor staat.",
+   "eval_always": "Altijd",
+   "eval_after_move": "Na je zet",
+   "eval_off": "Uit",
+   "mission": "Missie",
+   "mission_explain": "Een kleine opdracht voor dit spel. Gelukt: +1 kaart. Mislukt de missie van de sterkste kant, dan krijgt de andere kant een kaart.",
+   "clock": "Klok",
+   "clock_explain": "Staat normaal uit, zodat niemand zich moet haasten bij het leren.",
+   "clock_off": "Geen klok",
+   "clock_minutes": "Elk {minutes} minuten",
+   "clock_handicap": "Minder tijd voor de sterkste kant",
+   "clock_handicap_explain": "De sterkste kant krijgt dan {minutes} minuten.",
+   "fade": "Hulp neemt langzaam af",
+   "fade_explain": "Na twee spelletjes waarin weinig hulp nodig was, begint het volgende met één kaart en één wacht minder. Na twee moeilijke spelletjes komt er weer één bij.",
+   "chaos": "Chaosregels",
+   "chaos_explain": "Geen gewoon schaken: toverkaarten zoals Bevriezing en Vuurbal. Komt later.",
+   "start": "De kerker in",
+   "swap_colours": "Kleuren wisselen",
+   "both_see": "Beide spelers zien altijd alle kaarten en elke tip die gebruikt wordt.",
+   "preset_equal_note": "voor gelijke spelers"
+  },
+  "game": {
+   "turn": "{name} is aan zet",
+   "turn_white": "Wit is aan zet",
+   "turn_black": "Zwart is aan zet",
+   "move_number": "Zet {move}",
+   "setup_start": "Zet de stukken klaar. De lichtjes tonen waar.",
+   "setup_left": "Nog {count}",
+   "setup_left_one": "Nog eentje!",
+   "setup_done": "Alles staat klaar. Het avontuur kan beginnen!",
+   "orientation_flip": "Het bord staat andersom. Geen probleem, we draaien mee.",
+   "piece_knocked": "Er is een stuk omgevallen. Zet het terug op {square}.",
+   "illegal_move": "Die zet mag niet. Zet het stuk terug.",
+   "illegal_in_check": "Je koning staat nog schaak. Red hem eerst.",
+   "not_your_turn": "Wacht even, {name} is aan zet.",
+   "castle_lost_rights": "Aan deze kant kan je niet meer rokeren.",
+   "pawn_on_7th": "Nog één stapje en die pion promoveert!",
+   "promotion_choose": "Wat wordt je pion?",
+   "promotion_place": "Zet een {piece} op {square}.",
+   "check_escape": "Oef, uit het schaak.",
+   "capture_free": "Die was gratis!",
+   "capture_trade": "Een eerlijke ruil.",
+   "capture_sacrifice": "Een offer! Dapper.",
+   "good_move": "Goede zet!",
+   "bot_thinking": "{name} denkt na...",
+   "bot_move_shown": "{name} speelt {piece} van {from} naar {to}. Zet jij hem even?",
+   "bot_move_capture": "{name}: {piece} {from} slaat op {to}. Neem dat stuk eerst weg.",
+   "bot_move_done": "Dank je! Jij bent aan zet.",
+   "wrong_bot_move": "Net niet. {name} wil van {from} naar {to}.",
+   "bot_card_play": "{name} speelt een kaart: {card}",
+   "bot_level_change": "{name} speelt nu op ongeveer {elo}.",
+   "opponent_card_play": "{name} speelt {card}",
+   "hand": "Hand van {name}",
+   "hand_empty": "Geen kaarten meer",
+   "hand_full": "Je hand is vol. De nieuwe kaart wacht even.",
+   "card_play_hint": "Sleep een kaart omhoog om ze te spelen.",
+   "card_blocked_mana": "Te weinig edelstenen. Deze kaart kost er {cost}, jij hebt er {mana}.",
+   "card_blocked_one_per_turn": "Eén kaart per beurt. Doe eerst je zet.",
+   "mana": "Edelstenen",
+   "mana_count": "Edelstenen: {mana} van {max}",
+   "mana_gain": "+1 edelsteen",
+   "mana_full": "Je edelstenen zijn vol.",
+   "card_cost": "Edelstenen: {cost}",
+   "mana_legend": "Elke zet geeft 1 edelsteen. Elke kaart toont haar prijs.",
+   "card_blocked_turn": "Een kaart spelen kan alleen als je zelf aan zet bent.",
+   "card_blocked_no_clock": "Er loopt geen klok, dus de Zandloper heeft niets te doen.",
+   "card_blocked_nothing": "Nu valt er niets te tonen. Hou de kaart maar bij.",
+   "card_earned_mission": "Missie geslaagd: +1 kaart",
+   "card_earned_found": "Gevaar zelf gevonden: +1 kaart",
+   "card_earned_mission_failed": "Missie van {name} mislukt: +1 kaart voor jou",
+   "card_returned": "Twintig gegooid: de kaart komt terug in je hand",
+   "think_first_prompt": "Welk stuk zou jij zetten? Til het op.",
+   "think_first_hit": "Goed gedacht! Je houdt de kaart.",
+   "think_first_miss": "Goed geprobeerd! Gooi nu de steen.",
+   "seer_result": "De Ziener wijst dit stuk aan. Waar moet het heen?",
+   "advisor_piece": "De uil zegt: zet dit stuk.",
+   "advisor_move": "De uil zegt: van {from} naar {to}.",
+   "advisor_move_good": "De uil is zeker: van {from} naar {to}!",
+   "shield_active": "Schild: nog {count} zetten",
+   "shield_done": "Het Schild is op.",
+   "hourglass_result": "+2 minuten",
+   "time_traveller_result": "Zet de stukken terug zoals de lichtjes tonen en speel opnieuw.",
+   "blunder_guard_fire": "Pas op! Daar loopt dat stuk gevaar. Terugnemen?",
+   "blunder_guard_mate": "Pas op! Zo kan je mat gaan. Terugnemen?",
+   "blunder_guard_take_back": "Terugnemen",
+   "blunder_guard_keep": "Zet houden",
+   "blunder_guard_ignored": "Je houdt de zet. Dapper!",
+   "blunder_guard_left": "Wachten over: {count}",
+   "takeback_ask": "{name} wil de laatste zet terugnemen. Goed?",
+   "takeback_do": "Zet de stukken terug zoals de lichtjes tonen.",
+   "mission": "Missie",
+   "mission_shown": "Jouw missie voor dit spel:",
+   "mission_progress": "Al halfweg!",
+   "mission_done": "Missie geslaagd!",
+   "mission_failed": "Missie mislukt",
+   "eval_white_better": "Wit staat beter",
+   "eval_black_better": "Zwart staat beter",
+   "eval_equal": "Ongeveer gelijk",
+   "graveyard": "Geslagen",
+   "material_lead": "+{count}",
+   "clock_low": "Nog {seconds} seconden!",
+   "timeout": "De tijd van {name} is om.",
+   "menu_resign": "Opgeven",
+   "menu_resign_confirm": "Dit spel opgeven?",
+   "menu_draw": "Remise voorstellen",
+   "menu_draw_ask": "{name} stelt remise voor. Aannemen?",
+   "menu_takeback": "Terugnemen",
+   "menu_sound": "Geluid",
+   "menu_pause": "Pauze",
+   "menu_quit": "Stoppen en bewaren",
+   "paused": "Pauze. De kerker wacht wel.",
+   "restore_title": "Onafgemaakt avontuur",
+   "restore_text": "Een bewaard spel. Zet de stukken terug zoals de lichtjes tonen.",
+   "restore_discard": "Een nieuw spel beginnen",
+   "yes": "Ja",
+   "no": "Nee",
+   "ok": "Oké",
+   "help_used": "Hulp gebruikt: {guards}/{max} wachters, {cards} kaarten",
+   "reveals_left": "Hele zetten over: {count}",
+   "eval_soft_drop": "Oei.",
+   "bot_move_first": "Eerst mijn zet!",
+   "resume": "Waar waren we?",
+   "offer_asked": "Gevraagd...",
+   "menu_continue": "Verder",
+   "menu_moves": "Zetten",
+   "menu_brightness": "Helderheid",
+   "menu_first_again": "Eerste avontuur opnieuw",
+   "confirm_sure": "Zeker weten?"
+  },
+  "dice": {
+   "prompt": "Gooi de d20!",
+   "prompt_hint": "Leg je vinger op de dobbelsteen en schiet hem weg.",
+   "too_weak": "Te slap! Gooi harder",
+   "roll_low": "{roll}: een kleine tip.",
+   "roll_mid": "{roll}: een goede tip.",
+   "roll_high": "{roll}: een grote tip!",
+   "crit": "20! Alles, en je houdt je kaart!",
+   "fumble": "1! Geen ramp. Je krijgt toch een tip.",
+   "guard_target": "Gooi {target} of meer om het harnas te breken.",
+   "guard_hit": "{roll}: het harnas spat uit elkaar!",
+   "guard_miss": "{roll}: de aanval ketst af. Stuk terug, beurt voorbij.",
+   "table": "Hoe hoger, hoe meer je krijgt."
+  },
+  "review": {
+   "title": "Na het avontuur",
+   "result_white_wins": "Wit wint",
+   "result_black_wins": "Zwart wint",
+   "result_draw": "Remise",
+   "result_by_checkmate": "met schaakmat",
+   "result_by_resign": "de andere kant gaf op",
+   "result_by_timeout": "op tijd",
+   "result_stalemate": "pat",
+   "result_repetition": "drie keer dezelfde stand",
+   "result_50": "vijftig zetten zonder slagzet of pionzet",
+   "result_material": "te weinig stukken om te winnen",
+   "result_agreed": "afgesproken",
+   "moves_played": "{count} zetten",
+   "cards_used": "Gebruikte kaarten: {count}",
+   "guards_used": "Gebruikte blunderwachten: {count}",
+   "show_on_board": "Toon op het bord",
+   "next": "Volgende",
+   "previous": "Terug",
+   "rematch": "Nog een keer",
+   "rematch_swap": "Kleuren wisselen",
+   "export_pgn": "Partij bewaren (PGN)",
+   "share_log": "Log delen",
+   "home": "Terug naar het begin"
+  },
+  "settings": {
+   "title": "Instellingen",
+   "language": "Taal",
+   "language_device": "Zoals het toestel",
+   "language_en": "English",
+   "language_nl": "Nederlands",
+   "sound": "Geluid",
+   "sound_volume": "Volume",
+   "sound_narrator": "Rijmpjes op het scherm",
+   "sound_lift": "Optilgeluidjes",
+   "brightness": "Helderheid van de bordlichtjes",
+   "brightness_explain": "Lager spaart de batterij van het bord.",
+   "board": "Bord",
+   "board_evo": "Chessnut Evo",
+   "board_air": "Chessnut Air (Bluetooth)",
+   "board_screen": "Bord op het scherm",
+   "board_screen_explain": "Speel door stukken te verslepen op het scherm, zonder echt bord.",
+   "board_check": "Proefrit",
+   "board_check_explain": "Een korte test van het bord, stap voor stap: opstellen, rokade, en passant, promotie en meer.",
+   "share_log": "Log van het laatste spel delen",
+   "share_log_explain": "Stuurt het opgenomen spel door, zodat een fout nagespeeld kan worden.",
+   "reset_fade": "Hulpniveaus terugzetten",
+   "reset_fade_explain": "Zet kaarten en wachten terug op de waarden van de gekozen hulp.",
+   "update_check": "Zoek naar update",
+   "update_none": "Je hebt de nieuwste versie.",
+   "version": "Versie {version}",
+   "about": "Over",
+   "about_text": "Thuis gemaakt, om samen te schaken. Vrije software (GPL 3)."
+  },
+  "board_check": {
+   "title": "Proefrit",
+   "intro": "We proberen alles één keer. Volg de lichtjes.",
+   "step_setup": "Zet de beginstelling op.",
+   "step_castle_short": "Doe de korte rokade.",
+   "step_castle_long": "Doe de lange rokade.",
+   "step_en_passant": "Sla en passant.",
+   "step_promotion": "Laat een pion promoveren.",
+   "step_illegal": "Probeer een zet die niet mag.",
+   "step_takeback": "Neem een zet terug.",
+   "step_knocked": "Gooi een stuk om en zet het terug.",
+   "step_ok": "Werkt!",
+   "all_ok": "Alles groen. Het bord is klaar voor avontuur.",
+   "skip": "Overslaan"
+  },
+  "errors": {
+   "board_unreachable": "Bord niet bereikbaar",
+   "board_unreachable_detail": "Staat de Evo aan, en draait deze app erop?",
+   "board_lost": "Het bord is weg. Je spel is bewaard, we gaan verder als het terug is.",
+   "board_retry": "Opnieuw proberen",
+   "bluetooth_off": "Bluetooth staat uit. Zet het aan om het bord te vinden.",
+   "maia_missing": "Je tegenstander laadt niet. Een simpelere computer neemt over.",
+   "update_failed": "De update is niet gelukt. Probeer het later nog eens.",
+   "save_failed": "Het spel kon niet bewaard worden.",
+   "restore_failed": "Het bewaarde spel kon niet geopend worden.",
+   "position_mismatch": "De stukken kloppen niet met het spel. Zet ze zoals de lichtjes tonen.",
+   "export_failed": "De partij kon niet geëxporteerd worden.",
+   "unknown": "Er ging iets mis in de kerker. Probeer het nog eens."
+  },
+  "first": {
+   "title": "Eerste avontuur",
+   "skip": "Overslaan",
+   "lift": "Til een stuk op.",
+   "targets": "Wit licht: daar mag het heen.",
+   "bot": "Blauw: zet mijn stuk voor mij.",
+   "card": "Voor jou: je eerste kaart.",
+   "cards": "Voor jou: twee kaarten.",
+   "drag": "Sleep de uil omhoog.",
+   "throw": "Gooi de steen!",
+   "tip": "Groen: dat is de tip.",
+   "danger": "Ik voel gevaar. Welk stuk? Til het op.",
+   "mission": "Een opdracht voor jou.",
+   "eval": "Deze balk zegt wie beter staat."
+  }
+ },
+ "review": {
+  "heading": "Elk één ding",
+  "intro": "Niemand speelt perfect. Voor elk van jullie één moment.",
+  "intro_solo": "Niemand speelt perfect. Eén moment voor jou, één voor {name}.",
+  "card_title": "{name}: eentje om te onthouden",
+  "mistake_played": "Hier speelde je {played}.",
+  "mistake_better": "{better} was sterker.",
+  "mistake_idea": "Het idee erachter: {idea}",
+  "mistake_try": "Probeer maar: welke zet zou je nu spelen?",
+  "mistake_try_right": "Ja! Die is het.",
+  "mistake_try_again": "Bijna. Kijk nog eens goed.",
+  "mistake_show": "Toon het maar",
+  "missed_win": "Hier zat een winnende zet verstopt. Vind je hem nu?",
+  "none_found": "Geen grote misser gevonden bij {name}. Knap gespeeld!",
+  "small_only": "Deze keer alleen kleine dingetjes bij {name}. Dat is een sterk spel!",
+  "bot_card_title": "Zelfs {name} gleed uit",
+  "bot_mistake": "{name} speelde {played}, {better} was beter. Computers struikelen ook.",
+  "found_self_title": "Zelf gevonden",
+  "found_self": "Dit vond je helemaal zelf: {idea}",
+  "needed_help_title": "Met een beetje hulp",
+  "needed_help": "Hier hielp een kaart: {idea}. Volgende keer zie je het zelf!",
+  "no_ideas": "Dit spel kwamen er geen trucjes voorbij. De volgende keer meer!",
+  "best_moment_title": "Jouw beste moment",
+  "best_moment": "Zet {move}: {played}. Dat was echt een goeie.",
+  "counter": "Zelf gevonden: {found}. Met hulp: {helped}.",
+  "fade_less": "Volgende keer 1 kaart minder. Je wordt sterk!",
+  "dm_win": [
+   "Jij wint!"
+  ],
+  "dm_lose": [
+   "{Boss} wint."
+  ],
+  "dm_draw": [
+   "Remise. Niemand wint."
+  ],
+  "dm_two": [
+   "{side} wint!"
+  ]
+ }
+}

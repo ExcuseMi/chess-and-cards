@@ -1,0 +1,25 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.Dungeon" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#E8B54A</item>
+        <item name="colorOnPrimary">#2B1D12</item>
+        <item name="colorPrimaryContainer">#3A1F5C</item>
+        <item name="colorOnPrimaryContainer">#FFE6A8</item>
+        <item name="colorSecondaryContainer">#3A1F5C</item>
+        <item name="colorOnSecondaryContainer">#FFE6A8</item>
+        <item name="colorOnSurface">#F2EEE6</item>
+        <item name="colorOutline">#7A4FB0</item>
+        <item name="android:colorBackground">#141218</item>
+        <item name="colorSurface">#141218</item>
+        <item name="colorSurfaceContainerHighest">#211D26</item>
+        <item name="android:windowBackground">#141218</item>
+        <!-- A text without a font of its own never falls back to the system's. -->
+        <item name="android:fontFamily">@font/atkinson_regular</item>
+    </style>
+    <!-- Launch theme (art/look/logo/README.md): the icon on the dark of the start screen, then Theme.Dungeon. -->
+    <color name="splash_background">#060810</color>
+    <style name="Theme.Dungeon.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="postSplashScreenTheme">@style/Theme.Dungeon</item>
+    </style>
+</resources>

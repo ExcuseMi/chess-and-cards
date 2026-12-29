@@ -1,0 +1,459 @@
+{
+ "meta": {
+  "language": "en",
+  "name": "English",
+  "version": 1
+ },
+ "campaign": {
+  "title": "The Dungeon",
+  "dad_route": "The Deep",
+  "floor_label": "Floor {floor}",
+  "keys": "{keys} of {need} keys",
+  "key_win": "Won! Two keys for you.",
+  "key_draw": "A draw. That is worth one key.",
+  "key_mission": "Mission done: one key.",
+  "key_danger": "Danger seen yourself: one key.",
+  "star_1": "One star: the door is open.",
+  "star_2": "Two stars: door open, and a win.",
+  "star_3": "Three stars: win and mission in one game!",
+  "door_opens": [
+   "Click. The door opens. Down we go!",
+   "Three keys, one door. Mind the stairs.",
+   "The lock gives way. A new floor waits.",
+   "Hear that creak? That is your door."
+  ],
+  "skin_drop": "He left you something: {skin}.",
+  "sticker": "A new sticker for your trophy room.",
+  "torch_offer": [
+   "It is dark down here. Take my torch:\none extra card at the start.",
+   "Here, a torch. It shows a little more.\nYou start with one more card.",
+   "Every hero carries a torch on this floor.\nYours comes with an extra card.",
+   "I found a torch. It suits you.\nOne more card to start with."
+  ],
+  "boss_tires": [
+   "{boss} is yawning. A long day for a boss.",
+   "{boss} is getting tired. Bosses do, too.",
+   "Look, {boss} is rubbing his eyes."
+  ],
+  "lost_generic": [
+   "Not this time. You still earned {keys} keys.",
+   "The boss won, but the door heard you knock.",
+   "Lost, yet closer to the door than before.",
+   "A hard floor. Good looking still counts.",
+   "He got lucky. Shall we try again?"
+  ],
+  "floors": {
+   "rat_cellar": {
+    "name": "Rat Cellar",
+    "boss": "the Rat King",
+    "intro": [
+     "Hear that squeaking? That is the Rat King.\nHe eats pieces that stay at home.",
+     "\"My cellar, my cheese!\" squeaks the Rat King.\nBring your pieces out, hero."
+    ],
+    "rule": "Floor rule: the Rat King has no cards.",
+    "first_key": "Your first key! It smells a bit of cheese.",
+    "boss_wins": [
+     "The Rat King squeaks with joy. Just this once.",
+     "He nibbled a bit too much. Again?"
+    ],
+    "boss_beaten": [
+     "The Rat King drops his crown and runs.\nHe leaves you the key and half a cheese.",
+     "\"Too many pieces outside!\" he squeaks.\nThe cellar is yours, hero."
+    ]
+   },
+   "spider_den": {
+    "name": "Spider Den",
+    "boss": "the Web Weaver",
+    "intro": [
+     "Careful, webs everywhere. The Web Weaver\ncatches every piece that stands alone.",
+     "\"Loose pieces taste best,\" she whispers.\nGive every piece a friend."
+    ],
+    "rule": "Floor rule: I only tell how many dangers.",
+    "first_key": "A key on a silk thread. Pull gently.",
+    "boss_wins": [
+     "One piece got stuck in her web. It happens.",
+     "Eight legs are a lot. Try again?"
+    ],
+    "boss_beaten": [
+     "The Web Weaver rolls up her web, sulking.\n\"Nothing loose. Nothing to eat.\"",
+     "She climbs away along her thread.\nYour pieces stood together. Well done."
+    ]
+   },
+   "goblin_camp": {
+    "name": "Goblin Camp",
+    "boss": "the Goblin Twins",
+    "intro": [
+     "Two goblins, one fork. They always\nwant two things at the same time.",
+     "\"Two for one!\" shout the Goblin Twins.\nYou can do that trick too, hero."
+    ],
+    "rule": "Floor rule: danger found gives two cards.",
+    "first_key": "A key! The twins fight over who lost it.",
+    "boss_wins": [
+     "The twins high-five. Two against one, really.",
+     "Their fork was quicker today. Again?"
+    ],
+    "boss_beaten": [
+     "The Goblin Twins blame each other loudly.\nYou take their key, and their dice.",
+     "\"She forked US!\" they wail in chorus.\nThe camp is yours."
+    ]
+   },
+   "bone_guard": {
+    "name": "Bone Guard",
+    "boss": "the Skeleton Captain",
+    "intro": [
+     "Rattle, rattle. The Skeleton Captain\nhunts kings who stay in the middle.",
+     "\"A king without a wall is mine,\" he rattles.\nBring yours to safety early."
+    ],
+    "rule": "Floor rule: he wants to keep his king calm.",
+    "first_key": "A bone-white key. He counts his ribs.",
+    "boss_wins": [
+     "The Captain salutes. He found your king.",
+     "His bones were lucky today. Again?"
+    ],
+    "boss_beaten": [
+     "The Skeleton Captain falls apart, politely.\n\"A safe king. I have no bone to pick.\"",
+     "He hands you the key with a bony bow.\nYour king never left his castle."
+    ]
+   },
+   "ogre_hall": {
+    "name": "Ogre Hall",
+    "boss": "the Ogre",
+    "intro": [
+     "Boom. Boom. The Ogre loves rooks,\nbecause they are big and go straight.",
+     "\"Me smash with towers!\" roars the Ogre.\nShow him what your rooks can do."
+    ],
+    "rule": "Floor rule: the Ogre plays cards as well.",
+    "first_key": "A key as big as your arm. Two hands!",
+    "boss_wins": [
+     "The Ogre claps. The whole hall shakes.",
+     "Big and lucky. Shall we go again?"
+    ],
+    "boss_beaten": [
+     "The Ogre sits down. The floor cracks.\n\"Little hero, big rooks,\" he mumbles.",
+     "He counts his rooks on his fingers. None left.\nThe hall is yours."
+    ]
+   },
+   "ghost_library": {
+    "name": "Ghost Library",
+    "boss": "the Librarian Ghost",
+    "intro": [
+     "Shh. In this library nobody tells you\nwho is ahead. Not even me.",
+     "\"Silence!\" hisses the Librarian Ghost.\nHere you must look for yourself."
+    ],
+    "rule": "Floor rule: the bar stays hidden all game.",
+    "first_key": "A key between two pages. Quietly, now.",
+    "boss_wins": [
+     "The Ghost stamps your card: overdue.",
+     "He has read more books. Again, quietly?"
+    ],
+    "boss_beaten": [
+     "The Librarian Ghost closes his book.\n\"You read the board without my help.\"",
+     "He floats off through a bookcase.\nYour own eyes were enough."
+    ]
+   },
+   "witch_kitchen": {
+    "name": "Witch Kitchen",
+    "boss": "the Witch",
+    "intro": [
+     "Something is bubbling. The Witch pins\npieces down like notes on a board.",
+     "\"Stay put, my pretty,\" cackles the Witch.\nMind the lines in her kitchen."
+    ],
+    "rule": "Floor rule: two cards to start, no Seer.",
+    "first_key": "A sticky key from the soup. Wipe it first.",
+    "boss_wins": [
+     "The Witch stirs her pot and hums.",
+     "Her spell worked this time. Again?"
+    ],
+    "boss_beaten": [
+     "The Witch drops her spoon. \"Pinned! Me!\"\nHer soup boils over. Time to go.",
+     "She flies off on her broom, grumbling.\nThe kitchen and the key are yours."
+    ]
+   },
+   "maze": {
+    "name": "Maze",
+    "boss": "the Minotaur",
+    "intro": [
+     "Left, right, left. In the Minotaur's maze\nonly pawns know the way out.",
+     "\"No queens in my maze!\" snorts the Minotaur.\nYour pawns must reach the far side."
+    ],
+    "rule": "Floor rule: both start without a queen.",
+    "first_key": "A key at a dead end. Good thing you looked.",
+    "boss_wins": [
+     "The Minotaur found the exit first.",
+     "You took one wrong turn. Again?"
+    ],
+    "boss_beaten": [
+     "The Minotaur is lost in his own maze.\nYour pawn walked straight to the crown.",
+     "\"A pawn became a queen? In MY maze?\"\nHe stamps off. The way is free."
+    ]
+   },
+   "crypt": {
+    "name": "Crypt",
+    "boss": "the Vampire Count",
+    "intro": [
+     "Cold in here. The Vampire Count sneaks\nin along the back row. Always.",
+     "\"I enter through the back door,\" he smiles.\nGive your king a window, hero."
+    ],
+    "rule": "Floor rule: no Shield, no Time Traveller.",
+    "first_key": "A silver key. He does not dare touch it.",
+    "boss_wins": [
+     "The Count bows. He found your back door.",
+     "He has had centuries to practise. Again?"
+    ],
+    "boss_beaten": [
+     "The Vampire Count pulls his cape over his\nhead. \"A window! Daylight! Dreadful.\"",
+     "He bows deeply and hands you the key.\n\"Your back row was shut. Bravo.\""
+    ]
+   },
+   "dragon_lair": {
+    "name": "Dragon Lair",
+    "boss": "the Dragon",
+    "intro": [
+     "Warm, is it not? That is the Dragon.\nHe knows every trick you have learned.",
+     "\"At last, a hero,\" rumbles the Dragon.\nUse everything you know."
+    ],
+    "rule": "Floor rule: five keys, and at least one win.",
+    "first_key": "A warm key. Blow on it before you hold it.",
+    "boss_wins": [
+     "The Dragon puffs a little smoke ring.",
+     "Dragons are old and wise. Once more?"
+    ],
+    "boss_beaten": [
+     "The Dragon yawns, bows and gives you\nhis best scale. You earned it, hero.",
+     "\"Three hundred years. Nobody beat me.\"\nHe smiles. \"Until you.\""
+    ]
+   }
+  },
+  "finished": "Ten floors, ten bosses. The dungeon is yours.\nI will go and look for a deeper one.",
+  "dad_intro": "The Deep. No torch, four keys a door.\nThe other hero gets to watch."
+ },
+ "levels": {
+  "1": "Torchbearer",
+  "2": "Squire",
+  "3": "Tracker",
+  "4": "Trapfinder",
+  "5": "Knight",
+  "6": "Tower Guard",
+  "7": "Rune Reader",
+  "8": "Dragon Tamer",
+  "9": "Master's Apprentice",
+  "10": "Grandmaster of the Dungeon",
+  "label": "Level {level}",
+  "level_up": [
+   "Kneel, hero. Rise as {title}!",
+   "From today the dungeon calls you {title}.",
+   "A new title on your shield: {title}.",
+   "I write it in my big book: {title}.",
+   "Even the dragon will hear it: {title}!"
+  ],
+  "unlock": "It comes with a gift: {skin}.",
+  "xp": {
+   "found_danger": "{xp} for the danger you saw yourself.",
+   "new_idea": "{xp} for your very first {idea}.",
+   "mission": "{xp} for your mission.",
+   "think_first": "{xp} for thinking before the owl.",
+   "try_it": "{xp} for solving the review puzzle.",
+   "warm_up": "{xp} for the warm-up. Lesson learned!",
+   "good_moves": "{xp} for a board full of good moves.",
+   "finished": "{xp} for playing to the end.",
+   "achievement": "{xp} for a new trophy on your shelf.",
+   "total": [
+    "Together that makes {xp} coins.",
+    "I count {xp} coins. All earned by looking.",
+    "{xp} coins in your pouch. Nicely done.",
+    "That is {xp} coins. My purse grows light."
+   ],
+   "half_day": "The treasurer is tired: half coins today.",
+   "next_level": "{xp} more coins to {title}."
+  }
+ },
+ "achievements": {
+  "title": "Trophy shelf",
+  "earned": [
+   "A new trophy for your shelf: {name}!",
+   "Gold card! You have earned: {name}.",
+   "The dungeon cheers. New trophy: {name}!",
+   "Make room on the shelf for: {name}."
+  ],
+  "list": {
+   "home_safe": {
+    "name": "Home Safe",
+    "desc": "Castle before move 10 in three games."
+   },
+   "everybody_out": {
+    "name": "Everybody Out",
+    "desc": "Both knights and both bishops out before move 12."
+   },
+   "heart_of_the_board": {
+    "name": "Heart of the Board",
+    "desc": "A pawn in the centre at move 10, in five games."
+   },
+   "patient_queen": {
+    "name": "Patient Queen",
+    "desc": "Keep the queen home until move 8 and do not lose."
+   },
+   "free_lunch": {
+    "name": "Free Lunch",
+    "desc": "Capture a piece nobody guards, found yourself."
+   },
+   "guardian": {
+    "name": "Guardian",
+    "desc": "Save a piece that stood loose, ten times in total."
+   },
+   "fork_lifter": {
+    "name": "Fork Lifter",
+    "desc": "Win a piece or pawn with a fork."
+   },
+   "family_fork": {
+    "name": "Family Fork",
+    "desc": "Fork the king and the queen with a knight."
+   },
+   "pinned_down": {
+    "name": "Pinned Down",
+    "desc": "Win a piece that was pinned."
+   },
+   "kebab": {
+    "name": "Kebab",
+    "desc": "Win a piece or pawn with a skewer."
+   },
+   "peekaboo": {
+    "name": "Peekaboo",
+    "desc": "Step aside, and the piece behind wins something."
+   },
+   "double_trouble": {
+    "name": "Double Trouble",
+    "desc": "Give check with two pieces at once."
+   },
+   "back_door": {
+    "name": "Back Door",
+    "desc": "Give mate on the back row."
+   },
+   "air_hole": {
+    "name": "Air Hole",
+    "desc": "Give your king a window and survive a back row threat."
+   },
+   "trapper": {
+    "name": "Trapper",
+    "desc": "Catch a piece that has no safe square left."
+   },
+   "good_trade": {
+    "name": "Good Trade",
+    "desc": "Trade a small piece for a bigger one, five times."
+   },
+   "pig_on_the_seventh": {
+    "name": "Pig on the Seventh",
+    "desc": "Capture with a rook on the seventh row."
+   },
+   "rooks_holding_hands": {
+    "name": "Rooks Holding Hands",
+    "desc": "Connect your rooks before move 16 in three games."
+   },
+   "pawn_star": {
+    "name": "Pawn Star",
+    "desc": "Walk a pawn all the way to the far side."
+   },
+   "croissant": {
+    "name": "Croissant",
+    "desc": "Capture en passant."
+   },
+   "square_dance": {
+    "name": "Square Dance",
+    "desc": "Win a pawn ending with your king walking in front."
+   },
+   "no_stalemate": {
+    "name": "No Stalemate",
+    "desc": "Mate a lone king with queen or rook. No stalemate!"
+   },
+   "comeback_kid": {
+    "name": "Comeback Kid",
+    "desc": "Turn a lost game into a draw or a win."
+   },
+   "clean_sheet": {
+    "name": "Clean Sheet",
+    "desc": "25 moves or more without a single blunder."
+   },
+   "eagle_eye": {
+    "name": "Eagle Eye",
+    "desc": "Find every danger of a game yourself, at least three."
+   }
+  }
+ },
+ "scales": {
+  "title": "The scales",
+  "season": "Season {season}, game {game} of 10",
+  "intro": [
+   "Scales first. The dungeon wants a fair fight.",
+   "Before we play, I weigh. Fair is fair.",
+   "Out come my old scales. Who needs a weight?",
+   "One moment. The scales have something to say.",
+   "A fair fight is the best fight. Let me weigh."
+  ],
+  "reason": {
+   "dad_won": [
+    "{side} won. The scales tip a little.",
+    "{side} took the last one. One weight moves.",
+    "A win for {side}. The dungeon evens it out.",
+    "{side} was ahead. The scales noticed."
+   ],
+   "dad_won_twice": [
+    "{side} won twice. The scales ask for more.",
+    "Two for {side}! Two weights slide across.",
+    "Twice in a row, {side}? The scales frown.",
+    "{side} is on a roll. Time for heavier boots."
+   ],
+   "child_won": [
+    "The hero won. One weight slides back.",
+    "A win for the hero! The scales level out.",
+    "She won fair and square. Less help now.",
+    "The hero grows. The scales follow."
+   ],
+   "child_won_twice": [
+    "Two wins for the hero! Two weights go back.",
+    "Twice in a row! {side} gets some room again.",
+    "The hero is on a roll. The scales hurry.",
+    "Two for the hero. {side}, breathe out."
+   ],
+   "draw": [
+    "A draw. The scales hang perfectly still.",
+    "Nobody won, so nothing moves. Lovely.",
+    "Level, like last game. Not one weight moves."
+   ],
+   "big_win": "That went fast. One extra weight."
+  },
+  "steps": {
+   "1": "Weight one: I warn the hero of danger.",
+   "2": "Weight two: {side} gets a mission.",
+   "3": "Weight three: the hero starts with 3 cards.",
+   "4": "Weight four: two chances to take a move back.",
+   "5": "Weight five: {side} plays without the bar.",
+   "6": "Weight six: more gems for the hero.",
+   "7": "Weight seven: a second mission for {side}.",
+   "8": "Weight eight: four take-backs and my favour.",
+   "9": "Weight nine: the hero starts with 4 cards.",
+   "10": "Weight ten: {side} plays without the f pawn.",
+   "11": "Weight eleven: {side} plays without a knight.",
+   "12": "Weight twelve: {side} plays without a rook."
+  },
+  "step_removed": "That weight comes off: {step}.",
+  "level": "The scales hang level. Just plain chess.",
+  "full": "No weights left. Now it is up to you.",
+  "tease_dad": [
+   "The scales are not angry. Just fair.",
+   "Heavier boots suit you.",
+   "Do not look at me. The scales decide.",
+   "A strong player carries a weight with a smile."
+  ],
+  "veto_ask": "Not this weight? Each may refuse one a season.",
+  "veto_done": "Refused. Then the next weight it is.",
+  "veto_used": "You already refused one this season.",
+  "season_end": [
+   "Ten games played. Here is your trophy.",
+   "The season is over. Two names on one cup."
+  ],
+  "season_score": "{child} against {side}",
+  "season_look_back": "Good moves then: {first}. Now: {last}.",
+  "season_ideas": "Ideas you found yourself: {count}.",
+  "season_step": "The scales went from {from} to {to}.",
+  "season_skin": "For both of you: {skin}."
+ }
+}

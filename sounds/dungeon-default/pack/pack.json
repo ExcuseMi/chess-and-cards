@@ -1,0 +1,893 @@
+{
+ "id": "dungeon-default",
+ "name": {
+  "en": "Dungeon (default)",
+  "nl": "Kerker (standaard)"
+ },
+ "events": {
+  "achievement": [
+   "achievement.ogg"
+  ],
+  "ambient_loop": [
+   "ambient_loop.ogg"
+  ],
+  "app_start": [
+   "app_start.ogg"
+  ],
+  "attack_bishop": [
+   "attack_bishop.ogg",
+   "attack_bishop_2.ogg",
+   "attack_bishop_3.ogg"
+  ],
+  "attack_king": [
+   "attack_king.ogg",
+   "attack_king_2.ogg"
+  ],
+  "attack_knight": [
+   "attack_knight.ogg",
+   "attack_knight_2.ogg",
+   "attack_knight_3.ogg"
+  ],
+  "attack_pawn": [
+   "attack_pawn.ogg",
+   "attack_pawn_2.ogg",
+   "attack_pawn_3.ogg"
+  ],
+  "attack_queen": [
+   "attack_queen.ogg",
+   "attack_queen_2.ogg",
+   "attack_queen_3.ogg"
+  ],
+  "attack_rook": [
+   "attack_rook.ogg",
+   "attack_rook_2.ogg",
+   "attack_rook_3.ogg"
+  ],
+  "back_rank": [
+   "back_rank.ogg"
+  ],
+  "back_rank_mate": [
+   "back_rank_mate.ogg"
+  ],
+  "badge": [
+   "badge.ogg"
+  ],
+  "blunder": [
+   "blunder.ogg",
+   "blunder_2.ogg"
+  ],
+  "blunder_guard_fire": [
+   "blunder_guard_fire.ogg"
+  ],
+  "blunder_guard_ignored": [
+   "blunder_guard_ignored.ogg"
+  ],
+  "board_connected": [
+   "board_connected.ogg"
+  ],
+  "board_lost": [
+   "board_lost.ogg"
+  ],
+  "bot_card_play": [
+   "bot_card_play.ogg",
+   "bot_card_play_2.ogg"
+  ],
+  "bot_level_change": [
+   "bot_level_change.ogg"
+  ],
+  "bot_move_done": [
+   "bot_move_done.ogg",
+   "bot_move_done_2.ogg"
+  ],
+  "bot_move_shown": [
+   "bot_move_shown.ogg",
+   "bot_move_shown_2.ogg"
+  ],
+  "bot_praise": [
+   "bot_praise.ogg",
+   "bot_praise_2.ogg"
+  ],
+  "bot_taunt": [
+   "bot_taunt.ogg",
+   "bot_taunt_2.ogg"
+  ],
+  "bot_thinking": [
+   "bot_thinking.ogg",
+   "bot_thinking_2.ogg"
+  ],
+  "brilliant": [
+   "brilliant.ogg"
+  ],
+  "capture_bishop": [
+   "capture_bishop.ogg",
+   "capture_bishop_2.ogg",
+   "capture_bishop_3.ogg"
+  ],
+  "capture_free": [
+   "capture_free.ogg",
+   "capture_free_2.ogg"
+  ],
+  "capture_king": [
+   "capture_king.ogg",
+   "capture_king_2.ogg"
+  ],
+  "capture_knight": [
+   "capture_knight.ogg",
+   "capture_knight_2.ogg",
+   "capture_knight_3.ogg"
+  ],
+  "capture_pawn": [
+   "capture_pawn.ogg",
+   "capture_pawn_2.ogg",
+   "capture_pawn_3.ogg",
+   "capture_pawn_4.ogg"
+  ],
+  "capture_queen": [
+   "capture_queen.ogg",
+   "capture_queen_2.ogg",
+   "capture_queen_3.ogg"
+  ],
+  "capture_rook": [
+   "capture_rook.ogg",
+   "capture_rook_2.ogg",
+   "capture_rook_3.ogg"
+  ],
+  "capture_sacrifice": [
+   "capture_sacrifice.ogg",
+   "capture_sacrifice_2.ogg"
+  ],
+  "capture_trade": [
+   "capture_trade.ogg",
+   "capture_trade_2.ogg"
+  ],
+  "card_blocked": [
+   "card_blocked.ogg",
+   "card_blocked_2.ogg"
+  ],
+  "card_cancel": [
+   "card_cancel.ogg",
+   "card_cancel_2.ogg",
+   "card_cancel_3.ogg"
+  ],
+  "card_drag": [
+   "card_drag.ogg",
+   "card_drag_2.ogg",
+   "card_drag_3.ogg",
+   "card_drag_4.ogg"
+  ],
+  "card_draw": [
+   "card_draw.ogg",
+   "card_draw_2.ogg",
+   "card_draw_3.ogg",
+   "card_draw_4.ogg"
+  ],
+  "card_draw_epic": [
+   "card_draw_epic.ogg",
+   "card_draw_epic_2.ogg"
+  ],
+  "card_draw_rare": [
+   "card_draw_rare.ogg",
+   "card_draw_rare_2.ogg"
+  ],
+  "card_earned_found": [
+   "card_earned_found.ogg",
+   "card_earned_found_2.ogg"
+  ],
+  "card_earned_mission": [
+   "card_earned_mission.ogg",
+   "card_earned_mission_2.ogg"
+  ],
+  "card_effect_advisor": [
+   "card_effect_advisor.ogg"
+  ],
+  "card_effect_danger_sense": [
+   "card_effect_danger_sense.ogg"
+  ],
+  "card_effect_hourglass": [
+   "card_effect_hourglass.ogg"
+  ],
+  "card_effect_seer": [
+   "card_effect_seer.ogg"
+  ],
+  "card_effect_shield": [
+   "card_effect_shield.ogg"
+  ],
+  "card_effect_time_traveller": [
+   "card_effect_time_traveller.ogg"
+  ],
+  "card_hover": [
+   "card_hover.ogg",
+   "card_hover_2.ogg",
+   "card_hover_3.ogg",
+   "card_hover_4.ogg",
+   "card_hover_5.ogg",
+   "card_hover_6.ogg"
+  ],
+  "card_play": [
+   "card_play.ogg",
+   "card_play_2.ogg",
+   "card_play_3.ogg",
+   "card_play_4.ogg"
+  ],
+  "castle_long": [
+   "castle_long.ogg",
+   "castle_long_2.ogg"
+  ],
+  "castle_lost_rights": [
+   "castle_lost_rights.ogg"
+  ],
+  "castle_short": [
+   "castle_short.ogg",
+   "castle_short_2.ogg"
+  ],
+  "check": [
+   "check.ogg",
+   "check_2.ogg",
+   "check_3.ogg"
+  ],
+  "check_escape": [
+   "check_escape.ogg",
+   "check_escape_2.ogg"
+  ],
+  "checkmate_lose": [
+   "checkmate_lose.ogg",
+   "checkmate_lose_2.ogg"
+  ],
+  "checkmate_win": [
+   "checkmate_win.ogg",
+   "checkmate_win_2.ogg"
+  ],
+  "clock_start": [
+   "clock_start.ogg"
+  ],
+  "clock_switch": [
+   "clock_switch.ogg",
+   "clock_switch_2.ogg",
+   "clock_switch_3.ogg",
+   "clock_switch_4.ogg"
+  ],
+  "comeback": [
+   "comeback.ogg"
+  ],
+  "crit": [
+   "crit.ogg",
+   "crit_2.ogg"
+  ],
+  "custom_position": [
+   "custom_position.ogg"
+  ],
+  "deal": [
+   "deal.ogg",
+   "deal_2.ogg",
+   "deal_3.ogg",
+   "deal_4.ogg",
+   "deal_5.ogg",
+   "deal_6.ogg"
+  ],
+  "deck_shuffle": [
+   "deck_shuffle.ogg",
+   "deck_shuffle_2.ogg",
+   "deck_shuffle_3.ogg"
+  ],
+  "dice_bounce": [
+   "dice_bounce.ogg",
+   "dice_bounce_2.ogg",
+   "dice_bounce_3.ogg",
+   "dice_bounce_4.ogg",
+   "dice_bounce_5.ogg",
+   "dice_bounce_6.ogg"
+  ],
+  "dice_drag": [
+   "dice_drag.ogg",
+   "dice_drag_2.ogg"
+  ],
+  "dice_land": [
+   "dice_land.ogg",
+   "dice_land_2.ogg",
+   "dice_land_3.ogg",
+   "dice_land_4.ogg"
+  ],
+  "dice_pickup": [
+   "dice_pickup.ogg",
+   "dice_pickup_2.ogg",
+   "dice_pickup_3.ogg",
+   "dice_pickup_4.ogg"
+  ],
+  "dice_throw": [
+   "dice_throw.ogg",
+   "dice_throw_2.ogg",
+   "dice_throw_3.ogg"
+  ],
+  "dice_too_weak": [
+   "dice_too_weak.ogg",
+   "dice_too_weak_2.ogg"
+  ],
+  "dice_tumble": [
+   "dice_tumble.ogg",
+   "dice_tumble_2.ogg",
+   "dice_tumble_3.ogg",
+   "dice_tumble_4.ogg",
+   "dice_tumble_5.ogg",
+   "dice_tumble_6.ogg"
+  ],
+  "discovered_attack": [
+   "discovered_attack.ogg"
+  ],
+  "discovered_check": [
+   "discovered_check.ogg"
+  ],
+  "dm_bed": [
+   "dm_bed.ogg",
+   "dm_bed_2.ogg",
+   "dm_bed_3.ogg"
+  ],
+  "domination": [
+   "domination.ogg"
+  ],
+  "double_check": [
+   "double_check.ogg"
+  ],
+  "double_pawn_push": [
+   "double_pawn_push.ogg",
+   "double_pawn_push_2.ogg",
+   "double_pawn_push_3.ogg"
+  ],
+  "draw_50": [
+   "draw_50.ogg"
+  ],
+  "draw_agreed": [
+   "draw_agreed.ogg"
+  ],
+  "draw_material": [
+   "draw_material.ogg"
+  ],
+  "draw_repetition": [
+   "draw_repetition.ogg"
+  ],
+  "en_passant": [
+   "en_passant.ogg",
+   "en_passant_2.ogg"
+  ],
+  "eval_big_drop": [
+   "eval_big_drop.ogg",
+   "eval_big_drop_2.ogg"
+  ],
+  "eval_big_rise": [
+   "eval_big_rise.ogg"
+  ],
+  "eval_soft_drop": [
+   "eval_soft_drop.ogg",
+   "eval_soft_drop_2.ogg"
+  ],
+  "first_blood": [
+   "first_blood.ogg"
+  ],
+  "fork": [
+   "fork.ogg"
+  ],
+  "fumble": [
+   "fumble.ogg",
+   "fumble_2.ogg"
+  ],
+  "fx_card_burn": [
+   "fx_card_burn.ogg",
+   "fx_card_burn_2.ogg"
+  ],
+  "fx_card_flip": [
+   "fx_card_flip.ogg",
+   "fx_card_flip_2.ogg",
+   "fx_card_flip_3.ogg",
+   "fx_card_flip_4.ogg"
+  ],
+  "fx_clang": [
+   "fx_clang.ogg",
+   "fx_clang_2.ogg"
+  ],
+  "fx_crack": [
+   "fx_crack.ogg",
+   "fx_crack_2.ogg"
+  ],
+  "fx_ding": [
+   "fx_ding.ogg",
+   "fx_ding_2.ogg"
+  ],
+  "fx_drum": [
+   "fx_drum.ogg",
+   "fx_drum_2.ogg"
+  ],
+  "fx_shatter": [
+   "fx_shatter.ogg",
+   "fx_shatter_2.ogg"
+  ],
+  "fx_shatter_big": [
+   "fx_shatter_big.ogg",
+   "fx_shatter_big_2.ogg"
+  ],
+  "fx_sink": [
+   "fx_sink.ogg",
+   "fx_sink_2.ogg"
+  ],
+  "fx_slash": [
+   "fx_slash.ogg",
+   "fx_slash_2.ogg"
+  ],
+  "fx_sparkle": [
+   "fx_sparkle.ogg",
+   "fx_sparkle_2.ogg"
+  ],
+  "fx_tick": [
+   "fx_tick.ogg",
+   "fx_tick_2.ogg"
+  ],
+  "fx_whoosh": [
+   "fx_whoosh.ogg",
+   "fx_whoosh_2.ogg"
+  ],
+  "game_review": [
+   "game_review.ogg"
+  ],
+  "good_move": [
+   "good_move.ogg",
+   "good_move_2.ogg",
+   "good_move_3.ogg"
+  ],
+  "hand_full": [
+   "hand_full.ogg",
+   "hand_full_2.ogg"
+  ],
+  "handout": [
+   "handout.ogg",
+   "handout_2.ogg",
+   "handout_3.ogg"
+  ],
+  "hanging_piece": [
+   "hanging_piece.ogg",
+   "hanging_piece_2.ogg"
+  ],
+  "idle_attract": [
+   "idle_attract.ogg"
+  ],
+  "illegal_in_check": [
+   "illegal_in_check.ogg",
+   "illegal_in_check_2.ogg"
+  ],
+  "illegal_move": [
+   "illegal_move.ogg",
+   "illegal_move_2.ogg"
+  ],
+  "increment": [
+   "increment.ogg",
+   "increment_2.ogg"
+  ],
+  "king_walk": [
+   "king_walk.ogg"
+  ],
+  "lift_bishop": [
+   "lift_bishop.ogg",
+   "lift_bishop_2.ogg",
+   "lift_bishop_3.ogg",
+   "lift_bishop_4.ogg",
+   "lift_bishop_5.ogg"
+  ],
+  "lift_king": [
+   "lift_king.ogg",
+   "lift_king_2.ogg",
+   "lift_king_3.ogg",
+   "lift_king_4.ogg"
+  ],
+  "lift_knight": [
+   "lift_knight.ogg",
+   "lift_knight_2.ogg",
+   "lift_knight_3.ogg",
+   "lift_knight_4.ogg",
+   "lift_knight_5.ogg"
+  ],
+  "lift_pawn": [
+   "lift_pawn.ogg",
+   "lift_pawn_2.ogg",
+   "lift_pawn_3.ogg",
+   "lift_pawn_4.ogg",
+   "lift_pawn_5.ogg",
+   "lift_pawn_6.ogg"
+  ],
+  "lift_queen": [
+   "lift_queen.ogg",
+   "lift_queen_2.ogg",
+   "lift_queen_3.ogg",
+   "lift_queen_4.ogg",
+   "lift_queen_5.ogg"
+  ],
+  "lift_rook": [
+   "lift_rook.ogg",
+   "lift_rook_2.ogg",
+   "lift_rook_3.ogg",
+   "lift_rook_4.ogg",
+   "lift_rook_5.ogg"
+  ],
+  "long_think": [
+   "long_think.ogg"
+  ],
+  "low_time_10s": [
+   "low_time_10s.ogg"
+  ],
+  "low_time_30s": [
+   "low_time_30s.ogg"
+  ],
+  "mana_gain": [
+   "mana_gain.ogg",
+   "mana_gain_2.ogg",
+   "mana_gain_3.ogg",
+   "mana_gain_4.ogg",
+   "mana_gain_5.ogg"
+  ],
+  "mana_spend": [
+   "mana_spend.ogg",
+   "mana_spend_2.ogg",
+   "mana_spend_3.ogg"
+  ],
+  "mate_with_knight": [
+   "mate_with_knight.ogg"
+  ],
+  "mate_with_pawn": [
+   "mate_with_pawn.ogg"
+  ],
+  "menu_back": [
+   "menu_back.ogg",
+   "menu_back_2.ogg",
+   "menu_back_3.ogg"
+  ],
+  "menu_select": [
+   "menu_select.ogg",
+   "menu_select_2.ogg",
+   "menu_select_3.ogg"
+  ],
+  "missed_win": [
+   "missed_win.ogg"
+  ],
+  "mission_done": [
+   "mission_done.ogg"
+  ],
+  "mission_failed": [
+   "mission_failed.ogg"
+  ],
+  "mission_progress": [
+   "mission_progress.ogg"
+  ],
+  "mission_shown": [
+   "mission_shown.ogg"
+  ],
+  "move_quiet": [
+   "move_quiet.ogg",
+   "move_quiet_2.ogg",
+   "move_quiet_3.ogg",
+   "move_quiet_4.ogg"
+  ],
+  "opponent_card_play": [
+   "opponent_card_play.ogg",
+   "opponent_card_play_2.ogg"
+  ],
+  "orientation_flip": [
+   "orientation_flip.ogg"
+  ],
+  "pack_download_done": [
+   "pack_download_done.ogg"
+  ],
+  "pawn_on_7th": [
+   "pawn_on_7th.ogg"
+  ],
+  "piece_knocked": [
+   "piece_knocked.ogg",
+   "piece_knocked_2.ogg",
+   "piece_knocked_3.ogg"
+  ],
+  "pin": [
+   "pin.ogg"
+  ],
+  "place": [
+   "place.ogg",
+   "place_2.ogg",
+   "place_3.ogg",
+   "place_4.ogg",
+   "place_5.ogg",
+   "place_6.ogg",
+   "place_7.ogg",
+   "place_8.ogg"
+  ],
+  "promotion_queen": [
+   "promotion_queen.ogg"
+  ],
+  "question_open": [
+   "question_open.ogg",
+   "question_open_2.ogg"
+  ],
+  "question_wrong": [
+   "question_wrong.ogg",
+   "question_wrong_2.ogg",
+   "question_wrong_3.ogg"
+  ],
+  "quick_move": [
+   "quick_move.ogg"
+  ],
+  "rematch": [
+   "rematch.ogg"
+  ],
+  "resign": [
+   "resign.ogg"
+  ],
+  "roll_high": [
+   "roll_high.ogg",
+   "roll_high_2.ogg"
+  ],
+  "roll_low": [
+   "roll_low.ogg",
+   "roll_low_2.ogg"
+  ],
+  "roll_mid": [
+   "roll_mid.ogg",
+   "roll_mid_2.ogg"
+  ],
+  "sensor_glitch": [
+   "sensor_glitch.ogg"
+  ],
+  "setup_done": [
+   "setup_done.ogg"
+  ],
+  "setup_progress": [
+   "setup_progress.ogg"
+  ],
+  "setup_start": [
+   "setup_start.ogg",
+   "setup_start_2.ogg"
+  ],
+  "short_game_end": [
+   "short_game_end.ogg"
+  ],
+  "skewer": [
+   "skewer.ogg"
+  ],
+  "smothered_mate": [
+   "smothered_mate.ogg"
+  ],
+  "stalemate": [
+   "stalemate.ogg"
+  ],
+  "streak_2": [
+   "streak_2.ogg"
+  ],
+  "streak_3": [
+   "streak_3.ogg"
+  ],
+  "streak_4": [
+   "streak_4.ogg"
+  ],
+  "streak_5plus": [
+   "streak_5plus.ogg"
+  ],
+  "takeback": [
+   "takeback.ogg",
+   "takeback_2.ogg"
+  ],
+  "think_first_hit": [
+   "think_first_hit.ogg"
+  ],
+  "threat_found_self": [
+   "threat_found_self.ogg"
+  ],
+  "threat_sense": [
+   "threat_sense.ogg",
+   "threat_sense_2.ogg"
+  ],
+  "timeout": [
+   "timeout.ogg"
+  ],
+  "toggle": [
+   "toggle.ogg",
+   "toggle_2.ogg",
+   "toggle_3.ogg"
+  ],
+  "trapped_piece": [
+   "trapped_piece.ogg"
+  ],
+  "turn_change": [
+   "turn_change.ogg",
+   "turn_change_2.ogg",
+   "turn_change_3.ogg",
+   "turn_change_4.ogg"
+  ],
+  "underpromotion": [
+   "underpromotion.ogg"
+  ],
+  "underpromotion_bishop": [
+   "underpromotion_bishop.ogg"
+  ],
+  "underpromotion_knight": [
+   "underpromotion_knight.ogg"
+  ],
+  "underpromotion_rook": [
+   "underpromotion_rook.ogg"
+  ],
+  "update_available": [
+   "update_available.ogg"
+  ],
+  "wrong_bot_move": [
+   "wrong_bot_move.ogg",
+   "wrong_bot_move_2.ogg"
+  ]
+ },
+ "tiers": {
+  "achievement": "I",
+  "ambient_loop": "A",
+  "app_start": "C",
+  "attack_bishop": "I",
+  "attack_king": "I",
+  "attack_knight": "I",
+  "attack_pawn": "I",
+  "attack_queen": "I",
+  "attack_rook": "I",
+  "back_rank": "I",
+  "back_rank_mate": "C",
+  "badge": "I",
+  "blunder": "I",
+  "blunder_guard_fire": "I",
+  "blunder_guard_ignored": "I",
+  "board_connected": "I",
+  "board_lost": "I",
+  "bot_card_play": "I",
+  "bot_level_change": "F",
+  "bot_move_done": "F",
+  "bot_move_shown": "F",
+  "bot_praise": "F",
+  "bot_taunt": "F",
+  "bot_thinking": "A",
+  "brilliant": "C",
+  "capture_bishop": "I",
+  "capture_free": "I",
+  "capture_king": "I",
+  "capture_knight": "I",
+  "capture_pawn": "I",
+  "capture_queen": "I",
+  "capture_rook": "I",
+  "capture_sacrifice": "I",
+  "capture_trade": "I",
+  "card_blocked": "F",
+  "card_cancel": "F",
+  "card_drag": "F",
+  "card_draw": "I",
+  "card_draw_epic": "C",
+  "card_draw_rare": "I",
+  "card_earned_found": "I",
+  "card_earned_mission": "I",
+  "card_effect_advisor": "I",
+  "card_effect_danger_sense": "I",
+  "card_effect_hourglass": "I",
+  "card_effect_seer": "I",
+  "card_effect_shield": "I",
+  "card_effect_time_traveller": "I",
+  "card_hover": "F",
+  "card_play": "I",
+  "castle_long": "I",
+  "castle_lost_rights": "F",
+  "castle_short": "I",
+  "check": "I",
+  "check_escape": "F",
+  "checkmate_lose": "C",
+  "checkmate_win": "C",
+  "clock_start": "F",
+  "clock_switch": "F",
+  "comeback": "C",
+  "crit": "C",
+  "custom_position": "F",
+  "deal": "F",
+  "deck_shuffle": "I",
+  "dice_bounce": "F",
+  "dice_drag": "A",
+  "dice_land": "I",
+  "dice_pickup": "F",
+  "dice_throw": "F",
+  "dice_too_weak": "F",
+  "dice_tumble": "F",
+  "discovered_attack": "I",
+  "discovered_check": "I",
+  "dm_bed": "A",
+  "domination": "I",
+  "double_check": "I",
+  "double_pawn_push": "F",
+  "draw_50": "I",
+  "draw_agreed": "I",
+  "draw_material": "I",
+  "draw_repetition": "I",
+  "en_passant": "I",
+  "eval_big_drop": "C",
+  "eval_big_rise": "I",
+  "eval_soft_drop": "F",
+  "first_blood": "I",
+  "fork": "I",
+  "fumble": "C",
+  "fx_card_burn": "F",
+  "fx_card_flip": "F",
+  "fx_clang": "F",
+  "fx_crack": "F",
+  "fx_ding": "F",
+  "fx_drum": "F",
+  "fx_shatter": "F",
+  "fx_shatter_big": "F",
+  "fx_sink": "F",
+  "fx_slash": "F",
+  "fx_sparkle": "F",
+  "fx_tick": "F",
+  "fx_whoosh": "F",
+  "game_review": "I",
+  "good_move": "I",
+  "hand_full": "I",
+  "handout": "I",
+  "hanging_piece": "I",
+  "idle_attract": "A",
+  "illegal_in_check": "I",
+  "illegal_move": "I",
+  "increment": "F",
+  "king_walk": "F",
+  "lift_bishop": "F",
+  "lift_king": "F",
+  "lift_knight": "F",
+  "lift_pawn": "F",
+  "lift_queen": "F",
+  "lift_rook": "F",
+  "long_think": "A",
+  "low_time_10s": "I",
+  "low_time_30s": "I",
+  "mana_gain": "I",
+  "mana_spend": "I",
+  "mate_with_knight": "C",
+  "mate_with_pawn": "C",
+  "menu_back": "F",
+  "menu_select": "F",
+  "missed_win": "I",
+  "mission_done": "I",
+  "mission_failed": "I",
+  "mission_progress": "I",
+  "mission_shown": "I",
+  "move_quiet": "F",
+  "opponent_card_play": "I",
+  "orientation_flip": "I",
+  "pack_download_done": "F",
+  "pawn_on_7th": "I",
+  "piece_knocked": "I",
+  "pin": "I",
+  "place": "F",
+  "promotion_queen": "C",
+  "question_open": "I",
+  "question_wrong": "F",
+  "quick_move": "F",
+  "rematch": "I",
+  "resign": "C",
+  "roll_high": "I",
+  "roll_low": "I",
+  "roll_mid": "I",
+  "sensor_glitch": "F",
+  "setup_done": "I",
+  "setup_progress": "F",
+  "setup_start": "I",
+  "short_game_end": "I",
+  "skewer": "I",
+  "smothered_mate": "C",
+  "stalemate": "C",
+  "streak_2": "I",
+  "streak_3": "I",
+  "streak_4": "I",
+  "streak_5plus": "I",
+  "takeback": "F",
+  "think_first_hit": "I",
+  "threat_found_self": "I",
+  "threat_sense": "I",
+  "timeout": "I",
+  "toggle": "F",
+  "trapped_piece": "I",
+  "turn_change": "F",
+  "underpromotion": "I",
+  "underpromotion_bishop": "I",
+  "underpromotion_knight": "I",
+  "underpromotion_rook": "I",
+  "update_available": "F",
+  "wrong_bot_move": "F"
+ }
+}

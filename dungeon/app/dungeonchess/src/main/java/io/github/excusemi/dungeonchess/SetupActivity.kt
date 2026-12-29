@@ -1,0 +1,1059 @@
+package io.github.excusemi.dungeonchess
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.widget.EditText
+import android.widget.FrameLayout
+import io.github.excusemi.dungeonchess.fx.ui21.Choose
+import io.github.excusemi.dungeonchess.fx.ui21.ChoiceRow
+import io.github.excusemi.dungeonchess.fx.ui21.Enamel
+import io.github.excusemi.dungeonchess.fx.ui21.Engraved
+import io.github.excusemi.dungeonchess.fx.ui21.Key
+import io.github.excusemi.dungeonchess.fx.ui21.PanelDrawable
+import io.github.excusemi.dungeonchess.fx.ui21.LogoLetters
+import io.github.excusemi.dungeonchess.fx.ui21.Spaced
+import io.github.excusemi.dungeonchess.fx.ui21.Painted
+import io.github.excusemi.dungeonchess.fx.ui21.Picture
+import io.github.excusemi.dungeonchess.fx.ui21.Scene
+import io.github.excusemi.dungeonchess.fx.ui21.U
+import io.github.excusemi.evo.chesscore.PieceColor
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+
+const val EXTRA_SETUP = "setup"
+const val EXTRA_AUTOPLAY = "autoplay"
+
+fun Context.prefs() = getSharedPreferences("dungeon", Context.MODE_PRIVATE)
+fun Context.rules(): Rules = Rules.parse(runCatching { assets.open("rules.json").use { it.readBytes().decodeToString() } }.getOrNull())
+
+/**
+ * Home and setup, v2.1 (art/mockups/v21_6_home.png, v21_4_setup.png, v21_4b_setup_more.png; UX-FLOW 3).
+ * Home: PLAY opens the "Nieuw spel" dialog: everything about this one game, filled in with the last choices ([NewGame]),
+ * and one Start key. "Meer" holds every value on its own page. Sound, legend and settings are pages too.
+ */
+class SetupActivity : AppCompatActivity() {
+    private val ASK_BLUETOOTH = 7
+    override fun attachBaseContext(base: android.content.Context) = super.attachBaseContext(io.github.excusemi.dungeonchess.Look.fixedScale(base))
+
+    /** The choices of the "Nieuw spel" dialog; a game is made from them at Start. */
+    private lateinit var ng: NewGame
+    private lateinit var rules: Rules
+    private var updateBox: FrameLayout? = null
+    private lateinit var content: FrameLayout
+    private lateinit var scene: FrameLayout
+    private lateinit var root: FrameLayout
+    private lateinit var sheets: Sheets
+    private lateinit var update: UpdateDialog
+    private var page = Page.HOME
+    /** Opened from the menu of a running game: the same pages, from Settings, without starting another game. */
+    private val inGame by lazy { intent.getBooleanExtra("in_game", false) }
+    /** Opened from Look back: the same pages to choose who plays on from there. Nothing of it is remembered for the next new game. */
+    private val from by lazy { PlayOn.parse(intent.getStringExtra(PLAY_ON)) }
+    private fun loaded() = if (from == null) NewGame.load(this) else Players.load(this).resolve(ng)
+    /** The questions one after another, from PLAY; else the overview is open and one of them is asked again. */
+    private var asking = false
+    private val steps get() = listOf(Page.MODE, Page.OPPONENT) + (if (ng.mode == Mode.ALLIES && ng.two) listOf(Page.CARDS) else emptyList()) + Page.SETUP
+    private fun backOf(p: Page): Page? = when {
+        p in listOf(Page.MODE, Page.OPPONENT, Page.CARDS) && !asking -> if (from != null) Page.PLAY_ON else Page.SETUP
+        p == Page.SETUP && asking -> steps[steps.size - 2]
+        p == Page.PLAYERS -> playersBack
+        !inGame -> p.back
+        p == Page.SETTINGS || p == Page.BOOK -> null
+        else -> if (p.back == Page.HOME) Page.SETTINGS else p.back
+    }
+    /** After an answer: the next question, or back to the overview. */
+    private fun next(p: Page) = show(if (from != null) Page.PLAY_ON else if (asking) steps[steps.indexOf(p) + 1] else if (p == Page.MODE && ng.mode == Mode.ALLIES && ng.two) Page.CARDS else Page.SETUP)
+    /** The page of the players: for whom a choice is made (1 or 2), where back leads to and where a choice goes on. */
+    private var picking = 1
+    private var playersBack = Page.HOME
+    private var playersNext: () -> Unit = { show(Page.HOME) }
+    private fun askPlayer(n: Int, back: Page, next: () -> Unit = { show(back) }) { picking = n; playersBack = back; playersNext = next; show(Page.PLAYERS) }
+    private var board: AidlBoard? = null
+    private var boardUp = false
+    /** Looking for the board since then; the first seconds nothing is said, unless a tap asked for it. */
+    private var lookFrom = 0L; private var askedBoard = false
+    private var boardKey: BoardKey? = null; private var boardPlate: FrameLayout? = null; private var toldUp = 0L
+    private val faces by lazy { io.github.excusemi.dungeonchess.fx.hand.CardFaces(this) }
+
+    companion object {
+        private const val PLAY_ON = "play_on"
+        /** From Look back: who plays on from there? */
+        fun playOn(c: Context, p: PlayOn) = c.startActivity(Intent(c, SetupActivity::class.java).putExtra(PLAY_ON, p.json().toString()))
+    }
+
+    /** Every page, the page back leads to, and its key there: home shows a key for each page that names an icon. */
+    enum class Page(val back: Page?, val icon: String? = null, val label: Int = 0) {
+        HOME(null), MODE(HOME), OPPONENT(MODE), CARDS(OPPONENT), SETUP(HOME), MORE(SETUP), LEGEND(HOME, "question", R.string.home_legend), SETTINGS(HOME, "gear", R.string.home_settings), PLAYERS(HOME),
+        ABOUT(SETTINGS), LICENCES(ABOUT), BOOK(HOME), OPENING(BOOK), GAMES(HOME), PLAY_ON(null)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        androidx.core.splashscreen.SplashScreen.Companion.run { installSplashScreen() }
+        super.onCreate(savedInstanceState)
+        rules = rules()
+        io.github.excusemi.dungeonchess.fx.hand.CardInfo.costs = CardType.entries.map { rules.cost(it) }.toIntArray()
+        val firstEver = !prefs().contains("newgame") && !prefs().contains("setup")
+        ng = NewGame.load(this)
+        from?.let { p -> ng = NewGame.parse(savedInstanceState?.getString("ng")) ?: Players.load(this).resolve(p.choices()); page = Page.PLAY_ON }
+        // Automation: the setup as base64 JSON (adb cannot pass quotes easily).
+        intent.getStringExtra("setup64")?.let { intent.putExtra(EXTRA_SETUP, String(android.util.Base64.decode(it, 0))) }
+        val given = intent.takeIf { savedInstanceState == null }?.getStringExtra(EXTRA_SETUP)?.let { GameSetup.parse(it).let { s -> s.preset?.let { p -> rules.apply(p, s) } ?: rules.quick(it, s) } }
+        if (given != null) { ng = NewGame.from(given, ng).modern().let { if (BuildConfig.DEBUG) it else it.offered(rules) }; save() }
+        // Automation and Settings: straight to the Proefrit.
+        if (savedInstanceState == null && intent.getBooleanExtra("proefrit", false)) startActivity(Intent(this, ProefritActivity::class.java))
+        if (given != null && intent.getBooleanExtra("start", false)) start(intent.getBooleanExtra(EXTRA_AUTOPLAY, false), given)
+        else if (firstEver && given == null && !intent.getBooleanExtra("proefrit", false) && savedInstanceState == null) {
+            // First run is "Eerste avontuur" (BUILD-SPEC 1.2): no questions, she is White, with lots of cards, against Maia 600.
+            ng = NewGame.FIRST; save()
+            startActivity(Intent(this, GameActivity::class.java).putExtra(EXTRA_SETUP, ng.build(rules).toJson().toString()).putExtra("first_adventure", true))
+        }
+        // Before the page is built: the home screen looks for an update at once.
+        Updater.skipLan = intent.getBooleanExtra("skip_lan", false); Updater.testUrl = intent.getStringExtra("update_url")
+        intent.getStringExtra("page")?.let { p -> runCatching { page = Page.valueOf(p.uppercase()) } }
+        // After a change of language: the page it was made on.
+        savedInstanceState?.let { b -> b.getString("page")?.let { p -> runCatching { page = Page.valueOf(p) } }; asking = b.getBoolean("asking"); picking = b.getInt("picking", 1)
+            b.getString("back")?.let { p -> runCatching { playersBack = Page.valueOf(p) }; playersNext = { show(playersBack) } } }
+        sheets = Sheets(this) { backOf(page)?.let(::show) ?: finish() }
+        build()
+    }
+
+    override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); out.putString("page", page.name); if (from != null) out.putString("ng", ng.toJson().toString()); out.putBoolean("asking", asking); out.putInt("picking", picking); out.putString("back", playersBack.name) }
+
+    /** "Aanpassen" on the end screen comes back here with the dialog. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        ng = NewGame.load(this)
+        intent.getStringExtra("page")?.let { p -> runCatching { Page.valueOf(p.uppercase()).let { if (it == Page.HOME) asking = false; show(it) } } }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Updater.listener = { runOnUiThread { showUpdate() } }
+        if (!inGame && from == null) Updater.check(applicationContext, manual = false)
+        // The boss's first turn does not have to wait for the network then.
+        content.postDelayed({ kotlin.concurrent.thread(name = "warm") { Engines.warm(applicationContext) } }, 500)
+        update.resumed()
+        askedBoard = false; findBoard()
+        hand.post(guideTick)
+        // Back from a game: the level may have been chosen there.
+        ng = loaded()
+        if (::content.isInitialized && page == Page.HOME) show(Page.HOME)
+    }
+
+    /** Connects to the board, again after a tap on "no board found". */
+    private var askedBluetooth = false
+    override fun onRequestPermissionsResult(code: Int, names: Array<out String>, results: IntArray) { super.onRequestPermissionsResult(code, names, results); if (code == ASK_BLUETOOTH && AirWire.allowed(this)) findBoard() }
+    private fun findBoard() {
+        // Once by itself, and again at every tap on "no board found".
+        if (AidlBoard.air(this) && !AirWire.allowed(this) && !askedBluetooth) { askedBluetooth = true; requestPermissions(AirWire.needed, ASK_BLUETOOTH) }
+        board?.close(); boardUp = false; lookFrom = android.os.SystemClock.uptimeMillis()
+        board = AidlBoard.create(this) { up -> runOnUiThread { if (boardUp && !up) { lookFrom = android.os.SystemClock.uptimeMillis(); askedBoard = false }; boardUp = up; showBoard() } }.also {
+            it.brightness = getSharedPreferences("settings", MODE_PRIVATE).getFloat(Bright.KEY, Bright.DEFAULT).toDouble()
+            it.setPlacementListener { p, now -> runOnUiThread { readBoard(p, now) } }; it.open()
+        }
+        showBoard()
+    }
+
+    // ---------- the board while the dialog is open: help with setting up ----------
+    private val setUp = SetupLights()
+    private var guideBox: FrameLayout? = null
+    private var titleView: View? = null
+    private val hand = android.os.Handler(android.os.Looper.getMainLooper())
+    private val guideTick = object : Runnable { override fun run() { showGuide(); hand.postDelayed(this, 100) } }
+
+    /** The brightness was changed: the board shows it for a moment. */
+    private var brightAt = -10_000L
+    private val sample = io.github.excusemi.evo.chesscore.LedFrame(IntArray(64).also { a -> listOf(Meaning.YOURS, Meaning.DANGER, Meaning.GOOD, Meaning.HIS_MOVE).forEachIndexed { i, c -> a[26 + i] = c.led; a[34 + i] = c.led } })
+
+    /** The hidden picture of all colours is on ([Meaning.picture]); it ends with the page. */
+    private var colours = false
+
+    private fun showGuide() {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (colours && page == Page.ABOUT) { board?.setLeds(io.github.excusemi.evo.chesscore.LedFrame(Meaning.picture)); return }
+        openingPage?.takeIf { !inGame }?.let { board?.setLeds(it.lights(now)); return }
+        if (now - brightAt < 4000) { board?.setLeds(sample); return }
+        val here = page == Page.SETUP && !inGame && boardUp; val c = setUp.lights(now)
+        val s = setUp.step?.takeIf { here }
+        val on = s != null && !s.done
+        guideBox?.let { b -> b.visibility = if (on) View.VISIBLE else View.GONE; if (on) (b.getChildAt(0) as SetPiecesView).show(s!!, setUp.on) }
+        titleView?.visibility = if (on) View.INVISIBLE else View.VISIBLE
+        board?.setLeds(io.github.excusemi.evo.chesscore.LedFrame(if (on) c else IntArray(64)))
+    }
+
+    private fun readBoard(p: String, now: Long) {
+        if (inGame) return
+        bookPage?.board(p); openingPage?.board(p)
+        if (setUp.read(p, now, page == Page.SETUP)) io.github.excusemi.dungeonchess.fx.sound.SoundEngine.event(Ev.SETUP_DONE)
+    }
+
+    override fun onStop() { hand.removeCallbacks(guideTick); setUp.forget(); Updater.listener = null; board?.close(); board = null; boardUp = false; super.onStop() }
+
+    private fun save() { if (from == null) NewGame.save(this, ng) }
+
+    private fun resume(r: org.json.JSONObject) {
+        val i = Intent(this, GameActivity::class.java).putExtra(EXTRA_SETUP, r.getJSONObject("setup").toString()).putExtra("resume_fen", r.getString("fen"))
+            .putExtra("resume_state", r.optJSONObject("state")?.toString()).putExtra("resume_id", r.optString("id"))
+        startActivity(i)
+    }
+
+    private fun start(autoplay: Boolean, setup: GameSetup = ng.build(rules)) {
+        save()
+        val i = Intent(this, GameActivity::class.java).putExtra(EXTRA_SETUP, (if (setup.foe.isEmpty()) setup.drawn(kotlin.random.Random.Default) else setup).toJson().toString()).putExtra(EXTRA_AUTOPLAY, autoplay)
+        // Test and demo hooks pass through (emulator runs).
+        for (k in listOf("demo_hand", "demo_hand_black", "demo_rolls", "demo_mood", "resume_fen")) intent.getStringExtra(k)?.let { i.putExtra(k, it) }
+        intent.getIntExtra("demo_sleep", 0).let { if (it > 0) i.putExtra("demo_sleep", it) }
+        for (k in listOf("demo_bot_card", "placeholder_fx")) if (intent.getBooleanExtra(k, false)) i.putExtra(k, true)
+        startActivity(i)
+    }
+
+    private fun build() {
+        Look.immersive(this)
+        U.init(this)
+        root = FrameLayout(this)
+        scene = FrameLayout(this); root.addView(scene, FrameLayout.LayoutParams(-1, -1))
+        content = FrameLayout(this).apply { clipChildren = false }
+        root.addView(content, FrameLayout.LayoutParams(-1, -1))
+        setContentView(root)
+        // Before the first page: home shows whether there is a newer version.
+        update = UpdateDialog(this, sheets, root)
+        show(page)
+    }
+
+    private fun show(p: Page) {
+        if (p == Page.SETUP && page != p) setUp.arrive()
+        page = p; peopleNow = null; colours = false; LedLog.note(System.currentTimeMillis(), "page ${p.name.lowercase()}")
+        content.removeAllViews()
+        // One painted place per kind of page: the gate, the corridor to choose, the library for the rest.
+        val (place, light) = when (p) { Page.HOME -> "bg_start" to 0.95f; Page.MODE, Page.OPPONENT, Page.CARDS -> "bg_choose" to 0.62f; Page.SETUP, Page.MORE, Page.PLAY_ON -> "bg_choose" to 0.45f; Page.BOOK, Page.OPENING -> "bg_book" to 0.95f; else -> "bg_library" to 0.55f }
+        if (scene.tag != "$place$light") { scene.tag = "$place$light"; scene.removeAllViews(); scene.addView(Scene(this, place, light), FrameLayout.LayoutParams(-1, -1)) }
+        bookPage = null; openingPage = null; updateBox = null; boardKey = null; boardPlate = null; guideBox = null; titleView = null
+        when (p) {
+            Page.HOME -> home()
+            Page.MODE -> modePage()
+            Page.OPPONENT -> opponentPage()
+            Page.CARDS -> cardsPage()
+            Page.SETUP -> setupSheet()
+            Page.MORE -> more()
+            Page.SETTINGS -> settingsPage()
+            Page.LEGEND -> legendPage()
+            Page.PLAYERS -> playersPage()
+            Page.ABOUT -> aboutPage()
+            Page.LICENCES -> licencePage()
+            Page.BOOK -> bookPage()
+            Page.OPENING -> openingPage()
+            Page.GAMES -> gamesPage()
+            Page.PLAY_ON -> playOnPage()
+        }
+        // The same place on every page, also on home (there it leaves the app).
+        BackKey.add(content) { sheets.back() }
+    }
+
+    // ---------- small layout helpers (mockup px: 1 px = 1 dp on the Evo) ----------
+    private fun lp(w: Int, h: Int) = FrameLayout.LayoutParams(if (w > 0) U.ipx(w) else w, if (h > 0) U.ipx(h) else h)
+    private fun at(host: FrameLayout, v: View, x: Int, y: Int, w: Int, h: Int) = host.addView(v, lp(w, h).apply { leftMargin = U.ipx(x); topMargin = U.ipx(y) })
+    private fun text(size: Int, color: Int = U.BONE, bold: Boolean = false) = io.github.excusemi.dungeonchess.fx.ui21.kitText(this, U.px(size), color, bold)
+    private fun s(id: String) = str(id)
+
+    // ---------- the choices ----------
+    /** A choice in the dialog: remembered at once, and the page shows it. */
+    private fun choose(n: NewGame) { ng = n; save(); show(page) }
+    private fun foe() = from?.boss(ng) ?: Boss.of(ng.level)
+    private fun nameOf(player: Int): String = when {
+        player == 2 && !ng.two -> foe().label(this)
+        else -> (if (player == 1) ng.name1 else ng.name2).ifEmpty { if (ng.two) getString(R.string.player_n, player) else getString(R.string.you) }
+    }
+    private fun modeName(m: Mode) = s("mode_" + m.name.lowercase())
+    private fun amountName(a: Amount) = getString(if (a == Amount.ON) R.string.on else R.string.off)
+    private fun amountLine(a: Amount) = rules.allies(a).let { if (!it.cards) getString(R.string.amount_none_line) else if (it.earlyUntil > 0) getString(R.string.amount_empty_line, it.earlyEvery) else resources.getQuantityString(R.plurals.amount_line, it.startCards, it.startCards, it.drawEvery) }
+
+    // ---------- Home (v21_6) ----------
+    private fun home() {
+        // A phone: the same page, closer together, so that the plate about the board and the newer version still fit.
+        val host = content; val ph = PhoneTable.page(this); val less = ph?.let { ((1560 - it).coerceAtLeast(0) + 6) / 7 } ?: 0; val row = if (ph == null) 116 else 100 - less; val gap = if (ph == null) 12 else 8
+        // The stone floor as dark as the rest.
+        at(host, View(this).apply { background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0, 0xB0060810.toInt(), 0xD8060810.toInt())) }, 0, 1480, 720, 440)
+        at(host, android.widget.ImageView(this).apply { setImageResource(R.drawable.logo_fan); contentDescription = "logo" }, 50, 90, 620, 388)
+        at(host, LogoLetters(this).apply { contentDescription = "title" }, 0, 440, 720, 280)
+        // In English it would only say the name again.
+        if (getString(R.string.app_line).isNotEmpty()) at(host, Spaced(this, getString(R.string.app_line).uppercase(), 24f, 0xFFD9A866.toInt(), 420f), 60, 702, 600, 40)
+        val play = Key(this, Key.Kind.GOLD, getString(R.string.zoom_play), labelSize = 80f).apply {
+            contentDescription = "play"; setOnClickListener { asking = true; show(Page.MODE) }
+        }
+        at(host, play, 60, if (ph == null) 966 else 862 - less, 600, if (ph == null) 190 else 148 - less)
+        val me = people.of(ng.who1)
+        at(host, plate(me, if (me == null && people.list.isEmpty()) getString(R.string.who_plays) else null, if (me == null) getString(if (people.list.isEmpty()) R.string.player_first else R.string.player_change) else levels(me, 1)).apply {
+            contentDescription = "player"; setOnClickListener { askPlayer(1, Page.HOME) } }, 60, if (ph == null) 798 else 714, 600, if (ph == null) 146 else 140 - less)
+        var y = if (ph == null) 1178 else 1020 - 2 * less
+        Saved.of(this, ng.who1)?.let { r ->
+            at(host, Key(this, Key.Kind.SLATE, getString(R.string.resume_short), labelSize = 36f).apply { contentDescription = "resume"; setOnClickListener { resume(r) } }, 60, y, 600, if (ph == null) 108 else row); y += if (ph == null) 126 else row + gap
+        }
+        // The other pages, side by side.
+        for ((i, p) in Page.entries.filter { it.back == Page.HOME && it.icon != null }.withIndex()) at(host, Key(this, Key.Kind.SLATE, getString(p.label), p.icon, labelSize = 36f, iconSize = 60f).apply {
+            leftAligned = true; contentDescription = p.name.lowercase(); setOnClickListener { show(p) }
+        }, 60 + i * 306, y, 294, row)
+        y += row + gap
+        at(host, Key(this, Key.Kind.SLATE, getString(R.string.games_short), "list", labelSize = 36f, iconSize = 48f).apply { leftAligned = true; contentDescription = "games"; setOnClickListener { show(Page.GAMES) } }, 60, y, 266, row)
+        at(host, Key(this, Key.Kind.SLATE, getString(R.string.book_short), "book", labelSize = 36f, iconSize = 48f).apply { leftAligned = true; contentDescription = "opening_book"; setOnClickListener { BookPage.forget(); show(Page.BOOK) } }, 338, y, 322, row)
+        y += row + gap
+        // The board: a key as large as "back" on the other side; only when it is not there a plate says so.
+        val find = { if (boardUp) toldUp = android.os.SystemClock.uptimeMillis() else askedBoard = true; if (boardUp) showBoard() else {
+            askedBluetooth = false
+            if (AidlBoard.air(this) && AirWire.allowed(this) && !AirWire.on(this)) runCatching { @Suppress("DEPRECATION", "MissingPermission") startActivityForResult(Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE), ASK_BLUETOOTH) }
+            findBoard() } }
+        boardKey = BoardKey(this).also { k -> k.setOnClickListener { find() }; at(host, k, 720 - BackKey.X - BackKey.W, BackKey.Y, BackKey.W, BackKey.H) }
+        boardPlate = FrameLayout(this).also { p -> p.background = io.github.excusemi.dungeonchess.fx.ui21.PanelDrawable(); p.setOnClickListener { find() }; at(host, p, 60, y, 600, if (ph == null) 108 else row) }
+        showBoard()
+        // As wide as PLAY, to be tapped anywhere.
+        val ub = FrameLayout(this); updateBox = ub
+        at(host, ub, 60, if (ph == null) 1664 else y + row + gap, 600, if (ph == null) 108 else row); showUpdate()
+        Updater.check(applicationContext, manual = false)
+        // Numbers from before there were players: asked once, by itself; after that they wait on the page of the players.
+        if (!people.asked && old() != null && !sheets.open) { people.asked = true; Players.save(this, people); askOld() }
+    }
+
+    /** The player, how it went ([CourseView]) and his games, the last one first; a tap looks back at one. */
+    private fun gamesPage() {
+        pageFrame(getString(R.string.games_title), null, top = 150)
+        val into = rows; val who = ng.who1; val dir = java.io.File(filesDir, "replays")
+        Tape.writer.execute {
+            val l = Replay.games(dir, who); val past = PastBook.open(this).of(who).filter { it.real }
+            runOnUiThread { if (!isDestroyed && page == Page.GAMES && rows === into) gamesOf(who, l, past) }
+        }
+    }
+    private fun gamesOf(who: String, tapes: List<Pair<org.json.JSONObject, GameSetup>>, past: List<Past>) {
+        val me = people.of(who); val into = rows
+        val modes = past.asReversed().map { it.mode }.distinct(); var mode = modes.firstOrNull(); var zoom = Course.Zoom.GAMES
+        val top = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }; val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        into.addView(top, LinearLayout.LayoutParams(-1, -2)); into.addView(list, LinearLayout.LayoutParams(-1, -2))
+        // Every game once, also one whose tape has gone.
+        val taped = tapes.map { it.first.optString("id") }.toSet()
+        val every: List<Triple<Long, String, () -> View>> = (tapes.map { (o, s) -> Triple(o.optLong("started"), o.optString("id")) { gameRow(o, s, who) } } + past.filter { it.id !in taped }.map { g -> Triple(g.time, g.id) { pastRow(g) } }).sortedByDescending { it.first }
+        fun fill(only: Set<String>?) {
+            list.removeAllViews(); val l = if (only == null) every else every.filter { it.second in only }; var n = 0
+            fun more() {
+                val from = n; n = minOf(l.size, n + 30)
+                for (i in from until n) runCatching { l[i].third() }.getOrNull()?.let { v -> v.contentDescription = "game_$i"; list.addView(v, LinearLayout.LayoutParams(U.ipx(680), U.ipx(186)).apply { leftMargin = U.ipx(20); topMargin = U.ipx(if (i == 0) 20 else 12) }) }
+                if (n < l.size) list.addView(Key(this, Key.Kind.SLATE, getString(R.string.games_more), labelSize = 36f).apply { contentDescription = "games_more"; setOnClickListener { list.removeView(this); more() } }, LinearLayout.LayoutParams(U.ipx(420), U.ipx(100)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = U.ipx(16) })
+            }
+            more()
+        }
+        fun chart() {
+            top.removeAllViews(); val m = mode; val mine = past.filter { it.mode == m }
+            val now = if (m == null) null else Ratings.load(this).of(who)?.get(m)?.takeIf { it.games > 0 }
+            val line = if (now == null) "" else getString(R.string.rating_seat, now.value)
+            top.addView(PlayerPlate(this, PlayerPics.of(this, me?.pic), me?.name ?: getString(R.string.guest), line, false).apply { contentDescription = "course_player" }, LinearLayout.LayoutParams(U.ipx(440), U.ipx(116)).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = U.ipx(12) })
+            fun row(v: View, h: Int, y: Int) = top.addView(v, LinearLayout.LayoutParams(U.ipx(680), if (h < 0) h else U.ipx(h)).apply { leftMargin = U.ipx(20); topMargin = U.ipx(y) })
+            if (m == null) { if (every.isEmpty()) row(text(30, U.BONE).apply { text = getString(R.string.games_none); gravity = Gravity.CENTER; contentDescription = "hint" }, -2, 60); return }
+            if (modes.size > 1) row(ChoiceRow(this, modes.sorted().map(::modeName), modes.sorted().indexOf(m), 30f, modes.sorted().map { "course_" + it.name.lowercase() }) { mode = modes.sorted()[it]; fill(null); chart() }, 92, 14)
+            val c = Course(mine, zoom); val said = text(30, U.BONE, bold = true).apply { gravity = Gravity.CENTER; contentDescription = "course_said"; maxLines = 1; background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = U.px(8); setColor(0xA6100C0A.toInt()) }; setAutoSizeTextTypeUniformWithConfiguration(U.ipx(22), U.ipx(30), 1, android.util.TypedValue.COMPLEX_UNIT_PX) }
+            lateinit var view: CourseView
+            view = CourseView(this, c) { k -> said.text = view.said(); fill(k?.games?.map { it.id }?.toSet()) }
+            row(view, if (c.columns.any { it.level != null }) 470 else 270, 14); said.text = view.said(); row(said, 52, 8)
+            if (now != null) row(text(26, U.BONE).apply { text = getString(if (m == Mode.CLASSIC) R.string.level_classic else R.string.level_cards); gravity = Gravity.CENTER; contentDescription = "course_note"; setPadding(U.ipx(12), U.ipx(4), U.ipx(12), U.ipx(6)); background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = U.px(8); setColor(0xA6100C0A.toInt()) } }, -2, 6)
+            // With a handful of games there is nothing to look at from further away.
+            if (mine.size >= 5) row(ChoiceRow(this, listOf(R.string.games_short, R.string.course_weeks, R.string.course_months).map(::getString), zoom.ordinal, 30f, listOf("zoom_games", "zoom_weeks", "zoom_months")) { zoom = Course.Zoom.entries[it]; fill(null); chart() }, 92, 8)
+        }
+        chart(); fill(null)
+    }
+    private fun day(t: Long) = android.text.format.DateFormat.format(android.text.format.DateFormat.getBestDateTimePattern(resources.configuration.locales[0], if (System.currentTimeMillis() - t > 300 * 86_400_000L) "d MMM y" else "d MMM"), t)
+    /** A game of which only the record is left: not to be looked back at. */
+    private fun pastRow(g: Past): View {
+        val boss = g.foe; val p = g.other?.let(people::of); val n = (g.plies + 1) / 2
+        val row = Choose(this, boss?.medal, boss?.let { it.label(this) + " " + g.level } ?: p?.name ?: getString(R.string.guest), day(g.time).toString() + " \u00B7 " + resources.getQuantityString(R.plurals.game_moves, n, n) + "\n" + modeName(g.mode), size = 134, letters = 40, small = 28).apply { margin = 158; if (boss == null) pic = PlayerPics.of(context, p?.pic); isClickable = false }
+        return FrameLayout(this).apply { addView(row, FrameLayout.LayoutParams(-1, -1)); addView(ResultMark(this@SetupActivity, if (g.result > 0) GameMark.WON else if (g.result < 0) GameMark.LOST else GameMark.DRAW), FrameLayout.LayoutParams(U.ipx(150), -1, Gravity.END)) }
+    }
+    private fun gameRow(o: org.json.JSONObject, s: GameSetup, who: String): View {
+        val white = s.white.kind == PlayerKind.HUMAN && s.white.who == who; val other = s[!white]; val won = o.optString("winner")
+        val how = when { !o.has("result") -> GameMark.OPEN; won.isEmpty() -> GameMark.DRAW; (won == "WHITE") == white -> GameMark.WON; else -> GameMark.LOST }
+        val date = day(o.optLong("started"))
+        val n = (Tape.own(o) + 1) / 2; val opening = o.optString("opening").ifEmpty { null }?.let { Openings.word(this, it.substringBefore(":")) }
+        val boss = s.boss(!white); val row = Choose(this, boss?.medal, boss?.let { it.label(this) + " " + other.elo } ?: s.nameOf(this, !white, true),
+            "$date \u00B7 " + resources.getQuantityString(R.plurals.game_moves, n, n) + "\n" + listOfNotNull(modeName(s.mode), if (s.practice) getString(R.string.practice) else opening).joinToString("\n"), size = 134, letters = 40, small = 28).apply {
+            margin = 158; if (other.kind != PlayerKind.MAIA) pic = PlayerPics.of(context, people.of(other.who)?.pic); setOnClickListener { ReplayActivity.open(this@SetupActivity, o.optString("id"), who) } }
+        return FrameLayout(this).apply { addView(row, FrameLayout.LayoutParams(-1, -1)); addView(ResultMark(this@SetupActivity, how), FrameLayout.LayoutParams(U.ipx(150), -1, Gravity.END)) }
+    }
+    enum class GameMark(val word: Int, val color: Int, val cut: Enamel.Cut) { WON(R.string.game_won, Meaning.GOOD.calm, Enamel.Cut.CHECK), LOST(R.string.game_lost, Meaning.DANGER.calm, Enamel.Cut.CROSS), DRAW(R.string.game_draw, Meaning.YOURS.calm, Enamel.Cut.EQUAL), OPEN(R.string.game_open, 0xFF6E6A64.toInt(), Enamel.Cut.DOTS) }
+    /** How a game ended, to be found at a glance: a check, a cross, two equal lines or dots, in enamel of the colour that says so, and the word. */
+    private class ResultMark(c: Context, private val how: GameMark) : View(c) {
+        private val t = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = U.atk(c, true); textAlign = Paint.Align.CENTER; color = U.BONE }
+        override fun onDraw(c: Canvas) {
+            val x = width / 2f - U.px(6); Enamel.sign(c, x, height * 0.41f, U.px(78), how.color, cut = how.cut)
+            val w = context.getString(how.word); t.textSize = U.px(28); if (t.measureText(w) > width - U.px(16)) t.textSize *= (width - U.px(16)) / t.measureText(w)
+            c.drawText(w, x, height * 0.82f, t)
+        }
+    }
+
+    private fun showBoard() {
+        val k = boardKey ?: return; val p = boardPlate ?: return; val now = android.os.SystemClock.uptimeMillis(); hand.removeCallbacks(boardAgain)
+        val left = (if (boardUp) toldUp else lookFrom) + 3000 - now; val fresh = left > 0
+        if (fresh) hand.postDelayed(boardAgain, left + 20)
+        k.set(if (boardUp) true else if (fresh) null else false)
+        k.contentDescription = getString(if (boardUp) R.string.board_connected else if (fresh) R.string.board_looking else R.string.board_missing)
+        p.visibility = if (if (boardUp) fresh && toldUp > 0 else !fresh || askedBoard) View.VISIBLE else View.GONE
+        p.removeAllViews()
+        p.addView(text(28, bold = true).apply { text = k.contentDescription; maxLines = 1; gravity = Gravity.CENTER; contentDescription = "board_plate"
+            if (!boardUp && !fresh) { setCompoundDrawables(android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(BoardKey.NONE); setBounds(0, 0, U.ipx(22), U.ipx(22)) }, null, null, null); compoundDrawablePadding = U.ipx(16) }
+        }, FrameLayout.LayoutParams(-2, -1, Gravity.CENTER))
+    }
+    private val boardAgain = Runnable { showBoard() }
+
+    /** The key to the board: a small chessboard, and under it a lamp: green when it is there, out when it is not; none while looking. */
+    private class BoardKey(context: Context) : FrameLayout(context) {
+        private var there: Boolean? = null
+        fun set(v: Boolean?) { there = v; invalidate() }
+        private val key = Key(context, Key.Kind.SLATE).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO; setOnClickListener { this@BoardKey.performClick() } }
+        init { addView(key, LayoutParams(-1, -1)) }
+        override fun dispatchDraw(c: Canvas) {
+            super.dispatchDraw(c)
+            // The lamp stands free below the board.
+            val q = U.px(10); val x = (width - 4 * q) / 2; val y = (height - U.px(4)) / 2 - U.px(32); Enamel.board(c, x, y, q, 4, U.px(3), Enamel.IVORY, Enamel.SLATE)
+            there?.let { Enamel.lamp(c, width / 2f, y + 4 * q + U.px(19), U.px(18), if (it) THERE else null) }
+        }
+        companion object { val THERE = Color.rgb(104, 176, 112); val NONE = Color.rgb(206, 84, 60) }
+    }
+
+    // ---------- "Nieuw spel": one question on a page, then everything about this one game ----------
+    private fun question(title: String, y: Int = 172) {
+        at(content, Engraved(this, title.uppercase(), 62f, Painted.CREAM), 130 - (if (y > 130) 100 else 0), y, if (y > 130) 660 else 560, 80)
+    }
+
+    private fun modePage() {
+        question(getString(R.string.choose_mode))
+        val two = rules.modes.size == 2
+        for ((i, m) in rules.modes.withIndex()) at(content, Choose(this, "medal_" + m.name.lowercase(), modeName(m), s("mode_" + m.name.lowercase() + "_line"), chosen = ng.mode == m).apply {
+            contentDescription = "mode_" + m.name.lowercase(); setOnClickListener { ng = ng.with(m); save(); next(Page.MODE) }
+        }, 24, if (two) 480 + i * 500 else 450 + i * 420, 672, if (two) 450 else 380)
+        // More than one player: who it is stands at the start of every new game.
+        if (people.list.size > 1 && !inGame) at(content, plate(people.of(ng.who1), null, getString(R.string.player_change)).apply { contentDescription = "player"; setOnClickListener { askPlayer(1, Page.MODE) } }, 60, 284, 600, 146)
+    }
+
+    private fun opponentPage() {
+        question(getString(R.string.choose_opponent), 36)
+        // Who plays, with the number for this kind of game; without any players there is nothing to say yet.
+        val mine = Ratings.load(this).told(ng.who1, ng.mode); val top = if (people.list.isEmpty()) 150 else 268
+        if (people.list.isNotEmpty()) at(content, PlayerPlate(this, PlayerPics.of(this, people.of(ng.who1)?.pic), people.of(ng.who1)?.name ?: getString(R.string.guest),
+            mine?.let { if (it.games == 0) getString(R.string.rating_no_games) else getString(R.string.rating_seat, it.value) }.orEmpty(), pencil = !inGame).apply {
+            contentDescription = "player"; if (!inGame) setOnClickListener { askPlayer(1, Page.OPPONENT) } }, 130, 134, 460, 112)
+        // All of them in sight, also with the player on top.
+        val step = minOf(190, (1884 - top) / (Boss.ALL.size + 1)); val h = step - 14
+        // A phone is less high: they scroll under who plays.
+        val low = PhoneTable.page(this) != null; val y0 = if (low) 6 else top; val list = if (low) FrameLayout(this).apply { setPadding(0, 0, 0, U.ipx(20)) } else content
+        if (low) content.addView(android.widget.ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(list) }, FrameLayout.LayoutParams(-1, -1).apply { topMargin = U.ipx(top - 6) })
+        // From the first game that counted on: the level that is as strong as you. Each animal has a few levels; the exact one is set on the next page.
+        val fits = Ratings.fits(mine)
+        for ((i, b) in Boss.ALL.withIndex()) { val best = fits != null && Boss.of(fits) == b; val mineNow = !ng.two && Boss.of(ng.level) == b
+            at(list, Choose(this, b.medal, b.label(this), (if (best) getString(R.string.recommended, fits) + "\n" else "") + MaiaLevel.range(this, b), chosen = mineNow, size = 150, letters = 44, small = 32).apply {
+                contentDescription = "level_${b.level}"; glow = best; setOnClickListener { ng = ng.copy(two = false, level = if (best) fits!! else if (mineNow) ng.level else b.level); save(); next(Page.OPPONENT) }
+            }, 24, y0 + i * step, 672, h) }
+        at(list, Choose(this, "medal_two", getString(R.string.mode_two), getString(R.string.two_line), chosen = ng.two, size = 150, letters = 44, small = 32).apply {
+            contentDescription = "mode_two"; setOnClickListener { ng = ng.copy(two = true); save()
+                val second = { askPlayer(2, Page.OPPONENT) { next(Page.OPPONENT) } }
+                // Nobody has a name here yet: both are asked. The choices a player brings along never undo "2 players".
+                if (inGame) next(Page.OPPONENT) else if (people.list.isEmpty()) askPlayer(1, Page.OPPONENT) { ng = ng.copy(two = true); save(); second() } else second() }
+        }, 24, y0 + Boss.ALL.size * step + 40, 672, h)
+    }
+
+    /** Card Chess with two players: who has cards. One of them always has. */
+    private fun cardsPage() {
+        question(getString(R.string.choose_cards_two))
+        for (n in 1..2) {
+            val y = 310 + (n - 1) * 480; val a = ng.amount(n)
+            at(content, Choose(this, if (a == Amount.NONE) "medal_classic" else "medal_lots", nameOf(n), amountLine(a), size = 190, small = 32).apply { isClickable = false; contentDescription = "cards_player_$n" }, 24, y, 672, 300)
+            at(content, ChoiceRow(this, listOf(Amount.NONE, Amount.ON).map(::amountName), if (a == Amount.ON) 1 else 0, 34f, listOf("cards_${n}_off", "cards_${n}_on")) { i -> choose(ng.with(n, if (i == 1) Amount.ON else Amount.NONE)) }, 24, y + 316, 672, 104)
+        }
+        at(content, Key(this, Key.Kind.GOLD, getString(R.string.next), labelSize = 64f).apply { contentDescription = "next"; setOnClickListener { next(Page.CARDS) } }, 24, PhoneTable.page(this)?.let { minOf(1400, it - 156) } ?: 1400, 672, 140)
+    }
+
+    /** The opponent on the page of a new game: a tap asks for another one, minus and plus are a level less and more, past the edge of his levels the next animal. */
+    private fun opponent(y: Int) {
+        val b = foe(); val best = Ratings.fits(Ratings.load(this).told(ng.who1, ng.mode)) == ng.level
+        at(content, Choose(this, b.medal, b.label(this), getString(R.string.rating_seat, ng.level) + (if (best) "\n" + getString(R.string.recommended_short) else ""), size = 134, letters = 42, small = 31).apply {
+            margin = 220; glow = best; contentDescription = "change_opponent"; setOnClickListener { asking = false; show(Page.OPPONENT) } }, 20, y, 680, 160)
+        for ((i, by) in listOf(-1, 1).withIndex()) { val to = MaiaLevel.step(ng.level, by)
+            at(content, Key(this, Key.Kind.SLATE, icon = if (by < 0) "minus" else "plus", iconSize = 44f).apply { contentDescription = if (by < 0) "level_down" else "level_up"
+                if (to == null) { isEnabled = false; alpha = 0.35f } else setOnClickListener { choose(ng.copy(level = to)) } }, 488 + i * 102, y + 34, 92, 92) }
+    }
+
+    /** What was chosen, the names and sides, and START. */
+    private fun setupSheet() {
+        val host = content
+        titleView = Engraved(this, getString(if (inGame) R.string.game_settings else R.string.new_game_title).uppercase(), 60f, Painted.CREAM).also { at(host, it, 130, 32, 560, 80) }
+        // The pieces are not ready yet: the title makes room for what to put where.
+        guideBox = FrameLayout(this).apply { visibility = View.GONE; background = PanelDrawable(); setPadding(U.ipx(8), 0, U.ipx(12), 0)
+            addView(SetPiecesView(this@SetupActivity, 76, 28, wide = true), FrameLayout.LayoutParams(-1, -1)) }.also { at(host, it, 130, 14, 570, 112) }
+        var y = 146
+        fun panel(h: Int, desc: String) = FrameLayout(this).apply { background = PanelDrawable(); contentDescription = desc }.also { at(host, it, 20, y, 680, h); y += h + 22 }
+        fun label(r: FrameLayout, t: String, w: Int) = r.addView(text(30, bold = true).apply { text = t; gravity = Gravity.CENTER_VERTICAL; maxLines = 2; if ('\n' in t) setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.px(28)); hyphenationFrequency = 0; ellipsize = android.text.TextUtils.TruncateAt.END }, FrameLayout.LayoutParams(U.ipx(w), -1).apply { leftMargin = U.ipx(24) })
+        // The answers so far; a tap asks that question again.
+        fun answer(medal: String, title: String, line: String, p: Page) {
+            at(host, Choose(this, medal, title, line, size = 134, letters = 42, small = 31).apply { margin = 84; contentDescription = "change_" + p.name.lowercase(); setOnClickListener { asking = false; show(p) } }, 20, y, 680, 160)
+            at(host, Picture(this, "ic_next", 0.62f), 630, y + 56, 50, 50); y += 176
+        }
+        answer("medal_" + ng.mode.name.lowercase(), modeName(ng.mode), "", Page.MODE)
+        if (ng.two) answer("medal_two", getString(R.string.mode_two), "", Page.OPPONENT) else opponent(y).also { y += 176 }
+        if (ng.mode == Mode.ALLIES && ng.two) answer("medal_lots", getString(R.string.row_cards), (1..2).joinToString("\n") { nameOf(it) + ": " + amountName(ng.amount(it)).lowercase() }, Page.CARDS)
+        y += 6
+
+        // Who plays which side: the two seats, then the side of player 1.
+        val oneWhite = ng.side != Side.BLACK
+        val seats = FrameLayout(this); at(host, seats, 0, y, 720, 160); y += 170
+        for (white in listOf(true, false)) {
+            val player = if (white == oneWhite) 1 else 2
+            at(seats, SeatChip(this, white, nameOf(player), getString(if (ng.side == Side.RANDOM) R.string.side_drawn else if (white) R.string.white else R.string.black), null, pencil = !inGame && (player == 1 || ng.two)).apply {
+                // Everybody who can have a number sees it, also before the first game.
+                // Against an animal the other seat is his: his level, not the number of who was player 2 the last time.
+                val who = if (player == 1) ng.who1 else if (ng.two) ng.who2 else ""
+                if (player == 2 && !ng.two) rating = getString(R.string.rating_seat, ng.level)
+                else if (who.isNotEmpty()) rating = getString(R.string.rating_seat, (Ratings.load(context).of(who)?.get(ng.mode) ?: Ratings.Rating()).value)
+                contentDescription = if (white) "seat_white" else "seat_black"
+                if (!inGame && (player == 1 || ng.two)) setOnClickListener { askPlayer(player, Page.SETUP) }
+            }, if (white) 20 else 404, 0, 296, 150)
+        }
+        at(seats, Key(this, Key.Kind.SLATE, icon = "swap", iconSize = 56f).apply {
+            contentDescription = "swap"; setOnClickListener { choose(ng.copy(side = if (ng.side == Side.BLACK) Side.WHITE else Side.BLACK)) }
+        }, 322, 24, 76, 96)
+        val sr = panel(100, "side_row")
+        label(sr, if (ng.two) nameOf(1) + "\n" + getString(R.string.side_plays) else getString(R.string.side_you), 170)
+        at(sr, ChoiceRow(this, listOf(getString(R.string.white), getString(R.string.black), getString(R.string.side_random)), ng.side.ordinal, 30f, Side.entries.map { "side_" + it.name.lowercase() }) { i -> choose(ng.copy(side = Side.entries[i])) }, 192, 8, 476, 86)
+        if (ng.battle && ng.dice) {
+            // The one handicap of Battle.
+            val br = panel(100, "bonus_row"); label(br, getString(R.string.bonus_to), 170)
+            val names = listOf(getString(R.string.nobody), nameOf(1)) + (if (ng.two) listOf(nameOf(2)) else emptyList())
+            at(br, ChoiceRow(this, names, if (ng.bonusTo < names.size) ng.bonusTo else 0, 30f, names.indices.map { "bonus_$it" }) { i -> choose(ng.copy(bonusTo = i)) }, 192, 8, 476, 86)
+        }
+
+        // What else is set under "Meer" is said on its key, so nothing is hidden.
+        at(host, Key(this, Key.Kind.SLATE, getString(R.string.more) + (if (ng.clock) ": " + getString(R.string.line_clock, ng.clockMinutes) else ""), "gear", labelSize = 34f, iconSize = 52f).apply {
+            leftAligned = true; rightIcon = "next"; contentDescription = "more"; if (ng.clock) { labelColor = U.LIT; plain = true }
+            setOnClickListener { show(Page.MORE) }
+        }, 20, y, 680, 92)
+        val low = PhoneTable.page(this)
+        if (inGame) {
+            at(host, text(30, U.LIT).apply { setText(R.string.in_game_note); gravity = Gravity.CENTER; contentDescription = "in_game_note" }, 20, low?.let { it - 220 } ?: 1690, 680, 88)
+            at(host, Key(this, Key.Kind.GOLD, getString(R.string.done), labelSize = 60f).apply { contentDescription = "done"; setOnClickListener { sheets.back() } }, 20, low?.let { it - 126 } ?: 1790, 680, 110)
+        } else at(host, Key(this, Key.Kind.GOLD, getString(R.string.start_game), labelSize = 80f).apply { contentDescription = "start"; setOnClickListener { start(false) } }, 20, low?.let { it - 170 } ?: 1706, 680, if (low == null) 180 else 154)
+    }
+
+
+    // ---------- "Play on from here" ----------
+    /** The position it begins with, who plays White and Black, and START. The pieces are put up after that, at the table. */
+    private fun playOnPage() {
+        val p = from ?: return; val low = PhoneTable.page(this); val host = content
+        at(host, Engraved(this, getString(R.string.play_on_title).uppercase(), 60f, Painted.CREAM), 130, 32, 560, 80)
+        val size = if (low == null) 680 else (low - 880).coerceIn(300, 680); var y = 136
+        at(host, FrameLayout(this).apply { background = PanelDrawable(corner = 0.5f)
+            addView(BoardView(this@SetupActivity).apply { contentDescription = "play_on_board"; show(p.fen, ng.side == Side.BLACK) }, FrameLayout.LayoutParams(U.ipx(size - 16), U.ipx(size - 16), Gravity.CENTER)) }, 360 - size / 2, y, size, size); y += size + 12
+        val f = p.fen.split(' ')
+        at(host, text(32, bold = true).apply { text = getString(if (f[1] == "w") R.string.play_on_white else R.string.play_on_black, f.getOrNull(5)?.toIntOrNull() ?: 1); gravity = Gravity.CENTER; background = PanelDrawable(); contentDescription = "play_on_turn" }, 20, y, 680, 68); y += 84
+        for (white in listOf(true, false)) { val player = if (white == (ng.side != Side.BLACK)) 1 else 2
+            at(host, SeatChip(this, white, nameOf(player), getString(if (white) R.string.white else R.string.black), null, pencil = player == 1 || ng.two).apply {
+                contentDescription = if (white) "seat_white" else "seat_black"
+                setOnClickListener { if (player == 1 || ng.two) askPlayer(player, Page.PLAY_ON) else show(Page.OPPONENT) } }, if (white) 20 else 404, y, 296, 150) }
+        at(host, Key(this, Key.Kind.SLATE, icon = "swap", iconSize = 56f).apply { contentDescription = "swap"; setOnClickListener { choose(ng.copy(side = if (ng.side == Side.BLACK) Side.WHITE else Side.BLACK)) } }, 322, y + 24, 76, 96); y += 164
+        if (!ng.two) opponent(y) else {
+            at(host, Choose(this, "medal_two", getString(R.string.mode_two), "", size = 134, letters = 42, small = 31).apply { margin = 84; contentDescription = "change_opponent"; setOnClickListener { show(Page.OPPONENT) } }, 20, y, 680, 160)
+            at(host, Picture(this, "ic_next", 0.62f), 630, y + 56, 50, 50) }
+        y += 174
+        val said = listOfNotNull(getString(R.string.play_on_counts), p.missing?.let { s("play_on_new_$it") }).joinToString("\n")
+        at(host, text(if (p.missing == null) 32 else 27, bold = true).apply { text = said; gravity = Gravity.CENTER; background = PanelDrawable(); setPadding(U.ipx(20), 0, U.ipx(20), 0); contentDescription = "play_on_note" }, 20, y, 680, 104)
+        at(host, Key(this, Key.Kind.GOLD, getString(R.string.start_game), labelSize = 80f).apply { contentDescription = "start"; setOnClickListener { playOn(p) } }, 20, low?.let { it - 170 } ?: 1706, 680, if (low == null) 180 else 154)
+    }
+    /** A game that waits is never thrown away without asking: the new one takes its place at the first move. */
+    private fun playOn(p: PlayOn) {
+        val s = Players.load(this).resolve(p.setup(ng, rules)); val waits = Saved.at(this, s) ?: return playOn(p, s)
+        val was = GameSetup.parse(waits.optJSONObject("setup")?.toString()); val other = was.nameOf(this, was[true].let { it.kind == PlayerKind.MAIA || was.twoHumans && it.slot == 2 })
+        sheets.dialog(root, getString(R.string.play_on_waits), getString(R.string.play_on_waits_line, other), listOf(
+            Sheets.Choice(getString(R.string.play_on_that), "play_on_that", Key.Kind.GOLD) { resume(waits); finish() },
+            Sheets.Choice(getString(R.string.play_on_this), "play_on_this", Key.Kind.RED) { playOn(p, s) }))
+    }
+    private fun playOn(p: PlayOn, s: GameSetup) {
+        startActivity(Intent(this, GameActivity::class.java).putExtra(EXTRA_SETUP, s.toJson().toString()).putExtra("resume_fen", p.fen).putExtra("resume_state", p.start(ng).toString()).putExtra("play_on", true)); finish()
+    }
+
+    // ---------- pages with rows (v21_4b) ----------
+    private lateinit var rows: LinearLayout
+
+    /** [top]: what is above it in the room stays free, the rest scrolls below it and fades out there. */
+    private fun pageFrame(title: String, sub: String?, top: Int = 0) {
+        val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
+        rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, U.ipx(60)) }
+        scroll.addView(rows)
+        content.addView(scroll, FrameLayout.LayoutParams(-1, -1).apply { topMargin = U.ipx(top) })
+        // The page does not clip its parts (shadows, a lifted key), so this one is cut off here: else the list goes on over the painted book, with the faded strip across its middle.
+        if (top > 0) { scroll.isVerticalFadingEdgeEnabled = true; scroll.setFadingEdgeLength(U.ipx(40)); scroll.outlineProvider = android.view.ViewOutlineProvider.BOUNDS; scroll.clipToOutline = true }
+        val head = FrameLayout(this)
+        // "Sicilian Defence: Dragon Variation": the family large, the rest readable under it.
+        val name = title.substringBefore(": "); val rest = title.substringAfter(": ", "").ifEmpty { null }
+        at(head, Engraved(this, name.uppercase(), 56f, io.github.excusemi.dungeonchess.fx.ui21.Painted.CREAM), 136, if (rest == null) 24 else 8, 520, if (rest == null) 76 else 66)
+        if (rest != null) at(head, text(30, U.DIM).apply { text = rest; gravity = Gravity.CENTER; maxLines = 2; setLineSpacing(0f, .9f) }, 136, 74, 520, 76)
+        if (sub != null) at(head, text(30, U.DIM).apply { text = sub; gravity = Gravity.CENTER }, 136, 100, 520, 44)
+        if (top == 0) at(head, object : View(this) {
+            override fun onDraw(c: Canvas) { c.drawLine(U.px(20), U.px(1), width - U.px(20), U.px(1), Paint().apply { color = 0xFF5A4A2A.toInt(); strokeWidth = U.px(2) }) }
+        }, 0, 158, 720, 4)
+        if (top > 0) at(content, head, 0, 0, 720, 150) else rows.addView(head, LinearLayout.LayoutParams(-1, U.ipx(172)))
+    }
+
+    private fun row(label: String, controls: List<View>, widths: List<Int>, h: Int = 84) {
+        val r = FrameLayout(this).apply { background = PanelDrawable() }
+        val total = widths.sum() + (widths.size - 1) * 10
+        r.addView(text(32, bold = true).apply { text = label; gravity = Gravity.CENTER_VERTICAL; maxLines = 2 }, FrameLayout.LayoutParams(U.ipx(680 - total - 60), -1).apply { leftMargin = U.ipx(24) })
+        var x = 664 - total
+        for ((i, v) in controls.withIndex()) { at(r, v, x, 18, widths[i], h); x += widths[i] + 10 }
+        rows.addView(r, LinearLayout.LayoutParams(U.ipx(680), U.ipx(124)).apply { leftMargin = U.ipx(20); topMargin = U.ipx(14) })
+    }
+
+    private fun choiceRow(label: String, labels: List<String>, sel: Int, w: Int, pick: (Int) -> Unit) =
+        row(label, listOf(ChoiceRow(this, labels, sel, 30f, labels.map { "choice_" + it.lowercase() }, pick = pick)), listOf(labels.size * (w + 10) - 10))
+
+    private fun stepRow(label: String, value: Int, min: Int, max: Int, change: (Int) -> Unit) {
+        var v = value
+        val shown = Engraved(this, v.toString(), 48f, io.github.excusemi.dungeonchess.fx.ui21.Painted.CREAM)
+        val well = FrameLayout(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = U.px(14); setColor(0xFF0D0B12.toInt()); setStroke(U.ipx(2), 0xFF4A3E26.toInt()) }
+            addView(shown, FrameLayout.LayoutParams(-1, -1))
+        }
+        fun step(d: Int) { v = (v + d).coerceIn(min, max); shown.text = v.toString(); shown.invalidate(); change(v) }
+        row(label, listOf(Key(this, Key.Kind.SLATE, icon = "minus", iconSize = 40f).apply { setOnClickListener { step(-1) } }, well,
+            Key(this, Key.Kind.SLATE, icon = "plus", iconSize = 40f).apply { setOnClickListener { step(1) } }), listOf(84, 96, 84))
+    }
+
+    /** The height of a line in the list of languages, with the space under it. */
+    private val LANGUAGE = 112
+    private fun linkRow(label: String, icon: String?, desc: String, go: () -> Unit) = rows.addView(Key(this, Key.Kind.SLATE, label, icon, labelSize = 32f).apply {
+        leftAligned = true; rightIcon = "next"; contentDescription = desc; setOnClickListener { go() }
+    }, LinearLayout.LayoutParams(U.ipx(680), U.ipx(104)).apply { leftMargin = U.ipx(20); topMargin = U.ipx(14) })
+
+    /** What a choice does, in one line under its row. */
+    private fun hint(t: String) = rows.addView(text(28, U.BONE).apply { text = t; contentDescription = "hint"; setPadding(U.ipx(12), U.ipx(6), U.ipx(12), U.ipx(8))
+        // Not straight on the flames of the room.
+        background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = U.px(8); setColor(0xA6100C0A.toInt()) } }, LinearLayout.LayoutParams(U.ipx(640), -2).apply { leftMargin = U.ipx(40); topMargin = U.ipx(8) })
+
+    /** The bar and the taken pieces as they will be on the table. */
+    private fun tablePreview() {
+        val r = FrameLayout(this).apply { contentDescription = "preview_table" }
+        val g = io.github.excusemi.dungeonchess.fx.ui21.Gauge(this, true).apply { setScore(0.66f) }
+        if (ng.bar != EvalMode.OFF) at(r, g, 40, 0, 100, 240)
+        // After a move only: it comes and goes.
+        if (ng.bar == EvalMode.AFTER_MOVE) android.animation.ObjectAnimator.ofFloat(g, "alpha", 1f, 1f, 1f, 0f, 0f).apply { duration = 3500; repeatCount = -1 }.also { a ->
+            g.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener { override fun onViewAttachedToWindow(v: View) = a.start(); override fun onViewDetachedFromWindow(v: View) = a.cancel() })
+        }
+        if (Taken.shown(this)) at(r, TakenView(this, white = false).apply { set(Taken("pppnbr", 3)) }, if (ng.bar != EvalMode.OFF) 200 else 40, if (ng.bar != EvalMode.OFF) 99 else 20, 300, 42)
+        if (ng.bar != EvalMode.OFF || Taken.shown(this)) rows.addView(r, LinearLayout.LayoutParams(U.ipx(680), U.ipx(if (ng.bar != EvalMode.OFF) 244 else 82)).apply { leftMargin = U.ipx(20); topMargin = U.ipx(8) })
+    }
+
+    // ---------- Meer (v21_4b) ----------
+    private fun more() {
+        val two = ng.two
+        pageFrame(getString(R.string.more), getString(R.string.vs, nameOf(1), if (ng.two) nameOf(2) else str(Boss.of(ng.level).key)))
+        fun set(n: NewGame) { ng = n; save() }
+        fun redraw() { val y = (rows.parent as? ScrollView)?.scrollY ?: 0; show(Page.MORE); (rows.parent as? ScrollView)?.post { (rows.parent as? ScrollView)?.scrollTo(0, y) } }
+        // In a running game the rows that work at once come first, then those for the next game.
+        val all = ArrayList<Pair<Boolean, () -> Unit>>()
+        fun later(row: () -> Unit) { all += false to row }
+        fun atOnce(row: () -> Unit) { all += true to row }
+        val onOff = listOf(getString(R.string.off), getString(R.string.on))
+        val mins = listOf(10, 15, 30)
+        later { choiceRow(getString(R.string.row_clock), listOf(getString(R.string.off)) + mins.map { "$it" }, if (!ng.clock) 0 else mins.indexOf(ng.clockMinutes) + 1, 96) { i ->
+            set(if (i == 0) ng.copy(clock = false) else ng.copy(clock = true, clockMinutes = mins[i - 1]))
+        } }
+        if (ng.battle) later { choiceRow(getString(R.string.row_dice), onOff, if (ng.dice) 1 else 0, 110) { i -> set(ng.copy(dice = i == 1)) } }
+        val evals = listOf(EvalMode.OFF, EvalMode.AFTER_MOVE, EvalMode.ALWAYS)
+        if (!ng.battle) atOnce {
+            choiceRow(getString(R.string.row_eval), listOf(getString(R.string.off), getString(R.string.row_eval_after), getString(R.string.row_eval_always)), evals.indexOf(ng.bar), 134) { i -> set(ng.copy(bar = evals[i])); redraw() }
+            choiceRow(getString(R.string.row_taken), onOff, if (Taken.shown(this)) 1 else 0, 110) { i -> Taken.show(this, i == 1); redraw() }
+            tablePreview()
+        }
+        // Two players: the halves face each other or not. Against Maia: the screen turns for a player at Black's end or not.
+        later { choiceRow(getString(if (two) R.string.row_seats else R.string.row_black_seat), listOf(getString(if (two) R.string.seats_side else R.string.seat_white_end), getString(if (two) R.string.seats_opposite else R.string.seat_black_end)), if (ng.blackSeat == 0) 0 else 1, 190) { i -> set(ng.copy(blackSeat = if (i == 0) 0 else 180)) } }
+        if (!two) atOnce {
+            val speeds = listOf("normal", "fast")
+            choiceRow(getString(R.string.row_speed), listOf(getString(R.string.bot_speed_normal), getString(R.string.bot_speed_fast)), speeds.indexOf(ng.botSpeed).coerceAtLeast(0), 150) { i -> set(ng.copy(botSpeed = speeds[i])) }
+        }
+        val boards = listOf("off", "mini")
+        later { choiceRow(getString(R.string.row_board), listOf(getString(R.string.off), getString(R.string.board_mini)), boards.indexOf(ng.board).coerceAtLeast(0), 110) { i -> set(ng.copy(board = boards[i])) } }
+        if (inGame) {
+            val pages = HelpPages(this, rows)
+            pages.head(getString(R.string.works_now)); all.filter { it.first }.forEach { it.second() }
+            pages.head(getString(R.string.works_later)); all.filter { !it.first }.forEach { it.second() }
+        } else all.forEach { it.second() }
+        // SPEEL is pinned to the bottom; the list scrolls under it.
+        rows.setPadding(0, 0, 0, U.ipx(200))
+        content.addView(View(this).apply {
+            background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0x000A0710, 0xF00A0710.toInt(), 0xF00A0710.toInt()))
+        }, FrameLayout.LayoutParams(-1, U.ipx(200), Gravity.BOTTOM))
+        content.addView(Key(this, Key.Kind.GOLD, getString(R.string.done), labelSize = 64f).apply { contentDescription = "done"; setOnClickListener { show(Page.SETUP) } },
+            FrameLayout.LayoutParams(U.ipx(680), U.ipx(130), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = U.ipx(30) })
+    }
+
+    // ---------- Instellingen, Legende ----------
+    // ---------- the opening book ----------
+    /** Below the painted book on its stand. */
+    private val BOOK_TOP = BookFold.REST
+    private var bookPage: BookPage? = null; private var openingPage: OpeningPage? = null; private var entry: BookEntry? = null
+    /** Asked for at the first move of a running game: only what this side can still play. */
+    private val bookSide by lazy { intent.getStringExtra("book_side")?.let { enumOr(it, PieceColor.WHITE) } }
+    private fun bookPage() {
+        pageFrame(getString(R.string.book_title), if (inGame) getString(R.string.game_waits) else null, BOOK_TOP)
+        if (Openings.book == null || Book.book == null) { val c = applicationContext; kotlin.concurrent.thread { Openings.load(c); Book.load(c); runOnUiThread { if (page == Page.BOOK && !isDestroyed && Openings.book != null) show(Page.BOOK) } }; return }
+        val who = if (inGame) intent.getStringExtra("book_who") ?: "" else ng.who1
+        bookPage = BookPage(this, rows, OpeningsMet.of(this, who), bookSide) { e -> entry = e; show(Page.OPENING) }.also { it.build() }
+    }
+    private fun openingPage() {
+        val e = entry ?: return show(Page.BOOK)
+        pageFrame(e.name, null, BOOK_TOP)
+        openingPage = OpeningPage(this, rows, e, !inGame) { x -> prefs().edit().putString("book_want", x.want).apply()
+            getSharedPreferences("settings", MODE_PRIVATE).edit().putBoolean("book", true).apply()
+            if (inGame) finish() else { ng = ng.with(Mode.ALLIES).copy(two = false, side = if (x.side == PieceColor.WHITE) Side.WHITE else Side.BLACK); save(); asking = true; show(Page.OPPONENT) } }.also { it.build() }
+    }
+
+    private fun settingsPage() {
+        pageFrame(getString(R.string.home_settings), if (inGame) getString(R.string.game_waits) else null)
+        if (inGame) {
+            linkRow(getString(R.string.game_settings), "gear", "game_settings") { show(Page.SETUP) }
+            linkRow(getString(R.string.home_legend), "question", "legend") { show(Page.LEGEND) }
+        }
+        languageRow()
+        val sp = AppPrefs.of(this)
+        rows.addView(FrameLayout(this).apply {
+            background = PanelDrawable()
+            at(this, text(32, bold = true).apply { text = getString(R.string.row_brightness); gravity = Gravity.CENTER_VERTICAL }, 24, 10, 600, 48)
+            at(this, LightRow(this@SetupActivity, 632) { b -> board?.brightness = b.toDouble(); brightAt = android.os.SystemClock.uptimeMillis() }, 24, 62, 632, LightRow.HIGH)
+        }, LinearLayout.LayoutParams(U.ipx(680), U.ipx(168)).apply { leftMargin = U.ipx(20); topMargin = U.ipx(14) })
+        hint(getString(R.string.brightness_hint))
+        rows.addView(FrameLayout(this).apply {
+            background = PanelDrawable()
+            at(this, text(32, bold = true).apply { text = getString(R.string.row_set); gravity = Gravity.CENTER_VERTICAL }, 24, 10, 600, 48)
+            val keys = PieceArt.Look.entries.map { l -> SetKey(this@SetupActivity, l, getString(if (l == PieceArt.Look.EVO) R.string.set_evo else R.string.set_wood)) }
+            for ((i, k) in keys.withIndex()) { k.on = k.of == PieceArt.look; at(this, k, 20 + i * 324, 62, 316, 160)
+                k.setOnClickListener { sp.edit().putBoolean(Device.EVO, k.of == PieceArt.Look.EVO).apply(); PieceArt.choose(context); for (x in keys) x.on = x === k } }
+        }, LinearLayout.LayoutParams(U.ipx(680), U.ipx(242)).apply { leftMargin = U.ipx(20); topMargin = U.ipx(14) })
+        choiceRow(getString(R.string.row_dice_auto), listOf(getString(R.string.music_off), getString(R.string.pictures_on)), if (sp.getBoolean(Device.DICE, false)) 1 else 0, 110) { i -> sp.edit().putBoolean(Device.DICE, i == 1).apply() }
+        choiceRow(getString(R.string.row_book), listOf(getString(R.string.music_off), getString(R.string.pictures_on)), if (sp.getBoolean("book", true)) 1 else 0, 110) { i -> sp.edit().putBoolean("book", i == 1).putInt("book_own", 0).apply() }
+        hint(getString(R.string.book_hint))
+        if (!inGame) linkRow(getString(R.string.proef_title), "play", "proefrit") { startActivity(Intent(this, ProefritActivity::class.java)) }
+        if (inGame) hint(getString(R.string.update_later)) else linkRow(getString(R.string.check_update), "download", "check_update") { update.check() }
+        linkRow(getString(R.string.about), "book", "about") { show(Page.ABOUT) }
+        rows.addView(text(28, U.DIM).apply { text = getString(R.string.app_name) + " " + BuildConfig.VERSION_NAME; gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = U.ipx(24) })
+    }
+
+    private fun automatic(all: List<Languages.Language>) = getString(R.string.language_auto, Languages.ofDevice(all, Languages.device(this)).name)
+    /** The language there is now; a tap opens the list. */
+    private fun languageRow() {
+        val all = Languages.all(this)
+        linkRow(getString(R.string.row_language), null, "language") { languages(all) }
+        val key = rows.getChildAt(rows.childCount - 1); val at = key.layoutParams; rows.removeView(key)
+        rows.addView(FrameLayout(this).apply {
+            addView(key, FrameLayout.LayoutParams(-1, -1))
+            at(this, text(32, U.BONE).apply { text = Languages.chosen(all)?.name ?: automatic(all); gravity = Gravity.END or Gravity.CENTER_VERTICAL; maxLines = 1; contentDescription = "language_now" }, 200, 0, 396, 100)
+        }, at)
+    }
+    /** Every language by its own name. A tap chooses, closes the list and Android draws this page again in that language. */
+    private fun languages(all: List<Languages.Language>) {
+        val now = Languages.chosen(all); val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }; val scroll = ScrollView(this).apply { addView(list); isVerticalScrollBarEnabled = false }
+        lateinit var sheet: View
+        fun line(name: String, tag: String?) = list.addView(Key(this, Key.Kind.SLATE, name, labelSize = 36f).apply {
+            leftAligned = true; held = tag == now?.tag; if (held) rightIcon = "check"; contentDescription = "language_" + (tag ?: "auto")
+            setOnClickListener { sheets.close(sheet); if (tag != now?.tag) Languages.choose(tag) }
+        }, LinearLayout.LayoutParams(-1, U.ipx(LANGUAGE - 12)).apply { bottomMargin = U.ipx(12) })
+        line(automatic(all), null); for (l in all) line(l.name, l.tag)
+        // A long list ends with half a row: there is more.
+        val n = list.childCount; sheet = sheets.dialog(root, getString(R.string.row_language), null, emptyList(), body = scroll, bodyHeight = if (n > 11) LANGUAGE * 21 / 2 else LANGUAGE * n)
+        val k = (0 until n).first { (list.getChildAt(it) as Key).held }; if (n > 11) scroll.post { scroll.scrollTo(0, U.ipx(LANGUAGE * (k - 5))) }
+    }
+
+    private fun legendPage() {
+        pageFrame(getString(R.string.home_legend), null)
+        val pages = HelpPages(this, rows)
+        for (m in rules.modes) pages.answer(modeName(m), s("mode_" + m.name.lowercase() + "_line"), "help_mode_" + m.name.lowercase())
+        pages.gemsAndCards(rules, rules.allies(Amount.ON))
+        pages.head(getString(R.string.row_cards) + ": " + modeName(Mode.ALLIES)); pages.cards(rules, clock = true)
+        if (rules.battleShown) { pages.head(modeName(Mode.BATTLE)); pages.battle(false); pages.battleCards(); pages.cards(rules, clock = false, battle = true); pages.battleLights() }
+        pages.head(getString(R.string.help_lights_key)); pages.lights()
+    }
+
+    private fun asset(path: String) = runCatching { assets.open(path).use { it.readBytes().decodeToString() } }.getOrDefault("")
+
+    /** About: what the game is, a newer version, and who made what is in it (from the LICENSES files). */
+    private fun aboutPage() {
+        pageFrame(getString(R.string.about), null)
+        fun line(size: Int, color: Int, t: String, top: Int, desc: String? = null) = text(size, color).apply { text = t; gravity = Gravity.CENTER; contentDescription = desc }.also { rows.addView(it, LinearLayout.LayoutParams(U.ipx(640), -2).apply { leftMargin = U.ipx(40); topMargin = U.ipx(top) }) }
+        rows.addView(Engraved(this, "CHESS & CARDS", 66f, io.github.excusemi.dungeonchess.fx.ui21.Painted.CREAM), LinearLayout.LayoutParams(-1, U.ipx(96)))
+        // Five taps on the version: what happened to the cards (for finding a problem on the Evo itself).
+        var taps = 0
+        line(34, U.LIT, getString(R.string.about_version, BuildConfig.VERSION_NAME), 4, "about_version").apply {
+            setOnClickListener { if (++taps == 5) { taps = 0; showHandLog() } }
+            // A long press: all colours of the lights on the board, and the same picture here.
+            val at = rows.childCount; var seen: View? = null
+            setOnLongClickListener { colours = !colours; seen?.let { rows.removeView(it) }; seen = null
+                if (colours) seen = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; contentDescription = "colours"
+                    addView(BoardView(context).apply { show("8/8/8/8/8/8/8/8", false, lit = Meaning.picture.withIndex().filter { it.value != 0 }.map { Mark(null, io.github.excusemi.evo.chesscore.BoardFen.square(it.index), it.value) }) }, LinearLayout.LayoutParams(U.ipx(520), U.ipx(520)).apply { gravity = Gravity.CENTER_HORIZONTAL })
+                    addView(text(30, U.BONE).apply { text = getString(R.string.about_colours); gravity = Gravity.CENTER }) }
+                    .also { rows.addView(it, at, LinearLayout.LayoutParams(U.ipx(640), -2).apply { leftMargin = U.ipx(40); topMargin = U.ipx(14) }) }
+                true }
+        }
+        line(34, U.BONE, getString(R.string.about_what), 18)
+        line(32, U.DIM, getString(R.string.about_made), 10)
+        if (inGame) hint(getString(R.string.update_later)) else linkRow(getString(R.string.check_update), "download", "check_update") { update.check() }
+        val pages = HelpPages(this, rows)
+        val names = mapOf(Credits.Group.MAIA to R.string.thanks_maia, Credits.Group.ENGINE to R.string.thanks_engine, Credits.Group.SOUNDS to R.string.thanks_sounds, Credits.Group.FONTS to R.string.thanks_fonts)
+        rows.addView(Engraved(this, getString(R.string.thanks).uppercase(), 46f, io.github.excusemi.dungeonchess.fx.ui21.Painted.CREAM), LinearLayout.LayoutParams(-1, U.ipx(80)).apply { topMargin = U.ipx(26) })
+        for ((g, list) in Credits.groups(asset(Credits.FILES[0]), asset(Credits.FILES[1]) + "\n\n" + asset(Credits.FILES[2]))) {
+            pages.head(getString(names.getValue(g)))
+            for (x in list) pages.answer(x.short, x.maker + "\n" + Credits.plain(x.licence), "thanks_" + g.name.lowercase())
+        }
+        line(32, U.DIM, getString(R.string.about_gpl, getString(R.string.app_name)), 26)
+        linkRow(getString(R.string.licences_full), "book", "licences") { show(Page.LICENCES) }
+        StartLog.text(this).takeIf { it.isNotEmpty() }?.let { pages.answer(getString(R.string.about_tech), it, "about_tech")
+            if (LogBox.there) { line(30, U.DIM, getString(R.string.log_game), 14); val said = text(30, U.LIT).apply { gravity = Gravity.CENTER; contentDescription = "log_said" }
+                linkRow(getString(R.string.log_send), "scroll", "log_send") { said.text = "…"; LogBox.send(this) { ok -> said.text = getString(if (ok) R.string.log_sent else R.string.log_failed) } }
+                rows.addView(said, LinearLayout.LayoutParams(U.ipx(640), -2).apply { leftMargin = U.ipx(40); topMargin = U.ipx(8) }) } }
+    }
+
+    // ---------- the players of this device ----------
+    private val people get() = peopleNow ?: Players.load(this).also { peopleNow = it }
+    /** Read again for every page: a game changes the numbers and the choices. */
+    private var peopleNow: Players? = null
+    private fun plate(p: Person?, title: String?, line: String) = Choose(this, null, title ?: p?.name ?: getString(R.string.guest), line, size = 122, letters = 44, small = 30).apply { pic = PlayerPics.of(this@SetupActivity, p?.pic) }
+    private fun number(m: Mode, r: Ratings.Rating) = modeName(m) + " " + r.value
+    /** "Kaartschaak 640", "Klassiek 598" under each other, the first [most] of them (two lines fit on a plate). */
+    private fun levels(p: Person, most: Int): String {
+        val r = Ratings.load(this).of(p.id); val played = (listOf(ng.mode) + rules.modes).distinct().filter { (r?.get(it)?.games ?: 0) > 0 }
+        return if (played.isEmpty()) getString(R.string.rating_no_games) else played.take(most).joinToString("\n") { number(it, r!!.get(it)) }
+    }
+    private fun old() = Ratings.load(this).of(Ratings.OLD)?.takeIf { it.games > 0 }
+    private fun counted(m: Mode, r: Ratings.Rating) = number(m, r) + " (" + resources.getQuantityString(R.plurals.rating_games, r.games, r.games) + ")"
+
+    /** "Wie speelt er?": everybody who plays here, a guest and a new one. Holding a plate or its pencil changes a player. */
+    private fun playersPage() {
+        question(getString(if (picking == 2) R.string.who_plays_2 else R.string.who_plays), 36)
+        val h = 146; var y = 150; val list = people.list
+        val now = if (picking == 1) ng.who1 else ng.who2; val other = if (picking == 2) ng.who1 else ""
+        for ((i, p) in list.withIndex()) {
+            val taken = p.id == other
+            val waits = if (Saved.of(this, p.id) != null) getString(R.string.player_waits) else null
+            at(content, Choose(this, null, p.name, if (taken) getString(R.string.player_taken) else listOfNotNull(levels(p, if (waits == null) 2 else 1).ifEmpty { null }, waits).joinToString("\n"), chosen = p.id == now, size = 122, letters = 42, small = 29).apply {
+                pic = PlayerPics.of(context, p.pic); margin = 116; contentDescription = "player_$i"; if (taken) alpha = 0.5f
+                setOnClickListener { if (!taken) { pick(p); playersNext() } }; setOnLongClickListener { edit(p); true }
+            }, 24, y, 672, h)
+            at(content, Key(this, Key.Kind.SLATE, icon = "gear", iconSize = 48f).apply { contentDescription = "edit_$i"; setOnClickListener { edit(p) } }, 590, y + 28, 90, 90)
+            y += h + 12
+        }
+        at(content, plate(null, null, getString(R.string.guest_line)).apply { contentDescription = "player_guest"; setOnClickListener { pick(null); playersNext() } }, 24, y, 672, h); y += h + 12
+        if (!people.full) { at(content, Key(this, Key.Kind.GOLD, getString(R.string.player_new), labelSize = 46f).apply { contentDescription = "player_new"; setOnClickListener { edit(null) { pick(it); playersNext() } } }, 24, y + 8, 672, 120); y += 140 }
+        // Numbers nobody has claimed yet stay in sight.
+        old()?.let { o -> at(content, Key(this, Key.Kind.SLATE, getString(R.string.old_key), labelSize = 32f).apply { plain = true; contentDescription = "old"; setOnClickListener { askOld() } }, 24, y + 8, 672, 96); y += 112 }
+        at(content, text(28, U.DIM).apply { text = getString(R.string.players_what) + " " + getString(R.string.level_cards); gravity = Gravity.CENTER; contentDescription = "hint" }, 40, y + 10, 640, 160)
+    }
+
+    /** Player [picking] is [p] from now on (null: a guest). The first player brings his own opponent, side, help, language, light and sound. */
+    private fun pick(p: Person?) {
+        if (picking == 2) { ng = ng.copy(who2 = p?.id ?: "", name2 = p?.name ?: ""); save(); return }
+        // Playing on: only who sits there. His own choices, language and light stay as they are.
+        if (from != null) { val swap = p != null && p.id == ng.who2; ng = ng.copy(who1 = p?.id ?: "", name1 = p?.name ?: "", who2 = if (swap) ng.who1 else ng.who2, name2 = if (swap) ng.name1 else ng.name2); return }
+        save()
+        if (p?.id.orEmpty() == ng.who1) return
+        val all = Players.load(this); val now = Device.now(this)
+        all.of(ng.who1)?.let { all.put(it.copy(device = now)); Players.save(this, all) }
+        // Who was player 2 becomes player 1: they change places.
+        val swap = p != null && p.id == ng.who2
+        val mode = ng.mode
+        ng = ng.own(p?.choices).let { if (playersBack == Page.OPPONENT) it.with(mode) else it }.copy(who1 = p?.id ?: "", name1 = p?.name ?: "", who2 = if (swap) ng.who1 else ng.who2, name2 = if (swap) ng.name1 else ng.name2); save()
+        (p?.device ?: now).let { Device.use(this, it) }
+        board?.brightness = getSharedPreferences("settings", MODE_PRIVATE).getFloat(Bright.KEY, Bright.DEFAULT).toDouble()
+    }
+
+    /** Name and picture of [p], or of a new player; [wrong]: what was not right with the name just given. */
+    private fun edit(p: Person?, text: String = p?.name ?: "", pic: String = p?.pic ?: people.freePic(), wrong: String? = null, then: (Person) -> Unit = { show(page) }) {
+        var chosen = pic
+        val e = EditText(this).apply {
+            setText(text); hint = getString(R.string.name_title); setHintTextColor(U.DIM); setSingleLine(); selectAll(); contentDescription = "name"; gravity = Gravity.CENTER; imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE or android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_WORDS or android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS; filters = arrayOf(android.text.InputFilter.LengthFilter(12))
+            setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.px(48)); typeface = U.atk(this@SetupActivity, true); setTextColor(U.LIT)
+        }
+        val ime = getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+        val body = FrameLayout(this); at(body, e, 0, 0, 588, 104)
+        val faces = PlayerPics.ALL.keys.toList(); val views = ArrayList<View>()
+        for ((i, f) in faces.withIndex()) at(body, object : View(this) {
+            override fun onDraw(c: Canvas) {
+                val on = f == chosen; val w = width.toFloat(); val b = PlayerPics.of(context, f); val m = if (on) 0f else U.px(9)
+                c.drawBitmap(b, null, RectF(m, m, w - m, w - m), Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { alpha = if (on) 255 else 150 })
+                if (on) c.drawCircle(w / 2, w / 2, w / 2 - U.px(4), Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = U.px(7); color = U.LIT })
+            }
+        }.apply { contentDescription = "pic_$f"; setOnClickListener { chosen = f; views.forEach { it.invalidate() } } }.also { views += it }, 14 + i % 4 * 144, 122 + i / 4 * 138, 128, 128)
+        fun done() {
+            val n = e.text.toString().trim(); val all = Players.load(this)
+            all.wrong(n, p?.id)?.let { w -> edit(p, n, chosen, w, then); return }
+            val x = if (p == null) all.add(n, chosen).let { x -> if (all.list.size > 1) { First.fresh(this, x.id); x } else { First.same(this, x.id); x.copy(choices = if (from == null) ng.own() else null).also(all::put) } } else (all.of(p.id) ?: return).copy(name = n, pic = chosen).also(all::put)
+            Players.save(this, all); ng = loaded(); then(x)
+        }
+        val keys = listOfNotNull(Sheets.Choice(getString(R.string.done), "name_done", Key.Kind.GOLD, ::done), p?.let { Sheets.Choice(getString(R.string.player_remove), "player_remove", Key.Kind.SLATE) { askRemove(it) } })
+        val d = sheets.dialog(root, getString(if (p == null) R.string.player_new else R.string.player_one), wrong?.let { str("player_$it") }, keys, body = body, bodyHeight = 536, high = true, onClose = { ime.hideSoftInputFromWindow(root.windowToken, 0); Look.immersive(this) })
+        e.setOnEditorActionListener { _, _, _ -> d.findDesc("name_done")?.performClick(); true }
+        if (p == null || wrong != null) { e.requestFocus(); e.post { ime.showSoftInput(e, 0) } }
+    }
+
+    private fun askRemove(p: Person) {
+        val waits = Saved.of(this, p.id) != null; val games = Ratings.load(this).of(p.id)?.games ?: 0
+        val gone = listOfNotNull(if (games > 0) resources.getQuantityString(R.plurals.remove_games, games, games) else null, if (waits) getString(R.string.remove_waits) else null).joinToString("\n").ifEmpty { getString(R.string.remove_nothing) }
+        sheets.dialog(root, getString(R.string.player_remove_ask, p.name), gone, listOf(
+            Sheets.Choice(getString(R.string.player_remove), "remove_yes", Key.Kind.RED) { Players.drop(this, p.id); ng = loaded(); save(); show(page) },
+            Sheets.Choice(getString(R.string.no), "remove_no") {}))
+    }
+
+    /** Whose are the numbers from before there were players? */
+    private fun askOld() {
+        val o = old() ?: return; val line = Mode.entries.filter { o.get(it).games > 0 }.joinToString("\n") { counted(it, o.get(it)) }
+        val all = people
+        sheets.dialog(root, getString(R.string.old_title), line, all.list.map { p -> Sheets.Choice(p.name, "old_" + all.list.indexOf(p)) { claim(p) } } +
+            listOfNotNull(if (all.full) null else Sheets.Choice(getString(R.string.player_new), "old_new", Key.Kind.GOLD) { edit(null) { claim(it) } }, Sheets.Choice(getString(R.string.old_nobody), "old_nobody") {
+                sheets.dialog(root, getString(R.string.rating_reset_ask_old), line, listOf(
+                    Sheets.Choice(getString(R.string.rating_reset_yes), "reset_yes", Key.Kind.RED) { Ratings.load(this).let { it.reset(Ratings.OLD); Ratings.save(this, it) }; show(page) },
+                    Sheets.Choice(getString(R.string.no), "reset_no") {}))
+            }))
+    }
+    /** For a kind of game where [p] has a number already he says which one stays. */
+    private fun claim(p: Person, old: Set<Mode> = emptySet(), left: List<Mode> = Ratings.load(this).clash(p.id)) {
+        val m = left.firstOrNull()
+        if (m == null) {
+            Players.claim(this, p.id, old); peopleNow = null
+            // Who claims them is who played here last.
+            if (ng.who1.isEmpty()) { ng = ng.copy(who1 = p.id, name1 = p.name); save() }
+            show(page); return
+        }
+        val r = Ratings.load(this); val rest = left.drop(1); fun number(x: Ratings.Rating) = getString(R.string.old_number, x.value, resources.getQuantityString(R.plurals.rating_games, x.games, x.games))
+        sheets.dialog(root, modeName(m), getString(R.string.old_which, p.name), listOf(
+            Sheets.Choice(number(r.of(p.id)!!.get(m)), "keep_own") { claim(p, old, rest) }, Sheets.Choice(number(r.of(Ratings.OLD)!!.get(m)), "keep_old") { claim(p, old + m, rest) }))
+    }
+
+    /** Everything the licences ask for: the LICENSES files row by row, then the complete texts. */
+    private fun licencePage() {
+        pageFrame(getString(R.string.licences), null)
+        val pages = HelpPages(this, rows)
+        fun para(t: String, size: Int = 30, color: Int = U.BONE) = rows.addView(text(size, color).apply { text = t; setLineSpacing(U.px(6), 1f) }, LinearLayout.LayoutParams(U.ipx(648), -2).apply { leftMargin = U.ipx(36); topMargin = U.ipx(16) })
+        for (f in Credits.FILES) for (b in Credits.parse(asset(f))) when (b) {
+            is Credits.Head -> pages.head(b.text)
+            is Credits.Para -> para(b.text)
+            is Credits.Code -> para(b.text, 28, U.DIM)
+            is Credits.Row -> pages.answer(b.title, b.cells.filter { it.second.isNotEmpty() }.joinToString("\n") { (k, v) -> "$k: $v" }, "licence_row")
+        }
+        for ((path, title) in Credits.TEXTS) { pages.head(title); para(Credits.reflow(asset(path)), 28) }
+    }
+
+    private fun showHandLog() {
+        val tv = text(28).apply { text = io.github.excusemi.dungeonchess.fx.hand.HandLog.text(this@SetupActivity); setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.px(20)); setTextIsSelectable(true) }
+        sheets.dialog(root, null, null, emptyList(), body = ScrollView(this).apply { addView(tv) }, bodyHeight = 1300)
+    }
+
+    /** The button on the home screen, only when there is a newer version; and the dialog, wherever it is open. */
+    private fun showUpdate() {
+        update.refresh()
+        val box = updateBox ?: return
+        box.removeAllViews()
+        val info = Updater.available(this) ?: return
+        box.addView(Key(this, Key.Kind.GOLD, Updater.progress?.let { getString(R.string.update_downloading, it) } ?: getString(R.string.update_to, info.versionName), "download", labelSize = 40f, iconSize = 52f).apply {
+            leftAligned = true; contentDescription = "update"; setOnClickListener { Updater.settle(); update.show() }
+        }, FrameLayout.LayoutParams(-1, -1))
+    }
+
+}
+
+/** A small pencil, its top at the right at [x]. */
+private fun pencil(c: Canvas, x: Float, y: Float) {
+    val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = U.DIM; strokeWidth = U.px(6); strokeCap = Paint.Cap.ROUND }
+    c.drawLine(x - U.px(18), y, x, y - U.px(18), p); p.strokeWidth = U.px(3); c.drawLine(x - U.px(24), y + U.px(6), x - U.px(16), y - U.px(2), p)
+}
+
+/** Who plays, over the opponents: a dark strip and not a plate of iron, so that it is not one of them. [level] empty: only the name. */
+private class PlayerPlate(context: Context, private val pic: android.graphics.Bitmap, private val name: String, private val level: String, private val pencil: Boolean) : View(context) {
+    override fun onDraw(c: Canvas) {
+        val h = height.toFloat(); val r = RectF(U.px(2), U.px(2), width - U.px(2), h - U.px(2)); val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        p.color = 0xB8100C0A.toInt(); c.drawRoundRect(r, h / 2, h / 2, p)
+        p.style = Paint.Style.STROKE; p.strokeWidth = U.px(3); p.color = 0x66ECE0C8; c.drawRoundRect(r, h / 2, h / 2, p); p.style = Paint.Style.FILL; p.color = Color.WHITE
+        val s = h - U.px(16); c.drawBitmap(pic, null, RectF(U.px(8), U.px(8), U.px(8) + s, U.px(8) + s), p)
+        val x = s + U.px(26); val room = width - x - U.px(if (pencil) 76 else 36)
+        val t = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = U.atk(context, true) }
+        fun line(text: String, size: Int, y: Float, ink: Int) { t.textSize = U.px(size); t.color = ink; val w = t.measureText(text); if (w > room) t.textSize *= room / w; c.drawText(text, x, y - (t.ascent() + t.descent()) / 2, t) }
+        line(name, 38, if (level.isEmpty()) h / 2 else h * 0.32f, U.BONE); if (level.isNotEmpty()) line(level, 32, h * 0.70f, U.LIT)
+        if (pencil) pencil(c, width - U.px(38), h / 2 + U.px(8))
+    }
+}
+
+/** A set to choose: a corner of its board with its own pieces, and its name; the chosen one on bronze. */
+class SetKey(context: Context, val of: PieceArt.Look, private val name: String) : View(context) {
+    var on = false; set(v) { field = v; isSelected = v; invalidate() }
+    init { isClickable = true; contentDescription = "set_" + of.name.lowercase() }
+    override fun onDraw(c: Canvas) {
+        val h = height - U.px(4); Painted.draw(c, context, if (on) Painted.Face.BRONZE else Painted.Face.IRON, RectF(0f, 0f, width.toFloat(), h))
+        val s = U.px(48); val x = U.px(36); val y = (h - 2 * s) / 2; val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        c.save(); c.translate(x, y); p.color = 0xFF0C0A0A.toInt(); c.drawRect(-U.px(4), -U.px(4), 3 * s + U.px(4), 2 * s + U.px(4), p)
+        c.clipRect(0f, 0f, 3 * s, 2 * s); PieceArt.board(c, context, 8 * s, of)
+        for ((i, k) in "knqNPK".withIndex()) PieceArt.onSquare(c, context, k, (i % 3 + 0.5f) * s, (i / 3 + 0.5f) * s, s, of)
+        c.restore(); val l = x + 3 * s + U.px(4)
+        U.label(c, context, name, (l + width) / 2, h / 2, U.px(36), width - l - U.px(24), if (on) Painted.DARK else Painted.CREAM, Paint.Align.CENTER, plain = true)
+    }
+}
+
+/** A seat chip (seat()): the piece in a well, the name engraved, the colour or Maia's level under it, a "hulp" badge. */
+class SeatChip(context: Context, private val white: Boolean, private val name: String, private val sub: String, private val badge: String?, private val pencil: Boolean = false) : View(context) {
+    private val NAME = 120
+    /** The number of this player in this kind of game. */
+    var rating = ""
+    init { isClickable = true }
+    override fun onDraw(c: Canvas) {
+        val r = RectF(0f, 0f, width.toFloat(), height.toFloat())
+        U.shadow(c, r, U.px(8)); U.plate(c, r)
+        well(c, RectF(U.px(14), U.px(14), U.px(114), U.px(136)))
+        PieceArt.draw(c, context, if (white) 'K' else 'k', U.px(18 + 92 / 2f), U.px(28 + 92 / 2f), U.px(92f))
+        // A long name in ordinary letters: smaller, then on two lines, never cut and never too small to read.
+        val room = width - U.px(NAME + 16); val mid = U.px(if (rating.isEmpty()) 50 else 38)
+        if (!U.needsPlain(context, listOf(name), room)) U.label(c, context, name, U.px(NAME), mid, U.px(40), room, U.BONE, Paint.Align.LEFT)
+        else android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = U.atk(context, true); color = U.BONE }.let { p ->
+            val (size, rows) = rows(name, room) { s, t -> p.textSize = U.px(s); p.measureText(t) }; p.textSize = U.px(size)
+            rows.forEachIndexed { i, l -> c.drawText(l, U.px(NAME), mid + (i - (rows.size - 1) / 2f) * p.textSize * 1.08f - (p.ascent() + p.descent()) / 2, p) }
+        }
+        val tp = android.text.TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = U.atk(context, bold = true); textSize = U.px(30); color = U.DIM }
+        c.drawText(sub, U.px(NAME + 2), U.px(if (rating.isEmpty()) 106 else 82) - (tp.ascent() + tp.descent()) / 2, tp)
+        if (rating.isNotEmpty()) { tp.color = U.LIT; c.drawText(rating, U.px(NAME + 2), U.px(120) - (tp.ascent() + tp.descent()) / 2, tp) }
+        if (pencil) {
+            // A small pencil: tap to change the name.
+            pencil(c, width - U.px(24), U.px(if (rating.isEmpty()) 126 else 90))
+        }
+        if (badge != null) {
+            // On the foot of the piece's well: there is always room, whatever the name or colour.
+            val br = RectF(U.px(14), U.px(98), U.px(114), U.px(138))
+            U.plate(c, br, Painted.Face.BRONZE)
+            U.label(c, context, badge, br.centerX(), br.centerY(), U.px(28), U.px(88), 0xFF1A1208.toInt(), plain = true)
+        }
+    }
+
+    companion object {
+        /** The letters (28 down to 24) and lines of a long name in [room]; two lines at a space, else where the first is full. */
+        fun rows(name: String, room: Float, wide: (Int, String) -> Float): Pair<Int, List<String>> {
+            for (s in 28 downTo 24) if (wide(s, name) <= room) return s to listOf(name)
+            for (s in 28 downTo 22) for (k in name.indices.reversed()) if (name[k] == ' ' && wide(s, name.substring(0, k)) <= room && wide(s, name.substring(k + 1)) <= room) return s to listOf(name.substring(0, k), name.substring(k + 1))
+            for (s in 26 downTo 18) { val k = (name.length - 1 downTo 1).firstOrNull { wide(s, name.substring(0, it) + "-") <= room } ?: continue
+                if (wide(s, name.substring(k)) <= room) return s to listOf(name.substring(0, k).trimEnd() + "-", name.substring(k).trimStart()) }
+            return 18 to listOf(name)
+        }
+    }
+}
+
+internal fun well(c: Canvas, r: RectF, radius: Float = U.px(14)) {
+    c.drawRoundRect(r, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0D0B12.toInt() })
+    c.drawRoundRect(r, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = U.px(2); color = 0xFF4A3E26.toInt() })
+}
+
+/** The view under this one with that content description. */
+internal fun View.findDesc(d: String): View? = if (contentDescription == d) this else (this as? ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { g.getChildAt(it).findDesc(d) } }

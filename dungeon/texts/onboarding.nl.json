@@ -1,0 +1,224 @@
+{
+ "meta": {
+  "language": "nl",
+  "name": "Nederlands",
+  "version": 1
+ },
+ "first": {
+  "title": "Eerste avontuur",
+  "skip": "Overslaan",
+  "replay": "Eerste avontuur opnieuw",
+  "help_used": "Hulp gebruikt",
+  "welcome": [
+   "Welkom, held. Ik ben de Kerkermeester.\nJe eerste avontuur begint klein.",
+   "Ah, een nieuwe held! Kom bij de fakkel.\nWe beginnen met één stuk en één lichtje.",
+   "Kom binnen, kom binnen. Pas op het opstapje.\nIk laat je mijn kerker stap voor stap zien.",
+   "Een nieuw gezicht in mijn kerker. Gezellig!\nGeen haast. Ik leg het onderweg uit."
+  ],
+  "beats": {
+   "a1_lift": {
+    "say": "Til een stuk op.",
+    "again": "Maakt niet uit welk. Pak er maar eentje.",
+    "done": "Zie je? Het bord voelt wat je vasthoudt."
+   },
+   "a2_targets": {
+    "say": "Wit licht: daar mag het heen.",
+    "again": "Zet het neer op een vakje met wit licht.",
+    "done": "Je eerste zet in mijn kerker. Netjes!"
+   },
+   "a3_bot": {
+    "say": "Blauw: zet mijn stuk voor mij.",
+    "again": "Blauw knippert: optillen. Blauw aan: neerzetten.",
+    "done": "Dank je. Mijn armen zijn hier te kort voor."
+   },
+   "b1_cards": {
+    "say": "Voor jou: {count} kaarten.",
+    "again": "Ze zijn van jou. De overkant krijgt deze niet.",
+    "done": "Bewaar ze goed. Ze stellen slimme vragen."
+   },
+   "b2_drag": {
+    "say": "Sleep de uil omhoog.",
+    "again": "Vinger op de uilenkaart en dan omhoog.",
+    "done": "De uil wordt wakker. Hij kost één edelsteen."
+   },
+   "b3_guess": {
+    "say": "Welk stuk zou jij zetten? Til het op.",
+    "again": "Til op wat jij denkt en zet het terug.\nDit is nog geen zet.",
+    "right": "GOED GEDACHT",
+    "right_dm": "Zelf gevonden! De uil mag weer slapen.",
+    "wrong": "Nog niet helemaal. Dan helpt de steen je."
+   },
+   "b4_throw": {
+    "say": "Gooi de steen!",
+    "again": "Geef hem een tikje met je vinger, zo.",
+    "done": "Een {roll}! Hoe hoger, hoe meer ik verklap."
+   },
+   "b5_tip": {
+    "say": "Groen: dat is de tip.",
+    "again": "Groen knippert: dat stuk. Groen aan: daarheen.",
+    "done": "En kijk, je zet levert weer een edelsteen op.",
+    "help_key": "Tik op ? om te zien wat elke kleur betekent."
+   },
+   "c_danger": {
+    "say": "Ik voel gevaar. Welk stuk? Til het op.",
+    "again": "Welk stuk van jou kan geslagen worden?\nTil het op en zet het terug.",
+    "right": "Scherpe ogen! Jij zag het voor ik het zei.",
+    "wrong": "Die niet. Kijk maar naar het rode licht.",
+    "red": "Rood: aangevallen, en niemand past erop.",
+    "orange": "Oranje: aangevallen, maar een vriend past erop."
+   },
+   "d_mission": {
+    "say": "Een opdracht voor jou.",
+    "again": "Tik op de rol om je opdracht te lezen.",
+    "done": "Lukt het, dan krijg je een kaart. Geen haast."
+   },
+   "e_eval": {
+    "say": "Deze balk zegt wie beter staat.",
+    "done": "Het is maar een gok. Het spel is van jou."
+   }
+  },
+  "nudge": [
+   "Geen haast. Volg de gouden pijl maar.",
+   "Rustig aan. De pijl wijst het aan.",
+   "Zal ik het nog eens voordoen? Kijk naar de hand.",
+   "Ik wacht al 300 jaar. Dit kan er nog wel bij."
+  ],
+  "dad_half": [
+   "Jij krijgt alleen een opdracht. Succes.",
+   "Geen kaarten voor jou. Jij hebt ervaring.",
+   "Jouw kant blijft leeg. Dat is eerlijk.",
+   "Voor jou: één opdracht en mijn beste wensen."
+  ],
+  "skipped": [
+   "Goed, dan staat nu alles aan.\nTik op ? als een lichtje je verbaast.",
+   "Een held met haast! Dan alles in één keer.\nDe ?-knop kent elke kleur.",
+   "Prima, geen lesjes. Hier is de hele kerker.\nDe weg kwijt? Tik op ? en ik leg het uit.",
+   "Overgeslagen. Kaarten en opdracht zijn van jou.\nOpnieuw doen kan altijd via het menu."
+  ],
+  "replay_start": [
+   "Nog een keer vanaf het begin? Graag.",
+   "Opnieuw? Dit verhaal vertel ik het liefst.",
+   "Terug naar de eerste fakkel. Daar gaan we.",
+   "Een goede held oefent. Vanaf het begin!"
+  ],
+  "finished": [
+   "Dat was je eerste avontuur. Goed gespeeld!\nVolgende keer krijg je de hele kerker.",
+   "Je kent de lichtjes, de uil en de steen.\nDe kerker heeft geen geheimen meer. Bijna.",
+   "Eerste avontuur gelukt. Ik ben trots op je.\nMorgen hoort de draak hiervan."
+  ]
+ },
+ "question": {
+  "danger": "Welk stuk is in gevaar? Til het even op.",
+  "put_back_first": "Eerst terugzetten.",
+  "nothing_here": "Hier is niets",
+  "not_a_move": [
+   "Dit optillen is een antwoord, geen zet.",
+   "Laat het alleen zien. Zetten doe je straks.",
+   "Optillen, laten zien, terugzetten. Dan speel je."
+  ],
+  "back_to_game": [
+   "Dank je. Nu ben jij aan zet.",
+   "Vraag klaar. Het bord is weer van jou.",
+   "Mooi. Speel nu wat jij wilt.",
+   "Dat was de vraag. Jij bent aan de beurt."
+  ],
+  "right": [
+   "Goed! Dat zag je helemaal zelf.",
+   "Precies die. Scherpe ogen!",
+   "Ja! Beter had ik het niet kunnen zeggen.",
+   "Klopt. De kerker is onder de indruk.",
+   "Die is het. Goed gekeken!",
+   "Goed. En ik heb niks voorgezegd."
+  ],
+  "wrong": [
+   "Die niet. Kijk nog eens goed.",
+   "Bijna, maar nee. Nog één keer.",
+   "Hmm, niet helemaal. Kijk nog eens rond.",
+   "Die staat prima. Welke staat niet goed?",
+   "Nee, maar goed geprobeerd. Nog eens?",
+   "Net niet. Het antwoord zit nog verstopt."
+  ]
+ },
+ "trouble": {
+  "setup_count": "Nog {count}",
+  "setup_legend": "Blauw: hier zetten. Geel: fout. Rood: weghalen.",
+  "setup_done": [
+   "Alle tweeëndertig op hun plek. We beginnen!",
+   "Iedereen staat klaar. Fakkels aan!",
+   "Het bord is klaar. Ik ook.",
+   "Keurig gedaan. Het avontuur kan beginnen."
+  ],
+  "orientation_flip": "Bord andersom? Prima, ik draai mee.",
+  "board_lost": "Het bord is weg. Je spel is bewaard.\nWe gaan verder als het terug is.",
+  "board_retry": "Opnieuw proberen",
+  "board_back": "Daar is het weer. Waar waren we?",
+  "piece_knocked": [
+   "Oeps, {piece} viel om. Terug naar {square}.",
+   "{piece} is omgerold. Die woont op {square}.",
+   "Iemand stootte {piece} om. Zet maar op {square}.",
+   "{piece} ligt plat. Help hem terug naar {square}."
+  ],
+  "illegal_move": [
+   "Daar mag dat stuk niet heen. Zet het terug.",
+   "Dat is geen schaakzet, vrees ik. Terug ermee.",
+   "De regels zeggen nee. Kies een ander vakje.",
+   "Zelfs in mijn kerker mag dat niet.",
+   "Leuk idee, maar dat kan dit stuk niet."
+  ],
+  "illegal_in_check": [
+   "Je koning staat schaak. Red hem eerst.",
+   "Schaak! Alleen een zet die de koning helpt.",
+   "De koning roept om hulp. Hij gaat voor.",
+   "Nu even niet: de koning staat nog schaak."
+  ],
+  "illegal_third": "Ik help even: wit licht toont waar het mag.",
+  "not_your_turn": [
+   "Je bent nog niet aan de beurt. Zet maar terug.",
+   "Geduld! Eerst is de andere kant.",
+   "Dat stuk moet even wachten. Terug ermee.",
+   "Om de beurt. Jij bent nu niet aan zet."
+  ],
+  "bot_move_shown": [
+   "Mijn zet: van blauw knipperen naar blauw.",
+   "Ik heb gezet. Wil jij mijn stuk verplaatsen?",
+   "Blauw toont mijn zet. Jouw handen, mijn plan.",
+   "Klaar met denken. Zet het blauwe stuk maar."
+  ],
+  "bot_capture": "Ik sla er eentje. Haal eerst het rode stuk weg.",
+  "bot_knock": "Klop klop. Mijn stuk staat nog te wachten.",
+  "bot_wait": "Ik doe de lichtjes zachter en wacht rustig.",
+  "wrong_bot_move": [
+   "Dat is niet mijn zet. Volg de blauwe lichtjes.",
+   "Lief bedacht, maar ik bedoelde het blauwe vakje.",
+   "Daar niet. Mijn stuk gaat naar het blauwe licht."
+  ],
+  "bot_first": "Eerst mijn zet!",
+  "resumed": "Waar waren we?",
+  "restore_text": "Zet de stukken zoals de lichtjes tonen.\nDan gaan we verder.",
+  "new_game": "Een nieuw spel beginnen",
+  "new_game_confirm": "Zeker weten? Het bewaarde spel is dan weg.",
+  "position_mismatch": "De stukken kloppen niet met het spel.\nZet ze zoals de lichtjes tonen.",
+  "update_pill": "Update: {version}",
+  "maia_missing": "Mijn leerling is ziek. Haar broertje valt in.",
+  "hand_full": [
+   "Je hand is vol. De nieuwe kaart wacht even.",
+   "Geen plek! Speel eerst een kaart.",
+   "Vijf is genoeg. Deze wacht op zijn beurt.",
+   "Volle hand. Ik bewaar de volgende voor je."
+  ],
+  "no_mana": [
+   "Nog niet genoeg edelstenen voor die kaart.",
+   "Die kaart kost meer dan je hebt.",
+   "Je edelstenen zijn op. Zetten levert er op.",
+   "Nog even sparen. Van zetten krijg je stenen."
+  ],
+  "one_card_per_turn": [
+   "Eén kaart per beurt. De volgende wacht.",
+   "Je speelde al een kaart. Nu een zet.",
+   "Rustig! Eén kaart tegelijk.",
+   "Die kaart is voor je volgende beurt."
+  ],
+  "unknown": "Er ging iets mis in de kerker.\nJe spel is veilig bij mij.",
+  "stop_and_save": "Stoppen en bewaren"
+ }
+}

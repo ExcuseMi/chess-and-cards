@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mode_dice">D20</string>
+    <string name="mode_cards">Cards</string>
+    <string name="mode_slain">Slay</string>
+    <string name="mode_riddle">Rhyme</string>
+    <string name="d20_too_weak">Too weak! Throw harder</string>
+    <string name="cards_hint">Tap a card to play it</string>
+    <string name="material">Material %1$s</string>
+    <string name="drums">Drum</string>
+    <string name="drums_faster">Faster</string>
+    <string name="plop">Plop</string>
+    <string name="uh_oh">Uh-oh</string>
+    <string name="cat_crit">Crit</string>
+    <string name="cat_fumble">Fumble</string>
+    <string name="cat_check">Check</string>
+    <string name="cat_queen">Queen</string>
+    <string name="cat_won">Won</string>
+    <string-array name="pieces">
+        <item>Pawn</item><item>Knight</item><item>Bishop</item><item>Rook</item><item>Queen</item><item>King</item>
+    </string-array>
+    <string-array name="rarity">
+        <item>Common</item><item>Rare</item><item>Epic</item>
+    </string-array>
+    <string name="fx_draw">New card!</string>
+    <string name="play">Play</string>
+    <string-array name="rhyme_crit">
+        <item>The dice obey, the dungeon quakes,\na twenty rolled: the hero wakes!</item>
+        <item>Hear me, brave one, mark this hour:\nyour blade now burns with ancient power.</item>
+        <item>The torches roar, the shadows flee,\na perfect roll, as the legends decree.</item>
+        <item>Upon the stone a twenty gleams,\nthe gods themselves fulfil your dreams.</item>
+        <item>So it is written, so it shall be:\na critical strike for all to see!</item>
+        <item>The dragon blinks, the goblins cower,\nbehold the roll of utmost power.</item>
+        <item>From deepest dark a golden light:\nyour fortune shines with all its might.</item>
+    </string-array>
+    <string-array name="rhyme_fumble">
+        <item>A single pip, alas, alack,\nyour sword slips out and bonks you back.</item>
+        <item>The dice have spoken, cruel and cold:\na one, the saddest roll of old.</item>
+        <item>You trip upon a loose old stone,\nand land, ungraceful and alone.</item>
+        <item>The skeletons rattle with glee:\na one! A sorry sight to see.</item>
+        <item>Your spell goes fizz, your torch goes out,\na one! Of that there is no doubt.</item>
+        <item>Mark it down in the dungeon log:\nyou rolled a one and kissed a frog.</item>
+    </string-array>
+    <string-array name="rhyme_check">
+        <item>Beware, O king, the trap is sprung:\ncheck! The warning bell has rung.</item>
+        <item>A shadow creeps along the wall,\ncheck! Your king may yet fall.</item>
+        <item>The narrator leans in close to say:\ncheck! Your king is in harm\'s way.</item>
+        <item>Steel is drawn and arrows nocked,\ncheck! The royal path is blocked.</item>
+        <item>Hark! A blade is at the crown:\ncheck! Don\'t let your king go down.</item>
+        <item>The torches flicker, footsteps near,\ncheck! The king is gripped by fear.</item>
+    </string-array>
+    <string-array name="rhyme_queen">
+        <item>The queen has fallen, hush, be still,\nher crown rolls down the dungeon hill.</item>
+        <item>Let bards lament this bitter scene:\nthe dungeon swallowed up the queen.</item>
+        <item>In shards of light the lady falls,\nher echo fades through stony halls.</item>
+        <item>The mightiest piece has met her doom,\nthe torches dim in the throne room.</item>
+        <item>Write it in ink on parchment old:\nthe queen is gone, her throne is cold.</item>
+        <item>A gasp runs through the dungeon deep,\nthe queen now lies in endless sleep.</item>
+    </string-array>
+    <string-array name="rhyme_won">
+        <item>The final door swings open wide,\nthe treasure glitters, gold inside!</item>
+        <item>Hear the tale the bards will tell:\nyou fought with wit and fought it well.</item>
+        <item>The dungeon master bows down low:\nthe victory is yours, and all shall know.</item>
+        <item>The monsters flee, the torches cheer,\na champion has risen here!</item>
+        <item>Your quest is done, your name is gold,\na legend new for tales of old.</item>
+        <item>Checkmate echoes, loud and deep,\nthe crown is yours, the foe must weep.</item>
+    </string-array>
+    <string name="move_en_passant">En passant!</string>
+    <string name="move_castle_short">Castling, short!</string>
+    <string name="move_castle_long">Castling, long!</string>
+    <string name="move_promotion">The pawn is now a queen!</string>
+    <string name="move_underpromotion">Not a queen!</string>
+    <string name="move_stalemate">Stalemate! No move left, so a draw.</string>
+    <string name="move_smothered_mate">Smothered mate! Locked in by its own pieces.</string>
+    <string name="move_mate_with_pawn">Checkmate by a pawn!</string>
+    <string name="move_draw_repetition">Three times the same position: draw!</string>
+    <string name="special">Special</string>
+    <string name="ann_first_blood">First catch!</string>
+    <string name="ann_streak_2">Two in a row!</string>
+    <string name="ann_streak_3">Three in a row!</string>
+    <string name="ann_streak_4">Four in a row!</string>
+    <string name="ann_streak_5">Unstoppable!</string>
+    <string name="ann_comeback">You are coming back!</string>
+    <string name="ann_domination">You are far ahead!</string>
+    <string name="announcer">Announcer</string>
+    <string name="ann_eval_drop">Big mistake!</string>
+    <string name="ann_eval_rise">What a move!</string>
+    <string name="ann_good_trade">Good trade!</string>
+    <string name="ann_good_sacrifice">Smart sacrifice!</string>
+    <string name="deal">Deal</string>
+</resources>

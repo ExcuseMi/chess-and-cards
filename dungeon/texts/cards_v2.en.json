@@ -1,0 +1,446 @@
+{
+ "meta": {
+  "language": "en",
+  "name": "English",
+  "version": 1
+ },
+ "common": {
+  "nothing_here": "Nothing here",
+  "nothing_right": [
+   "Right, nothing here. You get the card back.",
+   "Indeed, all quiet. The card returns to you.",
+   "Well seen: no trick. Keep your card.",
+   "Nothing, as you said. Card back in hand."
+  ],
+  "nothing_wrong": [
+   "There is something. Shall we look together?",
+   "Oh, but there is. The die will help.",
+   "Something hides here after all. Look again."
+  ],
+  "second_try": [
+   "One more try. Look at the whole board.",
+   "Try once more. No hurry at all.",
+   "Second chance. Where else could it be?",
+   "Again, calmly. I am not counting time."
+  ],
+  "throw": [
+   "Then the die decides how much I tell.",
+   "Throw the die. High means I tell more.",
+   "Time for the die. Give it a good flick!",
+   "Let the die speak. I only read it out."
+  ],
+  "free": [
+   "Found yourself: this card cost you nothing.",
+   "Right answer, so the gems stay yours.",
+   "Good looking is free in my dungeon.",
+   "No gems needed. Your eyes paid for it."
+  ],
+  "card_back": "A twenty! You get the card back too.",
+  "ladder_low": "1 to 6: the area",
+  "ladder_mid": "7 to 13: the area and the idea",
+  "ladder_high": "14 to 19: the full answer",
+  "ladder_crit": "20: the answer and the card back",
+  "reveals_left": "Full answers left today: {count}.",
+  "reveals_out": "No more full answers today. Hints only.",
+  "stamps": "Three ideas found yourself: an extra card!",
+  "found_self": "Found yourself: {count}",
+  "with_help": "With help: {count}",
+  "new_card": "New in your deck: {card}.",
+  "out_of_phase": "This card is too late now. Swap it for free?",
+  "mastered": "You know this one by heart. Fewer copies now.",
+  "papa_hears": [
+   "The other side heard that. It can be repaired.",
+   "Mind you: the other side was listening.",
+   "These walls have big ears. Play it soon."
+  ],
+  "buttons": {
+   "attackers": "Attackers",
+   "defenders": "Defenders",
+   "equal": "Equal",
+   "yes": "Yes",
+   "no": "No",
+   "loose_piece": "Loose piece",
+   "fork": "Fork",
+   "mate": "Mate",
+   "me": "Me",
+   "him": "Him"
+  }
+ },
+ "cards": {
+  "lookout": {
+   "name": "Lookout",
+   "face": "What does his last move attack?",
+   "ask": "Look at his last move. What does it attack?",
+   "right": [
+    "Spotted! Nothing sneaks past your tower.",
+    "Yes, that one. Now, what will you do about it?"
+   ],
+   "wrong": [
+    "Not that one. Where does his piece look now?",
+    "No. Follow his piece: where can it go?"
+   ],
+   "reveal": {
+    "low": "Purple: the danger is in this corner.",
+    "mid": "Purple, and think of: {idea}.",
+    "high": "Green is your piece. Purple attacks it.",
+    "crit": "Green is attacked by purple. Card back!"
+   }
+  },
+  "free_lunch": {
+   "name": "Free Lunch",
+   "face": "Which enemy piece has no guard?",
+   "ask": "Which of his pieces has no friend guarding it?",
+   "right": [
+    "That one stands all alone. Well sniffed out!",
+    "Yes! Nobody guards it. Can you reach it?"
+   ],
+   "wrong": [
+    "That one has a friend. Who stands alone?",
+    "No, it is guarded. Look for a lonely one."
+   ],
+   "reveal": {
+    "low": "Purple: the snack is on this side.",
+    "mid": "This side. Look for a piece with no guard.",
+    "high": "Green: that piece has no guard.",
+    "crit": "Green stands loose. And your card is back!"
+   },
+   "attacked": "You attack it already. Bon appetit!",
+   "not_attacked": "Nobody attacks it yet. Who could?"
+  },
+  "head_count": {
+   "name": "Head Count",
+   "face": "Attackers or defenders: who has more?",
+   "ask": "The purple square. Who has more there?",
+   "right": [
+    "Counted right! The ogre is jealous.",
+    "Correct. Count first, then capture."
+   ],
+   "wrong": [
+    "Not quite. Count along with the lights.",
+    "Miscounted. Watch them light up one by one."
+   ],
+   "reveal": {
+    "show": "{attackers} against {defenders}. Green attacks.\nPurple defends."
+   }
+  },
+  "stable_boy": {
+   "name": "Stable Boy",
+   "face": "Which piece is still asleep?",
+   "ask": "Which of your pieces is still asleep at home?",
+   "right": [
+    "Yes, wake that one up. Out you go!",
+    "Right. That sleepyhead wants to play too."
+   ],
+   "wrong": [
+    "That one is awake already. Who snores?",
+    "No. Look along your back row."
+   ],
+   "reveal": {
+    "low": "Purple: someone snores on this side.",
+    "mid": "This side. Knights and bishops out first.",
+    "high": "Green piece, green square. Good morning!",
+    "crit": "Green shows the way. And the card is back!"
+   }
+  },
+  "three_doors": {
+   "name": "Three Doors",
+   "face": "Three moves. Beware the trap!",
+   "ask": "Throw first. Then pick one of three doors.",
+   "right": [
+    "A good door! No trap behind this one.",
+    "Well chosen. You compared before you played."
+   ],
+   "wrong": [
+    "That was the trap door. Now you know why.",
+    "Oops, the trap. Look what it costs."
+   ],
+   "reveal": {
+    "low": "One good move and two traps. Careful!",
+    "mid": "Two good moves and one trap.",
+    "high": "Two good moves. The trap is a {idea}.",
+    "crit": "The trap is a {idea}. And the card is back!"
+   },
+   "lift": "Lift a green piece to see where it goes."
+  },
+  "crossroads": {
+   "name": "Crossroads",
+   "face": "Who is the boss of the centre?",
+   "ask": "Four purple squares. Who is the boss there?",
+   "right": [
+    "Right. The middle is worth fighting for.",
+    "Counted well! Who owns the centre goes far."
+   ],
+   "wrong": [
+    "Count again: who looks at those squares?",
+    "Not quite. Count pieces that aim at the middle."
+   ],
+   "reveal": {
+    "low": "You {mine}, him {theirs}. Who can add one?",
+    "mid": "You {mine}, him {theirs}. One piece can join.",
+    "high": "Green piece to green square: one more for you.",
+    "crit": "Green joins the centre. Card back!"
+   }
+  },
+  "pitchfork": {
+   "name": "Pitchfork",
+   "face": "Which piece can attack two at once?",
+   "ask": "One piece can attack two at once. Which one?",
+   "right": [
+    "A fork! Two sausages on one prong.",
+    "Yes! He can only save one of them."
+   ],
+   "wrong": [
+    "That one hits only one. Who hits two?",
+    "No. Which piece jumps between two of his?"
+   ],
+   "reveal": {
+    "low": "Purple: the fork is in this corner.",
+    "mid": "Here. Look for a fork: two with one move.",
+    "high": "Go to green. Both purple pieces are hit.",
+    "crit": "Green forks both purples. Card back!"
+   }
+  },
+  "pin": {
+   "name": "The Pin",
+   "face": "Which piece cannot step away?",
+   "ask": "One piece is stuck to its spot. Which one?",
+   "right": [
+    "Pinned! If it steps away, worse follows.",
+    "Yes. Stuck like a cloak nailed to the wall."
+   ],
+   "wrong": [
+    "That one can walk freely. Who cannot?",
+    "No. Look for three pieces on one line."
+   ],
+   "reveal": {
+    "low": "Purple: look along this line.",
+    "mid": "This line. A pin: something sits behind it.",
+    "high": "Green pins purple. Attack it once more!",
+    "crit": "Green pins purple. And the card is back!"
+   }
+  },
+  "skewer": {
+   "name": "Skewer",
+   "face": "Two on one line. Who attacks them?",
+   "ask": "Two of his stand on one line. Who attacks?",
+   "right": [
+    "On the spit! The front one must run.",
+    "Yes. The first steps away, the second falls."
+   ],
+   "wrong": [
+    "That one cannot reach the line. Who can?",
+    "No. Who slides along that line?"
+   ],
+   "reveal": {
+    "low": "Purple: the line runs through here.",
+    "mid": "This line. A skewer: big one in front.",
+    "high": "Green piece to green: both purples in line.",
+    "crit": "Green skewers the purples. Card back!"
+   }
+  },
+  "moat": {
+   "name": "Moat",
+   "face": "How many aim at your king?",
+   "ask": "How many of his pieces aim at your king?",
+   "right": [
+    "Exactly. A wise king knows his enemies.",
+    "Right count. Your king sleeps better now."
+   ],
+   "wrong": [
+    "Count again. I light them up for you.",
+    "Not quite. Watch the purple lights."
+   ],
+   "reveal": {
+    "show": "Purple aims at him. Green: he can flee there."
+   },
+   "advice_castle": "Tip: castle, and the king is behind a wall.",
+   "advice_window": "Tip: a pawn step gives the king a window.",
+   "advice_back_rank": "Tip: guard your back row with a rook."
+  },
+  "shield": {
+   "name": "Shield",
+   "face": "3 moves: every lift shows the count.",
+   "ask": "Is your piece safe on this square?",
+   "right": [
+    "Right. Count before you step.",
+    "Well counted. The shield has a new notch."
+   ],
+   "wrong": [
+    "Count with me: attackers and defenders.",
+    "Not quite. The card shows the count."
+   ],
+   "reveal": {
+    "show": "{attackers} attackers, {defenders} defenders."
+   },
+   "active": "For three moves I count with every lift.",
+   "red": "Red square: more attackers than defenders.",
+   "ended": "The shield rests. Now you count yourself."
+  },
+  "pawn_chain": {
+   "name": "Pawn Chain",
+   "face": "Which pawn of yours stands alone?",
+   "ask": "Which of your pawns has no friend beside it?",
+   "right": [
+    "That is the lonely one. Keep an eye on it.",
+    "Right. Pawns are strong hand in hand."
+   ],
+   "wrong": [
+    "That one has friends. Who stands alone?",
+    "No. Who has no pawn next to it?"
+   ],
+   "reveal": {
+    "low": "Purple: look in this column.",
+    "mid": "This column. No pawn can guard this one.",
+    "high": "Purple is yours. Green is his weak pawn.",
+    "crit": "Purple yours, green his. And card back!"
+   }
+  },
+  "free_runner": {
+   "name": "Free Runner",
+   "face": "Which pawn can nobody stop?",
+   "ask": "One pawn has a free road ahead. Which one?",
+   "right": [
+    "A passed pawn! Run, little one, run!",
+    "Yes. No pawn can stop that one any more."
+   ],
+   "wrong": [
+    "A pawn still blocks that one. Who is free?",
+    "No. Whose road to the far side is empty?"
+   ],
+   "reveal": {
+    "low": "Purple: the runner is on this side.",
+    "mid": "This side. No pawn ahead or beside its road.",
+    "high": "Green pawn, green road to the crown.",
+    "crit": "Green runs to the crown. Card back!"
+   }
+  },
+  "square": {
+   "name": "The Square",
+   "face": "Can the king catch that pawn?",
+   "ask": "The green pawn runs. Does the king catch it?",
+   "right": [
+    "Right! You saw the square without lights.",
+    "Correct. Kings are faster than they look."
+   ],
+   "wrong": [
+    "Look at the purple square. Is he inside?",
+    "Not quite. The square tells you."
+   ],
+   "reveal": {
+    "show": "King in the purple square? Then he makes it."
+   }
+  },
+  "advisor": {
+   "name": "Advisor",
+   "face": "Move first. Then the owl judges.",
+   "ask": "Play your move first. Then the owl has a look.",
+   "right": [
+    "GOOD THINKING",
+    "The owl nods. He could not do better."
+   ],
+   "wrong": [
+    "The owl opens one eye. Take it back and throw.",
+    "Hoo. The owl knows better. Take it back."
+   ],
+   "reveal": {
+    "low": "Green: this piece would like to move.",
+    "mid": "This piece. And think of: {idea}.",
+    "high": "This piece, to the green square.",
+    "crit": "Piece and square in green. Card back!"
+   }
+  },
+  "time_traveller": {
+   "name": "Time Traveller",
+   "face": "Take back. What went wrong?",
+   "ask": "Take your move back. What went wrong?",
+   "right": [
+    "Exactly. Finding your own slip is real magic.",
+    "Yes, that was it. Now find a better move."
+   ],
+   "wrong": [
+    "It was something else. Watch the lights.",
+    "Not that. I will show you on the board."
+   ],
+   "reveal": {
+    "show_loose": "This piece would stand loose. Purple takes.",
+    "show_fork": "Purple could attack two of yours at once.",
+    "show_mate": "Purple could give mate here. Phew!"
+   },
+   "too_late": "Too late: the other side already moved."
+  },
+  "masters_eye": {
+   "name": "Master's Eye",
+   "face": "A trick hides here. Find it.",
+   "ask": "A trick hides here: {idea}. Play it!",
+   "right": [
+    "Masterly! You knew where to look.",
+    "That is the one. My eye winks at you."
+   ],
+   "wrong": [
+    "Not that move. Take it back, look again.",
+    "No. The name says where to look: {idea}."
+   ],
+   "reveal": {
+    "low": "Purple: the trick is in this corner.",
+    "mid": "Here. Which piece can make the {idea}?",
+    "high": "Green piece to the green square.",
+    "crit": "Green shows the trick. And card back!"
+   }
+  },
+  "vow": {
+   "name": "Vow",
+   "face": "5 moves under a vow. Keep it!",
+   "ask": "Choose a vow. It holds for five moves.",
+   "right": [
+    "Vow kept. A card for you. I am amazed.",
+    "Five moves and no slip. Take a card."
+   ],
+   "wrong": [
+    "Vow broken! The other side draws a card.",
+    "Oh dear. A vow is a vow. That costs a card."
+   ],
+   "reveal": {
+    "no_queen": "No queen moves.",
+    "no_repeat": "Never the same piece twice in a row.",
+    "no_checks": "No checks."
+   },
+   "left": "The vow: {count} moves to go."
+  },
+  "bait": {
+   "name": "Bait",
+   "face": "I left you a trick. Find it!",
+   "ask": "There is a trick left for you. Can you find it?",
+   "right": [
+    "Found! You both draw a card. Bravely played.",
+    "Got it! The bait costs a piece."
+   ],
+   "wrong": [
+    "Not found. I will show it after the game.",
+    "It stays hidden. We look in the review."
+   ],
+   "reveal": {
+    "low": "Purple: the bait lies in this corner.",
+    "mid": "Here. This was left for you: {idea}.",
+    "high": "Green piece to the green square. Bite!",
+    "crit": "Green takes the bait. And card back!"
+   },
+   "invalid": "No trick there. Keep your card."
+  },
+  "masters_riddle": {
+   "name": "Master's Riddle",
+   "face": "Find the engine's best move yourself.",
+   "ask": "Play the computer's best move. No hints.",
+   "right": [
+    "The very best move. Take a card.",
+    "Well, well. You can do it. A card for you."
+   ],
+   "wrong": [
+    "Not the best. A gem for the other side.",
+    "Close. Well, not really. That costs a gem."
+   ],
+   "reveal": {
+    "show": "The computer liked this move better."
+   }
+  }
+ }
+}

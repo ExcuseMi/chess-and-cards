@@ -1,0 +1,74 @@
+// Dungeon Chess background: slow swirling paint (ART-DIRECTION.md, v2 recipe in the v2.1 tone).
+// AGSL for android.graphics.RuntimeShader (API 33+). Colours are plain sRGB values, set with setFloatUniform.
+// preview.py is a numpy port of main(): change both together.
+
+uniform float2 uResolution;  // size of the surface it is drawn on (the quarter-size layer), px
+uniform float2 uCenter;      // swirl centre, 0..1 of the surface
+uniform float  uTime;        // swirl clock in s; the view integrates it, so a speed kick never jumps
+uniform float3 uAbyss;       // darkest paint, about 48 % of the area
+uniform float3 uBlue;        // main paint
+uniform float3 uOxblood;     // thin veins, about 10 %
+uniform float3 uAlert;       // red the veins turn to on a 1 or check
+uniform float3 uGold;        // flood colour on a natural 20
+uniform float  uIntensity;   // contrast: 1 in a game, about 1.5 on the home screen
+uniform float  uCrit;        // 0..1 gold flood
+uniform float  uAlertAmt;    // 0..1 red share 10 % -> 50 % (max of the fumble pulse and check)
+uniform float  uVignette;    // 0..1, corners keep 1 - uVignette
+uniform float2 uHand;        // dark ramp behind a hand: fraction of the height at the bottom, at the top
+uniform float  uGrain;       // paint grain, 0.04
+
+float hash12(float2 p) {
+    float3 p3 = fract(float3(p.x, p.y, p.x) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+half4 main(float2 fragCoord) {
+    float2 p = (fragCoord - uCenter * uResolution) / length(uResolution) * 2.0;  // half diagonal = 1
+    float r = length(p);
+
+    // Rotate more with distance: the swirl. One turn in about 90 s.
+    float a = 1.8 * r + uTime * 0.07;
+    float c = cos(a);
+    float s = sin(a);
+    float2 q = float2(p.x * c - p.y * s, p.x * s + p.y * c) * 3.2;
+
+    // 5 rounds of domain warp.
+    for (int i = 0; i < 5; i++) {
+        float k = 1.0 + 0.35 * float(i);
+        q += 0.5 * float2(cos(q.y * k + uTime * 0.15), sin(q.x * k - uTime * 0.12));
+    }
+
+    float f = sin(q.x * 1.1 + 0.8 * sin(q.y * 0.9));       // band field -1..1
+    float v = asin(clamp(f, -1.0, 1.0)) / 3.14159265 + 0.5; // about uniform 0..1
+    float shade = 0.5 + 0.5 * sin(q.y * 1.3 - q.x * 0.4);   // slow shading inside a band
+
+    float tBlue = 0.48 * (1.0 - 0.35 * uAlertAmt);
+    float tRed = 1.0 - mix(0.10, 0.50, uAlertAmt);
+    float wb = smoothstep(tBlue - 0.13, tBlue + 0.13, v);
+    float wr = smoothstep(tRed - 0.08, tRed + 0.08, v);
+
+    float3 col = mix(uAbyss, uBlue, wb);
+    col = mix(col, mix(uOxblood, uAlert, uAlertAmt), wr);
+    col *= 0.72 + 0.42 * shade;
+
+    // Natural 20: the paint turns to molten gold, brightest on the band edges.
+    float eb = (v - tBlue) / 0.05;
+    float er = (v - tRed) / 0.05;
+    float3 gold = uGold * (0.10 + 0.28 * (wb * 0.6 + wr * 0.4) + 0.10 * shade
+                           + 0.22 * (exp(-eb * eb) + exp(-er * er)));
+    col = mix(col, gold, uCrit);
+
+    col = uAbyss + (col - uAbyss) * uIntensity;
+
+    float vig = 1.0 - uVignette * smoothstep(0.30, 1.0, r);
+    float y = fragCoord.y / uResolution.y;
+    if (uHand.x > 0.0) { vig *= mix(0.35, 1.0, smoothstep(0.0, uHand.x, 1.0 - y)); }
+    if (uHand.y > 0.0) { vig *= mix(0.35, 1.0, smoothstep(0.0, uHand.y, y)); }
+    col *= vig;
+
+    // Grain, plus a 1.5/255 dither so the dark gradients do not band.
+    float n = hash12(fragCoord) - 0.5;
+    col = col * (1.0 + uGrain * 2.0 * n) + n * (1.5 / 255.0);
+    return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
+}
