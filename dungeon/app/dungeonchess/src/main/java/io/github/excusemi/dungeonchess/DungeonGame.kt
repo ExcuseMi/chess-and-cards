@@ -1952,7 +1952,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
                 // The Shield also warns for a pawn.
                 val from = if (shielded) rules.shieldLossPawns else rules.guardLossPawns
                 val loss = if (warns(before, m, after, from)) Tactics.blunderLoss(before, m, from) else 0
-                val threat = if (loss in 1..99) runCatching { Tactics.threat(before, m) }.getOrNull() else null
+                val threat = if (loss in 1..99) runCatching { Tactics.realThreat(before, m) }.getOrNull() else null
                 host.post(0) {
                     if (epoch != myEpoch || game.position.fen != fen || ended != null) return@post
                     // Answered already: too late for a warning.
@@ -1965,7 +1965,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
                         emit(Ev.BLUNDER_GUARD_FIRE, side, "square" to m.to, "loss" to loss, "shield" to shielded)
                         val d = Tactics.dangers(after.withSide(side), side).firstOrNull()
                         helped.getValue(side) += d?.idea ?: Ev.HANGING_PIECE
-                        status = if (loss >= 100) Msg("guard_mate") else guardMsg(threat, m, side)
+                        status = if (loss >= 100) Msg("guard_mate") else guardMsg(threat, m, side, loss)
                         detail = d?.let { Msg("idea_" + it.idea) }
                         marks = listOf(threat?.let { Mark(it.from, it.to, Colors.HANGING) } ?: Mark(null, m.to, Colors.GUARD))
                         host.changed()
@@ -1978,12 +1978,15 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     }
 
     /** What happens, not a sum: who takes which piece, and what [m] took first. */
-    private fun guardMsg(t: Tactics.Threat?, m: ChessMove, side: PieceColor): Msg {
+    private fun guardMsg(t: Tactics.Threat?, m: ChessMove, side: PieceColor, loss: Int): Msg {
         if (t == null) return Msg("guard_loses")
         val by = if (side == PieceColor.WHITE) "black" else "white"
         fun name(p: Char) = "piece_" + p.lowercaseChar()
         // The taker twice: "Black's pawn", and with its article for "De pion van Zwart".
         val the = "piece_the_" + t.taker.lowercaseChar()
+        // Taken back, and in the end only a pawn short: not as if the whole piece was gone.
+        if (loss == 1 && t.trade == null && t.piece.lowercaseChar() != 'p') return Msg("guard_pawn", t.to)
+        t.trade?.let { return Msg("guard_${by}_after", name(t.taker), name(t.piece), the, it, t.to) }
         return m.captured?.let { Msg("guard_${by}_won", name(t.taker), name(t.piece), name(it), the) } ?: Msg("guard_$by", name(t.taker), name(t.piece), the)
     }
 
@@ -3552,7 +3555,8 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     // ------------------------------------------------------------------ Trouble card (UX 6)
 
     enum class TroubleKind { KNOCKED, MISMATCH, BOT_WAIT }
-    data class Trouble(val kind: TroubleKind, val squares: List<String>, val piece: Char? = null)
+    /** [pieces]: what belongs on each of [squares], when it is gone. */
+    data class Trouble(val kind: TroubleKind, val squares: List<String>, val pieces: List<Char> = emptyList())
     private var oddSince = 0L
     private var expectedSince = 0L
     private var knocked = false
@@ -3613,13 +3617,19 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         val restoring = game.setupDifferences.isNotEmpty() || takebacksAllowed > 0 || question?.answered != null
         if (diff.isEmpty() || lifted || busyHands) { oddSince = 0; knockedSent = false } else if (oddSince == 0L) oddSince = now
         val odd = if (oddSince > 0) now - oddSince else 0
+        // A move was made, or the opponent's is waited for, and another piece is gone: which one, and where it belongs (owner, 12-29: his bishop, pushed off H2).
+        if (have != null && want != null && !lifted && !busyHands && !restoring && game.illegal != null && odd >= 1500) gone(have, want)?.let { g ->
+            trouble = Trouble(TroubleKind.KNOCKED, g.map { BoardFen.square(it.first) }, g.map { it.second })
+            if (!knockedSent) { knockedSent = true; emit(Ev.PIECE_KNOCKED, null, "square" to BoardFen.square(g.first().first)) }
+            return
+        }
         if (diff.isNotEmpty() && !lifted && !busyHands && have != null && want != null) {
             val emptied = diff.filter { have[it] == ' ' && want[it] != ' ' }
             val extra = diff.filter { have[it] != ' ' && want[it] != have[it] }
             // One piece of the player to move is in the hand (it may have no move at all), not fallen over.
             val inHand = emptied.size == 1 && extra.isEmpty() && pieceColor(want[emptied[0]]) == sideToMove && !isBot(sideToMove) && expected == null
             if (odd >= (if (inHand) 15_000 else 1500) && emptied.isNotEmpty() && (extra.isEmpty() || emptied.size >= 2) && game.illegal == null && !restoring) {
-                trouble = Trouble(TroubleKind.KNOCKED, emptied.map { BoardFen.square(it) }, want[emptied.first()])
+                trouble = Trouble(TroubleKind.KNOCKED, emptied.map { BoardFen.square(it) }, emptied.map { want[it] })
                 if (!knockedSent) { knockedSent = true; emit(Ev.PIECE_KNOCKED, null, "square" to BoardFen.square(emptied.first())) }
                 return
             }
@@ -3630,6 +3640,17 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             if (!knocked) { knocked = true; emit("bot_knock", e.first) }
             trouble = Trouble(TroubleKind.BOT_WAIT, listOf(e.second.from, e.second.to))
         }
+    }
+
+    /** The pieces that are gone from the nearest of: the position, the move that is waited for, or any move that may be played now. Null: something else is wrong, a piece stands where it should not. */
+    private fun gone(have: CharArray, now: CharArray): List<Pair<Int, Char>>? {
+        val e = expected?.second; val moves = if (e != null) listOf(e) else if (isBot(sideToMove)) emptyList() else game.options.filter { it.card == null }
+        fun off(want: CharArray) = (0 until 64).filter { want[it] != have[it] }
+        // As it was comes first: with a piece in the hand its new square is not where something is missing.
+        val best = (listOf(now) + moves.mapNotNull { BoardFen.expand(it.placementAfter) }).map { it to off(it) }.minByOrNull { it.second.size } ?: return null
+        // The piece that moves may be in the hand as well: that one is no loss.
+        val hand = if (best.second.size > 1) e?.from?.let(BoardFen::index) else null
+        return best.second.filter { it != hand || best.first !== now }.takeIf { l -> l.isNotEmpty() && l.size <= 4 && l.all { have[it] == ' ' } }?.map { it to best.first[it] }
     }
 
     /** The app was away or asleep for [gap] ms: that time counts for nothing. */

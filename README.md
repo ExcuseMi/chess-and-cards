@@ -39,7 +39,7 @@ On the Evo, switch off Chessnut Vision while you play. Vision reads the screen a
 - **Classic:** the same opponents, without cards.
 - **Two players** on one board, with or without cards.
 - **Openings:** lift a piece and see which openings start there.
-- **Look back:** your biggest mistakes, what was better, and play on from any moment.
+- **Review:** your biggest mistakes, what was better, and play on from any moment.
 - English and Dutch. No account, no advertising, nothing to buy.
 
 On the Air the lights have one colour, so your phone shows the coloured board.

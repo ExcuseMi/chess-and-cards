@@ -98,7 +98,10 @@
     <string name="msg_guard_white">%3$s van Wit kan je %2$s pakken. Zeker weten?</string>
     <string name="msg_guard_black_won">%4$s van Zwart kan je %2$s pakken. Je wint wel een %3$s. Zeker weten?</string>
     <string name="msg_guard_white_won">%4$s van Wit kan je %2$s pakken. Je wint wel een %3$s. Zeker weten?</string>
-    <string name="msg_guard_loses">Na deze zet verlies je veel. Zeker weten?</string>
+    <string name="msg_guard_black_after">Na de ruil op %4$s kan %3$s van Zwart je %2$s op %5$s pakken. Zeker weten?</string>
+    <string name="msg_guard_white_after">Na de ruil op %4$s kan %3$s van Wit je %2$s op %5$s pakken. Zeker weten?</string>
+    <string name="msg_guard_pawn">Bij de ruil op %1$s verlies je een pion. Zeker weten?</string>
+    <string name="msg_guard_loses">Na deze zet verlies je iets. Zeker weten?</string>
     <string name="msg_guard_mate">Na deze zet kan de ander je schaakmat zetten. Zeker weten?</string>
     <string name="msg_hint_piece">Zet het stuk op %1$s</string>
     <string name="msg_hint_move">Probeer %2$s</string>

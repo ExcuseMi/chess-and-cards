@@ -31,7 +31,7 @@
     <string name="move_to">%1$s %2$s to %3$s</string>
     <string name="move_takes">%1$s %2$s takes %3$s %4$s</string>
     <string name="end_new">New game</string>
-    <string name="look_back">Look back</string>
+    <string name="look_back">Review</string>
     <string name="hold_resign">Hold to resign</string>
     <string name="hold_draw">Hold to offer a draw</string>
     <string name="replay_lost">This game cannot be read.</string>

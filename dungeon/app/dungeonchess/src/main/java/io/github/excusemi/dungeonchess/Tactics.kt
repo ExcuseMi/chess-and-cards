@@ -91,7 +91,7 @@ object Tactics {
     }
 
     /** The reply that makes [blunderLoss]: [taker] on [from] takes [piece] on [to]. */
-    data class Threat(val taker: Char, val from: String, val piece: Char, val to: String)
+    data class Threat(val taker: Char, val from: String, val piece: Char, val to: String, /** The square of an even trade that comes first. */ val trade: String? = null)
 
     /** The first capture of the best answer to [move], or null when the best answer is no capture (then nothing so plain can be said). */
     fun threat(before: ChessPosition, move: ChessMove): Threat? {
@@ -102,6 +102,25 @@ object Tactics {
         // The pawn that is taken in passing does not stand on the square the taker goes to.
         val at = if (after.board[BoardFen.index(r.to)] == ' ') r.to.take(1) + r.from[1] else r.to
         return r.captured?.let { Threat(r.piece, r.from, it, at) }
+    }
+
+    /**
+     * What a warning may name: [threat], but when that is only an even trade, what is lost after it (owner, 12-29: his covered knight was named, the
+     * pawn behind it was the loss). Null: a loss that cannot be said so plainly.
+     */
+    fun realThreat(before: ChessPosition, move: ChessMove): Threat? {
+        val first = threat(before, move) ?: return null
+        var pos = before.play(move); val them = pos.sideToMove
+        fun next(): ChessMove? { val q = Quiet(board(pos)); q.search(-99, 99, 0); return q.first?.let { f -> pos.legalMoves.firstOrNull { it.uci == f.toString().lowercase() } } }
+        repeat(8) {
+            val m = next() ?: return null; val taken = m.captured
+            if (pos.sideToMove == them && taken != null) {
+                val at = if (pos.board[BoardFen.index(m.to)] == ' ') m.to.take(1) + m.from[1] else m.to
+                if (at != m.to || exchange(pos.board, BoardFen.index(at), them) > 0 || m.promotion != null) return if (it == 0) first else Threat(m.piece, m.from, taken, at, first.to)
+            }
+            pos = pos.play(m)
+        }
+        return null
     }
 
     /** What the player's side has won or lost in pawns after [move] and the exchange that follows (negative: lost). */

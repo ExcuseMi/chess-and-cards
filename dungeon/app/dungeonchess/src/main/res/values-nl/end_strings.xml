@@ -31,7 +31,7 @@
     <string name="move_to">%1$s %2$s naar %3$s</string>
     <string name="move_takes">%1$s %2$s slaat %3$s %4$s</string>
     <string name="end_new">Nieuw spel</string>
-    <string name="look_back">Terugkijken</string>
+    <string name="look_back">Review</string>
     <string name="hold_resign">Houd vast om op te geven</string>
     <string name="hold_draw">Houd vast voor remise</string>
     <string name="replay_lost">Dit spel kan niet gelezen worden.</string>

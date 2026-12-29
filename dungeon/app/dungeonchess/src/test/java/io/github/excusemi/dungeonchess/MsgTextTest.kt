@@ -141,6 +141,24 @@ class MsgTextTest {
         assertTrue(!s.dg.guardPrompt)
     }
 
+    /** An even trade first, and then a pawn that nobody covers. */
+    @Test fun afterAnEvenTradeTheRealLossIsNamed() {
+        val p = ChessPosition.fromFen("3qr1k1/3b1pp1/3p1n1p/3P4/4p1P1/4B1NP/5P2/6K1 w - - 0 1"); val m = p.move("g3f5")!!
+        assertEquals(1, Tactics.blunderLoss(p, m, 1)); assertEquals("f5", Tactics.threat(p, m)!!.to)
+        val t = Tactics.realThreat(p, m); assertEquals(Tactics.Threat('n', "f6", 'P', "d5", "f5"), t)
+        val msg = Msg("guard_black_after", "piece_n", "piece_p", "piece_the_n", "f5", "d5")
+        assertEquals("Na de ruil op F5 kan het paard van Zwart je pion op D5 pakken. Zeker weten?", read("nl", msg)); assertEquals("After the trade on F5, Black's knight can take your pawn on D5. Sure?", read("en", msg))
+        // With the pawn covered the same move costs nothing.
+        val q = ChessPosition.fromFen("3qr1k1/3b1pp1/3p1n1p/3P4/2P1p1P1/4B1NP/5P2/6K1 w - - 0 1"); assertEquals(0, Tactics.blunderLoss(q, q.move("g3f5")!!, 1))
+    }
+
+    /** The owner, 12-29: "Isn't this a good move?" His knight on f5 was covered, but the queen stood behind the bishop: a pawn in the end, not a knight. (He forked queen and rook next and won.) */
+    @Test fun theOwnersKnight() {
+        val p = ChessPosition.fromFen("r1q1r1k1/1p1b1pp1/p2p1n1p/3P4/2P1p1P1/1P2B1NP/P1PQ1P2/R3K2R w KQ - 0 17"); val m = p.move("g3f5")!!
+        assertEquals(1, Tactics.blunderLoss(p, m, 1)); assertEquals(Tactics.Threat('b', "d7", 'N', "f5"), Tactics.realThreat(p, m))
+        assertEquals("Bij de ruil op F5 verlies je een pion. Zeker weten?", read("nl", Msg("guard_pawn", "f5"))); assertEquals("You lose a pawn in the trade on F5. Sure?", read("en", Msg("guard_pawn", "f5")))
+    }
+
     @Test fun notACaptureIsGeneral() {
         // Black simply promotes: nothing to take.
         val p = ChessPosition.fromFen("6k1/5ppp/8/8/8/8/1p3PPP/B5K1 w - - 0 1")

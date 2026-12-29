@@ -2044,9 +2044,19 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
             setPadding(U21.ipx(36), U21.ipx(22), U21.ipx(36), U21.ipx(30))
         }
         val sq = Squares.show(t.squares.firstOrNull() ?: "")
-        val big = if (t.kind == DungeonGame.TroubleKind.KNOCKED) (t.piece?.let { pieceGlyph(it) } ?: "") + sq else "\u265F?"
-        card.addView(TextView(this).apply { text = big; setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U21.px(100)); setTextColor(io.github.excusemi.dungeonchess.fx.ui21.Painted.DARK); gravity = Gravity.CENTER; typeface = U21.atk(this@GameActivity, true) })
-        val line = if (t.kind == DungeonGame.TroubleKind.KNOCKED) Texts.pick(this, "ui.game.piece_knocked", "square" to sq) else Texts.pick(this, "ui.errors.position_mismatch")
+        // What belongs where: the pieces as they look on the board, each with its square.
+        if (t.pieces.isNotEmpty()) card.addView(LinearLayout(this).apply {
+            // Two beside each other at most: a square's name never breaks in two.
+            orientation = LinearLayout.VERTICAL; val many = t.pieces.size > 1; val h = if (many) 92 else 120
+            for (two in t.squares.zip(t.pieces).chunked(2)) addView(LinearLayout(this@GameActivity).apply {
+                gravity = Gravity.CENTER
+                for ((q, k) in two) {
+                    addView(android.widget.ImageView(this@GameActivity).apply { setImageDrawable(PieceArt.drawable(this@GameActivity, k)) }, LinearLayout.LayoutParams(U21.ipx(h), U21.ipx(h)))
+                    addView(TextView(this@GameActivity).apply { text = Squares.show(q); maxLines = 1; setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U21.px(if (many) 54 else 76)); setTextColor(io.github.excusemi.dungeonchess.fx.ui21.Painted.DARK); typeface = U21.atk(this@GameActivity, true); setPadding(0, 0, U21.ipx(if (many) 10 else 24), 0) })
+                }
+            })
+        }) else card.addView(TextView(this).apply { text = "\u265F?"; setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U21.px(100)); setTextColor(io.github.excusemi.dungeonchess.fx.ui21.Painted.DARK); gravity = Gravity.CENTER; typeface = U21.atk(this@GameActivity, true) })
+        val line = if (t.pieces.size > 1) Texts.pick(this, "ui.game.pieces_knocked") else if (t.kind == DungeonGame.TroubleKind.KNOCKED) Texts.pick(this, "ui.game.piece_knocked", "square" to t.squares.joinToString(", ") { Squares.show(it) }) else Texts.pick(this, "ui.errors.position_mismatch")
         card.addView(TextView(this).apply { text = line ?: ""; setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U21.px(36)); setTextColor(io.github.excusemi.dungeonchess.fx.ui21.Painted.DARK); gravity = Gravity.CENTER; typeface = U21.atk(this@GameActivity, true) })
         android.util.Log.i("DungeonQA", "trouble ${t.kind.name.lowercase()} ${t.squares.joinToString(",")}")
         troubleView = card
