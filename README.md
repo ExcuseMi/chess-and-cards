@@ -32,7 +32,7 @@ On the Evo, switch off Chessnut Vision while you play. Vision reads the screen a
 
 ## In the game
 
-- **Card Chess:** fifteen helping cards. The Spy shows the opponent's next move, the Shield warns you before a mistake, Three Choices lets you find the best of three moves.
+- **Card Chess:** [fifteen helping cards](CARDS.md). The Spy shows the opponent's next move, the Shield warns you before a mistake, Three Choices lets you find the best of three moves.
 - **Classic:** the same opponents, without cards.
 - **Two players** on one board, with or without cards.
 - **Openings:** lift a piece and see which openings start there.
@@ -40,6 +40,18 @@ On the Evo, switch off Chessnut Vision while you play. Vision reads the screen a
 - English and Dutch. No account, no advertising, nothing to buy.
 
 On the Air the lights have one colour, so your phone shows the coloured board.
+
+## The cards
+
+<p>
+<a href="CARDS.md"><img src="pictures/cards/spy.webp" width="150" alt="Spy"></a>
+<a href="CARDS.md"><img src="pictures/cards/shield.webp" width="150" alt="Shield"></a>
+<a href="CARDS.md"><img src="pictures/cards/three_choices.webp" width="150" alt="Three Choices"></a>
+<a href="CARDS.md"><img src="pictures/cards/ambush.webp" width="150" alt="Ambush"></a>
+<a href="CARDS.md"><img src="pictures/cards/bigger_pouch.webp" width="150" alt="Bigger Pouch"></a>
+</p>
+
+**[See all fifteen cards and what they do](CARDS.md)**
 
 ## Good to know
 
