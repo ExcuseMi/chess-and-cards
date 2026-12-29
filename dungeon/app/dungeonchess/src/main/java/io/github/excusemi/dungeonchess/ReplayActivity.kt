@@ -83,7 +83,7 @@ class ReplayActivity : AppCompatActivity() {
     override fun onUserInteraction() { super.onUserInteraction(); awake() }
     override fun onStart() {
         super.onStart(); leaving = false
-        real = AidlBoard.create(this) { up -> runOnUiThread { boardUp = up; if (!up) help.stop(); helping() } }.also {
+        real = AidlBoard.create(this) { up -> runOnUiThread { boardUp = up && !AidlBoard.touch(this); if (!up) help.stop(); helping() } }.also {
             it.brightness = getSharedPreferences("settings", MODE_PRIVATE).getFloat(Bright.KEY, Bright.DEFAULT).toDouble()
             it.setPlacementListener { p, now -> runOnUiThread { help.read(p, now) } }; it.open(); it.setLeds(LedFrame()) }
         hand.post(lights)

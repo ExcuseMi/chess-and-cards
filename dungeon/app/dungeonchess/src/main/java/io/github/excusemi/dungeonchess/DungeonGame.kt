@@ -390,6 +390,8 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         if (now - otherAt < (if (b.all { it == '8' || it == '/' }) EMPTY_MS else QUIET_MS)) return false
         joining = false; skipTime(now, now - joinedAt); game.askPieces(); return true
     }
+    /** From now on the pieces stand on another board: as with a continued game it goes on when they stand there, and else they are asked for. */
+    fun otherBoard(now: Long) { if (ended != null || game.phase != OtbPhase.PLAYING) return; joining = true; joinedAt = now; other = null; otherAt = now; seen = null; oddAt = -1; note = null; host.changed() }
     /** Maia's turn waits until the board stands for this game: her throw must not start over other pieces. */
     private var botWaits = -1
     private fun botJoins(now: Long) { val e = botWaits; botWaits = -1; if (e == epoch && isBot(sideToMove) && ended == null && expected == null && fight == null) botTurn(now) }
@@ -1716,6 +1718,8 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     }
     private var promotion: Promotion? = null
     /** The moment on the screen: after every warning, until somebody goes on. */
+    /** Nobody is asked any more what the pawn becomes. */
+    val promotionChosen get() = promotion?.chosen != false
     val promotionNow: Promotion? get() = promotion?.takeIf { it.shown && ended == null && game.lastMove?.ply == it.ply }
     /** The end that waits until the new piece was seen, or for the choice. */
     private var ending: GameResult? = null

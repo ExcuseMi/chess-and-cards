@@ -147,20 +147,53 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         setup = Players.load(this).resolve(GameSetup.parse(intent.getStringExtra(EXTRA_SETUP)))
         autoplay = intent.getBooleanExtra(EXTRA_AUTOPLAY, false)
         buildUi()
-        board = AidlBoard.create(this) { up ->
-            if (up || connected == true) boardTone(up)
-            connected = up
-            if (::dg.isInitialized) SystemClock.uptimeMillis().let { if (up) dg.boardBack(it) else dg.boardLost(it) }
-            refresh()
-        }
-        board.brightness = getSharedPreferences("settings", MODE_PRIVATE).getFloat(Bright.KEY, Bright.DEFAULT).toDouble()
-        // Not found at once: a phone says so, with a way to connect.
-        if (phone != null) main.postDelayed({ if (connected == null && !isDestroyed) { connected = false; if (::dg.isInitialized) dg.boardLost(SystemClock.uptimeMillis()); refresh() } }, 4000)
+        makeBoard()
         newGame(setup)
         worker.execute { Openings.load(applicationContext); OpeningsNext.load(applicationContext); Book.load(applicationContext) }
         worker.execute { Engines.warm(applicationContext) }
         if (BuildConfig.DEBUG) Tactics.onSearch = { if (Looper.myLooper() == Looper.getMainLooper()) Log.e("DungeonQA", "search on the screen's thread", Throwable()) }
     }
+
+    /** The board this game is played on: a real one, or on a phone the drawn one. */
+    private fun makeBoard() {
+        board = (if (setup.twoHumans) AidlBoard::real else { c, on -> AidlBoard.create(c, on) })(this) { up ->
+            if (board !is TouchBoard && (up || connected == true)) boardTone(up)
+            connected = up
+            if (::dg.isInitialized) SystemClock.uptimeMillis().let { if (up) dg.boardBack(it) else dg.boardLost(it) }
+            if (up && ::dg.isInitialized) { if (switched) { switched = false; dg.otherBoard(SystemClock.uptimeMillis()) }; handOn() }
+            refresh()
+        }
+        board.brightness = getSharedPreferences("settings", MODE_PRIVATE).getFloat(Bright.KEY, Bright.DEFAULT).toDouble()
+        // Not found at once: a phone says so, with a way to connect.
+        val b = board
+        if (phone != null) main.postDelayed({ if (connected == null && board === b && !isDestroyed) { connected = false; if (::dg.isInitialized) dg.boardLost(SystemClock.uptimeMillis()); refresh() } }, 4000)
+    }
+
+    /** The pieces are moved on the screen ([TouchHand]), or stand on a real board. */
+    private val touchHand = TouchHand { (board as? TouchBoard)?.pieces(it) }
+    private val fingers = object : BoardView.Fingers {
+        override fun down(sq: String): Boolean { use(); return touchHand.down(sq, dg).also { refresh() } }
+        override fun up(sq: String?, dragged: Boolean) { touchHand.up(sq, dragged, dg); refresh() }
+        override val held get() = touchHand.up?.let { it to touchHand.piece }
+    }
+    /** On the screen the other side moves by itself: where it came from and went to stays marked until a piece is picked up. */
+    private var hisMove: Pair<String, String>? = null
+    private fun handOn() {
+        hisMove = null
+        val on = board is TouchBoard && phone != null; boardView.fingers = if (on) fingers else null; dg.game.sure = on; Log.i("DungeonQA", "touch $on")
+        if (on) touchHand.start(dg)
+    }
+    /** Goes on with this game on the screen, or on a real board: there the lights say where the pieces go. */
+    private var switched = false
+    private fun playOn(touch: Boolean) {
+        if (touch != AidlBoard.touch(this)) {
+            AidlBoard.touch(this, touch); switched = !touch; board.setPlacementListener(null); board.close(); connected = null; boardView.fingers = null; dg.game.sure = false
+            makeBoard(); board.setPlacementListener(onBoard); board.open()
+        }
+        if (!touch) findBoard()
+        refresh()
+    }
+    private fun askBoard() { if (AidlBoard.choice(this) && !setup.twoHumans) BoardChoice.ask(sheets, stage, this, connected, ::playOn) else findBoard() }
 
     // Lost: one soft tone, only when it lasts. Back: one, only when the loss was heard. A loose plug: one of each in 30 s (V062).
     private var toldLost = false; private var lostToneAt = -TONE_MS; private var backToneAt = -TONE_MS
@@ -247,6 +280,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         if (!s.practice) setupFirstAdventure(s)
         board.setPlacementListener(onBoard)
         if (cameBack) dg.goOn(SystemClock.uptimeMillis())
+        if (connected == true) handOn()
         refresh()
         intent.getStringExtra("demo_mood")?.let { m -> main.postDelayed({ (fxOrNull as? io.github.excusemi.dungeonchess.fx.DungeonFx)?.feel(m) }, 1500) }
     }
@@ -793,11 +827,12 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         val step = dg.pawnStep(p); val whose = if (p.mine) "" else "his_"
         v.set(p.piece, str("promo_new_$kind"), when {
             p.draw -> getString(if (split21) R.string.promo_draw_half else R.string.promo_draw, name)
-            p.last -> null
+            // On the screen there is no pawn to swap.
+            p.last || boardView.fingers != null && p.mine -> null
             step == DungeonGame.PawnStep.OTHER -> getString(R.string.promo_other, name, at)
             step == DungeonGame.PawnStep.STANDS -> str("promo_${whose}stands_$kind").format(at)
             else -> str("promo_$whose${step.name.lowercase()}_$kind")
-        }, if (p.draw) getString(R.string.promo_draw_or, str("piece_the_$k")) else getString(R.string.promo_or, at), closes = !p.last)
+        }, if (p.draw) getString(R.string.promo_draw_or, str("piece_the_$k")) else if (boardView.fingers != null) getString(R.string.promo_tap) else getString(R.string.promo_or, at), closes = !p.last)
     }
     private var choiceView: Pair<DungeonGame.Choice, View>? = null
     private fun refreshChoice() {
@@ -956,7 +991,17 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         put(activeBox, t.lights); put(missionChip, t.lights.copy(x = t.lights.right - 88, w = 88)); put(chips21, t.lights)
         (missions.layoutParams as FrameLayout.LayoutParams).let { it.gravity = Gravity.TOP; it.topMargin = U.ipx(t.strip.y); it.bottomMargin = 0; it.leftMargin = U.ipx(8); it.rightMargin = U.ipx(8) }
         put(skipKey, PhoneTable.Box(118, 14 + t.top, 186, 72)); put(buttons, t.answers)
-        status.setOnClickListener { findBoard() }
+        status.setOnClickListener { if (boardless) askBoard() }
+        // The tray reaches over the board: what a finger does there is for the pieces.
+        var onPieces = false
+        @android.annotation.SuppressLint("ClickableViewAccessibility")
+        fun pass(tray: View, e: android.view.MotionEvent): Boolean {
+            val p = IntArray(2); val q = IntArray(2); tray.getLocationInWindow(p); boardView.getLocationInWindow(q); val x = e.x + p[0] - q[0]; val y = e.y + p[1] - q[1]
+            if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) onPieces = boardView.fingers != null && x >= 0 && y >= 0 && x < boardView.width && y < boardView.height
+            if (!onPieces) return false
+            val m = android.view.MotionEvent.obtain(e); m.setLocation(x, y); boardView.dispatchTouchEvent(m); m.recycle(); return true
+        }
+        tray21?.setOnTouchListener(::pass)
         // The name and what was taken lie where words come: they make room.
         table.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener { override fun onPreDraw(): Boolean {
             if (table21 !== table) { table.viewTreeObserver.takeIf { it.isAlive }?.removeOnPreDrawListener(this); return true }
@@ -1217,6 +1262,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         override fun run() {
             val now = SystemClock.uptimeMillis()
             if (drowsy(now)) return
+            if (boardView.fingers != null && connected == true) touchHand.follow(dg, now)?.let { boardView.slide(it); hisMove = it.firstOrNull() }
             dg.tick(now)
             calm21()
             pushLeds(now)
@@ -1243,7 +1289,8 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         else {
             // The arrow is the way: without it the squares along it would look like more pieces to put down.
             val way = if (boardView.arrows.isEmpty()) emptySet<Int>() else dg.carry?.first?.let { m -> (if (m.castle) (0 until 64).toSet() else Trail.path(m).drop(1).dropLast(1).toSet()) - boardView.arrows.flatMap { listOf(BoardFen.index(it.first), BoardFen.index(it.second)) }.toSet() }.orEmpty()
-            val l = IntArray(64) { i -> if (i in way && Meaning.of(f.colors[i]) == Meaning.HIS_MOVE) 0 else f.colors[i] }
+            // On the screen nobody has to carry his move: it goes by itself, so no lights for the hands.
+            val l = IntArray(64) { i -> if ((i in way || boardView.fingers != null) && Meaning.of(f.colors[i]) == Meaning.HIS_MOVE) 0 else f.colors[i] }
             if (!boardView.leds.contentEquals(l)) { boardView.leds = l; boardView.invalidate() }
         }
         board.show(f, quick = dg.trailing(now))
@@ -1668,9 +1715,10 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
     /** Phone: the pieces as they stand on the real board, the lights an Evo would show there, and the opponent's move as an arrow. */
     private fun showLive() {
         val g = dg.game; val live = g.boardPlacement?.takeIf { connected == true && dg.trouble == null }?.let { BoardFen.expand(it) }
-        boardView.placement = live ?: if (g.phase == OtbPhase.SETUP && !boardless) CharArray(64) { ' ' } else g.position.board
-        boardView.marks = emptyList(); boardView.check = null; boardView.lastMove = null
-        boardView.arrows = dg.carry?.first?.takeIf { it.from != it.to && !elsewhere() }?.let { m ->
+        boardView.placement = (if (boardView.fingers != null) touchHand.board else live) ?: if (g.phase == OtbPhase.SETUP && !boardless) CharArray(64) { ' ' } else g.position.board
+        if (touchHand.up != null || dg.ended != null || boardView.fingers == null) hisMove = null
+        boardView.marks = hisMove?.let { (a, b) -> listOf(Mark(null, a, Meaning.HIS_MOVE.dim(0.5f)), Mark(null, b, Meaning.HIS_MOVE.led)) }.orEmpty(); boardView.check = null; boardView.lastMove = null
+        boardView.arrows = dg.carry?.first?.takeIf { it.from != it.to && !elsewhere() && boardView.fingers == null }?.let { m ->
             val r = m.from[1]; val blue = Meaning.HIS_MOVE.led
             // Castling: first the king, and when it stands there the rook.
             val rook = if (!m.castle || live == null || live[BoardFen.index(m.to)].lowercaseChar() != 'k') null else if (m.to[0] == 'g') Triple("h$r", "f$r", blue) else Triple("a$r", "d$r", blue)
@@ -1930,6 +1978,8 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
             else if (playing && setup.battle && offer == null && dg.game.moves.isNotEmpty()) add(kitText(U.px(30), U.DIM).apply { text = getString(R.string.no_takeback_thrown); gravity = Gravity.CENTER; contentDescription = "no_takeback" }, LinearLayout.LayoutParams.WRAP_CONTENT, 12)
             rule()
             item(getString(R.string.home_settings), K[0], "gear", 34f) { openSettings(c) }
+            // Which board this is, and the way to another.
+            if (phone != null && AidlBoard.choice(this)) item(getString(R.string.menu_board, if (board is TouchBoard) getString(R.string.menu_board_screen) else if (connected == true) AidlBoard.name(this) else getString(R.string.menu_board_none)), K[0], null, 34f) { close(); askBoard() }
             if (AidlBoard.dims(this)) add(LightRow(this, 622, getString(R.string.row_brightness)) { b -> chosen = b.toDouble(); board.brightness = chosen }, LightRow.NAMED, 14)
             fun pick(label: Int, labels: List<Int>, sel: Int, w: Int, tag: String, go: (Int) -> Unit) {
                 val row = FrameLayout(this)
@@ -2135,7 +2185,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
     private fun humanSide() = if (!dg.isBot(dg.sideToMove)) dg.sideToMove else dg.sideToMove.opposite
 
     /** setText only when it changed: an equal setText still relayouts the whole screen 10 times a second. */
-    private fun TextView.setIfChanged(t: CharSequence) { if (text.toString() != t.toString()) text = t }
+    private fun TextView.setIfChanged(raw: CharSequence) { val t = if (raw is String) Dots.show(raw) else raw; if (text.toString() != t.toString()) text = t }
 
     private fun pieceName(p: Char) = str("piece_" + p.lowercaseChar())
 

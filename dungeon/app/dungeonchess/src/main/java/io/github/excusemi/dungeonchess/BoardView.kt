@@ -20,6 +20,13 @@ class BoardView(context: Context) : View(context) {
     var check: String? = null
     var lastMove: Pair<String, String>? = null
     var onTap: ((String) -> Unit)? = null
+    /** Somebody moves the pieces on this board ([TouchHand]). */
+    interface Fingers { fun down(sq: String): Boolean; fun up(sq: String?, dragged: Boolean); /** Square and piece in the hand. */ val held: Pair<Int, Char>? }
+    var fingers: Fingers? = null
+    private var finger: android.graphics.PointF? = null; private var downAt = android.graphics.PointF(); private var dragged = false; private var holds = false
+    private var slides: List<Pair<String, String>> = emptyList(); private var slideAt = 0L
+    /** The pieces that stand on their new squares now came from the old ones. */
+    fun slide(ways: List<Pair<String, String>>) { slides = ways; slideAt = android.os.SystemClock.uptimeMillis(); invalidate() }
     /** Squares highlighted from the Active panel until [flashUntil] (uptime ms). */
     var flash: List<String> = emptyList()
     var flashUntil = 0L
@@ -110,6 +117,8 @@ class BoardView(context: Context) : View(context) {
         for (i in 0 until 64) if (leds[i] and 0xFFFFFF != 0 && BoardFen.square(i) !in marked) mark(canvas, BoardFen.square(i), leds[i])
         for ((a, b, color) in arrows) arrow(canvas, a, b, color, c)
         label.textSize = c * 0.16f; val evo = PieceArt.look == PieceArt.Look.EVO; val onLight = if (evo) 0xFF3A3D44.toInt() else Look.SQUARE_DARK; val onDark = if (evo) onLight else Look.SQUARE_LIGHT
+        // What moves lies over what stands.
+        val k = ((now - slideAt) / SLIDE_MS).coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }; val late = ArrayList<Triple<Char, Pair<Float, Float>, Float>>()
         for (i in 0 until 64) {
             val f = col(i); val r = row(i)
             if (!edge && f == 0) { label.color = if (r % 2 == 0) onLight else onDark; canvas.drawText("${8 - r}", c * 0.04f, r * c + c * 0.2f, label) }
@@ -124,10 +133,18 @@ class BoardView(context: Context) : View(context) {
             if (p != ' ') {
                 val extra = (seat(p.isUpperCase()) - turn).toFloat()
                 if (extra != 0f) { canvas.save(); canvas.rotate(extra, (f + 0.5f) * c, (r + 0.5f) * c) }
+                val way = if (k < 1f) slides.firstOrNull { BoardFen.index(it.second) == i } else null
+                if (way != null) { late += Triple(p, center(way.first).let { (x, y) -> x + ((f + 0.5f) * c - x) * k to y + ((r + 0.5f) * c - y) * k }, c); if (extra != 0f) canvas.restore(); continue }
                 piece(canvas, p, (f + 0.5f) * c, (r + 0.5f) * c, c)
                 if (extra != 0f) canvas.restore()
             }
         }
+        for ((p, at, s) in late) piece(canvas, p, at.first, at.second, s)
+        if (k < 1f && slides.isNotEmpty()) postInvalidateOnAnimation()
+        // In the hand: larger, above the finger, or lifted from its square.
+        fingers?.held?.let { (i, p) -> val at = finger
+            if (at != null && dragged) piece(canvas, p, at.x - strip - frame, at.y - frame - c * 0.7f, c * 1.5f)
+            else center(BoardFen.square(i)).let { (x, y) -> piece(canvas, p, x, y - c * 0.12f, c * 1.15f) } }
     }
 
     /** A marked square: a frame with a light fill, under the piece ([PieceArt.place] keeps the piece inside it). [rgb] is a light: the screen has its own colour for it ([Meaning]). */
@@ -159,7 +176,23 @@ class BoardView(context: Context) : View(context) {
         canvas.restore()
     }
 
+    /** The square under a finger of the board with an edge. */
+    private fun under(x: Float, y: Float): String? { val c = cell(); val f = Math.floor(((x - strip - frame) / c).toDouble()).toInt(); val r = Math.floor(((y - frame) / c).toDouble()).toInt()
+        return if (f !in 0..7 || r !in 0..7) null else BoardFen.square((if (black) 7 - r else r) * 8 + (if (black) 7 - f else f)) }
+    private fun fingers(h: Fingers, e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> { parent?.requestDisallowInterceptTouchEvent(true); downAt.set(e.x, e.y); finger = android.graphics.PointF(e.x, e.y); dragged = false; holds = under(e.x, e.y)?.let(h::down) == true }
+            MotionEvent.ACTION_MOVE -> { finger?.set(e.x, e.y); if (holds && kotlin.math.hypot(e.x - downAt.x, e.y - downAt.y) > cell() * 0.3f) dragged = true }
+            // The piece is seen above the finger, but the square is the one that is pointed at.
+            MotionEvent.ACTION_UP -> { if (holds) h.up(under(e.x, e.y), dragged); finger = null; dragged = false; holds = false; performClick() }
+            MotionEvent.ACTION_CANCEL -> { if (holds) h.up(null, true); finger = null; dragged = false; holds = false }
+        }
+        invalidate(); return true
+    }
+
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (BuildConfig.DEBUG && e.actionMasked != MotionEvent.ACTION_MOVE) android.util.Log.d("DungeonQA", "touch ${e.actionMasked} ${under(e.x, e.y)} ${fingers != null}")
+        fingers?.let { return fingers(it, e) }
         if (e.actionMasked == MotionEvent.ACTION_UP) {
             val c = cell()
             val pt = floatArrayOf(e.x, e.y)
@@ -171,4 +204,5 @@ class BoardView(context: Context) : View(context) {
     }
 
     override fun performClick(): Boolean = super.performClick()
+    private companion object { const val SLIDE_MS = 260f }
 }

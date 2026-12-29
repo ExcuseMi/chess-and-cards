@@ -23,7 +23,7 @@ import io.github.excusemi.evo.chesscore.LedFrame
  * Main thread only.
  */
 open class AidlBoard(context: Context, val pkg: String, private val onConnected: (Boolean) -> Unit) : Board {
-    override val capabilities = BoardCapabilities(when (pkg) { EVO_PACKAGE -> "Chessnut Evo"; AIR -> "Chessnut Air"; else -> "Evo emulator" }, if (pkg == AIR) LedColors.SINGLE else LedColors.RGB, 10.0, mayBeReversed = false)
+    override val capabilities = BoardCapabilities(when (pkg) { EVO_PACKAGE -> "Chessnut Evo"; AIR -> "Chessnut Air"; TOUCH -> "screen"; else -> "Evo emulator" }, if (pkg == AIR) LedColors.SINGLE else LedColors.RGB, 10.0, mayBeReversed = false)
     var brightness = Bright.DEFAULT.toDouble()
     private var listener: ((String, Long) -> Unit)? = null
     private var closed = false
@@ -45,6 +45,7 @@ open class AidlBoard(context: Context, val pkg: String, private val onConnected:
     override fun setLeds(frame: LedFrame) = show(frame, quick = false)
     /** The one way to the lights: call it as often as you like, [LedGate] decides what goes and when. [quick]: a step of a trail. */
     open fun show(frame: LedFrame, quick: Boolean) = put(Bright.of(frame, brightness), quick)
+    protected fun stand(placement: String) { if (!closed) link.pieces(placement) }
     protected fun put(frame: LedFrame, quick: Boolean) { if (!closed) link.show(seat, frame, quick) }
 
     companion object {
@@ -53,11 +54,16 @@ open class AidlBoard(context: Context, val pkg: String, private val onConnected:
         const val EMU_PACKAGE = "io.github.excusemi.evoemu"
         /** Not a package: a Chessnut Air over Bluetooth ([AirBoard]). */
         const val AIR = "air"
+        /** The drawn board on a phone ([TouchBoard]). */
+        const val TOUCH = "touch"
         const val SERVICE = "com.chessnutech.chessnutevo.chessnutservice.ChessnutService"
 
         /** One for the whole process. */
         private var link: BoardLink? = null
-        private fun link(c: Context, pkg: String) = link ?: (if (pkg == AIR) AirWire(c.applicationContext).link else AidlWire(c.applicationContext, pkg).link).also { link = it; it.ours(true) }
+        private fun link(c: Context, pkg: String) = link?.takeIf { linked == pkg } ?: run {
+            link?.shut(); linked = pkg
+            when (pkg) { AIR -> AirWire(c.applicationContext).link; TOUCH -> TouchBoard.link(); else -> AidlWire(c.applicationContext, pkg).link }.also { link = it; it.ours(true) } }
+        private var linked: String? = null
         /** A screen of the app is in front, or none any more ([BoardLink.ours]). */
         fun ours(on: Boolean) { link?.ours(on) }
 
@@ -65,14 +71,25 @@ open class AidlBoard(context: Context, val pkg: String, private val onConnected:
 
         /** The real Evo when its launcher is there, else the emulator board, else an Air. */
         fun kind(there: (String) -> Boolean) = listOf(EVO_PACKAGE, EMU_PACKAGE).firstOrNull(there) ?: AIR
-        fun kind(context: Context) = kind { installed(context, it) }
+        fun kind(context: Context) = if (touch(context)) TOUCH else kind { installed(context, it) }
+        /** No Evo: then somebody can choose between a board and the screen. */
+        fun choice(context: Context) = !installed(context, EVO_PACKAGE)
+        /** The pieces are moved on the screen. */
+        fun touch(context: Context) = choice(context) && context.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("touch", false)
+        fun touch(context: Context, on: Boolean) = context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putBoolean("touch", on).apply()
+        /** The board as the player knows it. */
+        fun name(context: Context) = when (kind { installed(context, it) }) { AIR -> AirWire.name ?: "Chessnut Air"; EVO_PACKAGE -> "Chessnut Evo"; else -> "Evo emulator" }
         /** This device is no Evo, so the board is an Air, connected or not. */
         fun air(context: Context) = kind(context) == AIR
         /** An Air's lights are only on or off: there is no brightness to choose. */
-        fun dims(kind: String) = kind != AIR
+        fun dims(kind: String) = kind != AIR && kind != TOUCH
         fun dims(context: Context) = dims(kind(context))
         fun create(context: Context, onConnected: (Boolean) -> Unit): AidlBoard =
-            when (kind(context)) { EVO_PACKAGE -> EvoBoard(context, onConnected); EMU_PACKAGE -> EmuBoard(context, onConnected); else -> AirBoard(context, onConnected) }
+            create(context, kind(context), onConnected)
+        /** Two people sit around a real board: their table has no drawn one. */
+        fun real(context: Context, onConnected: (Boolean) -> Unit): AidlBoard = create(context, kind { installed(context, it) }, onConnected)
+        private fun create(context: Context, kind: String, onConnected: (Boolean) -> Unit): AidlBoard =
+            when (kind) { TOUCH -> TouchBoard(context, onConnected); EVO_PACKAGE -> EvoBoard(context, onConnected); EMU_PACKAGE -> EmuBoard(context, onConnected); else -> AirBoard(context, onConnected) }
     }
 }
 

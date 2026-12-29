@@ -62,7 +62,7 @@ class DungeonMasterView(context: Context, lineOnly: Boolean = false) : LinearLay
     fun clear() { removeCallbacks(gone); if (hasText()) { line.animate().cancel(); line.text = ""; var p = parent; while (p is View) { p.invalidate(); p = p.parent } } }
     fun hasText() = line.text.isNotEmpty()
     /** Takes [text] away, unless something else is said meanwhile. */
-    fun unsay(text: String) { if (line.text.toString() == text) clear() }
+    fun unsay(text: String) { if (line.text.toString() == io.github.excusemi.dungeonchess.Dots.show(text).toString()) clear() }
 
     fun say(raw: String, face: Face = Face.SPEAKING) {
         // "zet.." from joined sentences: one period (an ellipsis stays).
@@ -74,7 +74,7 @@ class DungeonMasterView(context: Context, lineOnly: Boolean = false) : LinearLay
             line.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.px(when { text.length > (if (low) 70 else 90) -> 28; else -> 32 }))
             line.maxLines = 6
         }
-        if (!narrow) line.text = text
+        if (!narrow) line.text = io.github.excusemi.dungeonchess.Dots.show(text)
         line.animate().cancel(); line.alpha = 0f
         line.animate().alpha(1f).setDuration(350).withEndAction(null).start()
         removeCallbacks(gone); postDelayed(gone, stays(text))

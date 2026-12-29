@@ -4,6 +4,15 @@
     <string name="mode_two">2 players</string>
     <string name="home_legend">Help</string>
     <string name="home_settings">Options</string>
+    <string name="board_where">Where do you play?</string>
+    <string name="board_real">Chessnut board</string>
+    <string name="board_screen">This screen</string>
+    <string name="board_screen_now">You play on this screen</string>
+    <string name="board_is_connected">%1$s connected</string>
+    <string name="board_none">No board found</string>
+    <string name="menu_board">Board: %1$s</string>
+    <string name="menu_board_screen">this screen</string>
+    <string name="menu_board_none">not connected</string>
     <string name="board_connected">Board connected</string>
     <string name="board_looking">Looking for the board...</string>
     <string name="board_missing">No board found. Tap to connect.</string>

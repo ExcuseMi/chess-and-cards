@@ -38,15 +38,15 @@ object CardSteps {
     fun view(c: Context, text: String, w: Int, h: Int, size: Int = 0, desc: String = "zoom_help"): LinearLayout {
         val steps = of(text); fun iconW(s: Int) = (s * ICON).toInt() + GAP
         fun high(s: Int): Float = steps.sumOf { st -> val p = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply { typeface = U.atk(c, true); textSize = U.px(if (st.small) small(s) else s) }
-            StaticLayout.Builder.obtain(st.text, 0, st.text.length, p, U.ipx(w - if (st.icon == null) 0 else iconW(s)).coerceAtLeast(1)).build().height.toDouble() }.toFloat() + U.px(BETWEEN * (steps.size - 1))
+            val t = Dots.show(st.text); StaticLayout.Builder.obtain(t, 0, t.length, p, U.ipx(w - if (st.icon == null) 0 else iconW(s)).coerceAtLeast(1)).build().height.toDouble() }.toFloat() + U.px(BETWEEN * (steps.size - 1))
         val s = if (size > 0) size else SIZES.firstOrNull { high(it) <= U.px(h) } ?: SIZES.last()
         return LinearLayout(c).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; contentDescription = desc + ": " + plain(text)
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; contentDescription = desc + ": " + Dots.plain(plain(text))
             steps.forEachIndexed { i, st -> addView(row(c, st, s, iconW(s)), LinearLayout.LayoutParams(-1, -2).apply { if (i > 0) topMargin = U.ipx(BETWEEN) }) }
         }
     }
     private fun row(c: Context, st: Step, s: Int, iconW: Int): View {
-        val words = kitText(c, U.px(if (st.small) small(s) else s), if (st.small) 0xFFD9B98C.toInt() else U.BONE, true).apply { text = st.text; includeFontPadding = false; if (st.icon == null) gravity = Gravity.CENTER }
+        val words = kitText(c, U.px(if (st.small) small(s) else s), if (st.small) 0xFFD9B98C.toInt() else U.BONE, true).apply { text = Dots.show(st.text); includeFontPadding = false; if (st.icon == null) gravity = Gravity.CENTER }
         if (st.icon == null) return words
         val side = U.ipx(if (st.small) (s * 0.95f).toInt() else (s * ICON).toInt())
         return LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL

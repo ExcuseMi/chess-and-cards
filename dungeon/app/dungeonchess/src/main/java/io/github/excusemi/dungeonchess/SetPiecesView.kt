@@ -33,7 +33,7 @@ class SetPiecesView(context: Context, private val piece: Int, text: Int, private
             v.visibility = if (s.kind == null) GONE else VISIBLE
             s.kind?.let { k -> v.setImageDrawable(PieceArt.drawable(context, if (v === white) k.uppercaseChar() else k)) }
         }
-        line.text = context.str("msg_$say")
+        line.text = Dots.show(context.str("msg_$say"))
         left.text = if (s.left == 0) "" else context.getString(R.string.setup_left, s.left).uppercase(); left.invalidate()
     }
 }

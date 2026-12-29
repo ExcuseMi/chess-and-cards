@@ -19,8 +19,11 @@ You play against one of nine opponents, from the Rat King (level 600) to the Dra
 |---|---|
 | Chessnut Evo | on the Evo itself |
 | Chessnut Air | on an Android phone (Android 8 or newer), over Bluetooth |
+| No board | on an Android phone: tap or drag the pieces |
 
-Tested on one Evo and one Air with a Samsung phone. Other Chessnut boards: not tried. No iPhone version. You need a board: moving pieces by touch is not possible yet.
+Tested on one Evo and one Air with a Samsung phone. The Chessnut Go, Air+ and Pro speak the same language as the Air and should work, but nobody has tried them yet: tell us if you do. No iPhone version. Two players need a real board.
+
+On a phone you can change between the board and the screen in the middle of a game: tap the gear, then "Board".
 
 ## Install
 

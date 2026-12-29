@@ -129,8 +129,17 @@ class Cards3Test {
         val en = strings("values"); val nl = strings("values-nl")
         fun p(vararg a: String, more: Int = 0) = Pieces(a.map { it[0] to it.drop(1) }, bare = true, more = more)
         val one = Msg("loose_both", Msg("loose_yours", p("nf6")), Msg("loose_his", p("bc5")))
-        assertEquals("Your knight on F6. His bishop on C5.", MsgText.text(one, en::get)); assertEquals("Jouw paard op F6. Zijn loper op C5.", MsgText.text(one, nl::get))
-        val many = Msg("loose_yours", p("qd1", "nf6", "pa4", more = 2)); assertEquals("Your queen\u00a0D1, knight\u00a0F6, pawn\u00a0A4 and 2 more", MsgText.text(many, en::get)); assertEquals("Jouw dame\u00a0D1, paard\u00a0F6, pion\u00a0A4 en nog 2", MsgText.text(many, nl::get))
+        assertEquals("Your knight on F6. His bishop on C5.", Dots.plain(MsgText.text(one, en::get))); assertEquals("Jouw paard op F6. Zijn loper op C5.", Dots.plain(MsgText.text(one, nl::get)))
+        fun said(m: Msg, get: (String) -> String?) = Dots.plain(MsgText.text(m, get))
+        val many = Msg("loose_yours", p("qd1", "nf6", "pa4", more = 2)); assertEquals("Your queen\u00a0D1, knight\u00a0F6, pawn\u00a0A4 and 2 more", said(many, en::get)); assertEquals("Jouw dame\u00a0D1, paard\u00a0F6, pion\u00a0A4 en nog 2", said(many, nl::get))
+    }
+    /** A colour in a text is a square in that colour: only names that exist, the same ones in both languages. */
+    @Test fun colouredSquaresInTexts() {
+        fun strings(d: String) = java.io.File("src/main/res/$d").listFiles()!!.filter { it.extension == "xml" }.flatMap { f -> Regex("<string name=\"([^\"]+)\"[^>]*>(.*?)</string>").findAll(f.readText()).map { it.groupValues[1] to it.groupValues[2] } }.toMap()
+        val asked = Regex("\\[([a-z]+)]"); fun of(t: String) = asked.findAll(t).map { it.groupValues[1] }.filter { it in Meaning.WORDS }.toList()
+        val en = strings("values"); val nl = strings("values-nl"); assertEquals(listOf("blue", "white", "red"), of(en.getValue("setup_dm")))
+        for ((k, v) in en) if (of(v).isNotEmpty()) assertEquals(k, of(v), of(nl.getValue(k)))
+        for ((k, v) in en + nl) assertFalse("$k: $v", '[' in Dots.icons(v))
     }
     @Test fun heHasNoneAndBattleNeither() {
         val r = Rules(); for (c in listOf(LOOSE, PICK, POUCH)) { assertTrue(c in r.botNever); assertFalse(c in r.deck(true, true)); assertTrue(c in r.deck(false, false, true)) }

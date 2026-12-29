@@ -308,10 +308,7 @@ class SetupActivity : AppCompatActivity() {
         at(host, Key(this, Key.Kind.SLATE, getString(R.string.book_short), "book", labelSize = 36f, iconSize = 48f).apply { leftAligned = true; contentDescription = "opening_book"; setOnClickListener { BookPage.forget(); show(Page.BOOK) } }, 338, y, 322, row)
         y += row + gap
         // The board: a key as large as "back" on the other side; only when it is not there a plate says so.
-        val find = { if (boardUp) toldUp = android.os.SystemClock.uptimeMillis() else askedBoard = true; if (boardUp) showBoard() else {
-            askedBluetooth = false
-            if (AidlBoard.air(this) && AirWire.allowed(this) && !AirWire.on(this)) runCatching { @Suppress("DEPRECATION", "MissingPermission") startActivityForResult(Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE), ASK_BLUETOOTH) }
-            findBoard() } }
+        val find = { if (AidlBoard.choice(this)) BoardChoice.ask(sheets, root, this, upNow()) { touch -> AidlBoard.touch(this, touch); askedBoard = true; look() } else if (boardUp) { toldUp = android.os.SystemClock.uptimeMillis(); showBoard() } else { askedBoard = true; look() } }
         boardKey = BoardKey(this).also { k -> k.setOnClickListener { find() }; at(host, k, 720 - BackKey.X - BackKey.W, BackKey.Y, BackKey.W, BackKey.H) }
         boardPlate = FrameLayout(this).also { p -> p.background = io.github.excusemi.dungeonchess.fx.ui21.PanelDrawable(); p.setOnClickListener { find() }; at(host, p, 60, y, 600, if (ph == null) 108 else row) }
         showBoard()
@@ -399,17 +396,27 @@ class SetupActivity : AppCompatActivity() {
         val k = boardKey ?: return; val p = boardPlate ?: return; val now = android.os.SystemClock.uptimeMillis(); hand.removeCallbacks(boardAgain)
         val left = (if (boardUp) toldUp else lookFrom) + 3000 - now; val fresh = left > 0
         if (fresh) hand.postDelayed(boardAgain, left + 20)
-        k.set(if (boardUp) true else if (fresh) null else false)
-        k.contentDescription = getString(if (boardUp) R.string.board_connected else if (fresh) R.string.board_looking else R.string.board_missing)
-        p.visibility = if (if (boardUp) fresh && toldUp > 0 else !fresh || askedBoard) View.VISIBLE else View.GONE
+        val choice = AidlBoard.choice(this); val touch = AidlBoard.touch(this)
+        k.set(if (touch) null else if (boardUp) true else if (fresh) null else false)
+        k.contentDescription = if (choice && (touch || boardUp)) BoardChoice.line(this, true) else getString(if (boardUp) R.string.board_connected else if (fresh) R.string.board_looking else R.string.board_missing)
+        // A phone always says which board it is; on the Evo that is no question, so only what is wrong or new.
+        p.visibility = if (choice || (if (boardUp) fresh && toldUp > 0 else !fresh || askedBoard)) View.VISIBLE else View.GONE
         p.removeAllViews()
         p.addView(text(28, bold = true).apply { text = k.contentDescription; maxLines = 1; gravity = Gravity.CENTER; contentDescription = "board_plate"
-            if (!boardUp && !fresh) { setCompoundDrawables(android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(BoardKey.NONE); setBounds(0, 0, U.ipx(22), U.ipx(22)) }, null, null, null); compoundDrawablePadding = U.ipx(16) }
+            val lamp = !touch && (choice && boardUp || !boardUp && !fresh)
+            if (lamp) { setCompoundDrawables(android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(if (boardUp) BoardKey.THERE else BoardKey.NONE); setBounds(0, 0, U.ipx(22), U.ipx(22)) }, null, null, null); compoundDrawablePadding = U.ipx(16) }
             // The longest line keeps clear of the frame.
-            val room = (if (p.width > 0) p.width.toFloat() else U.px(600)) - U.px(56) - (if (!boardUp && !fresh) U.px(38) else 0f); val w = paint.measureText(text.toString()); if (w > room) setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, textSize * room / w)
+            val room = (if (p.width > 0) p.width.toFloat() else U.px(600)) - U.px(56) - (if (lamp) U.px(38) else 0f); val w = paint.measureText(text.toString()); if (w > room) setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, textSize * room / w)
         }, FrameLayout.LayoutParams(-2, -1, Gravity.CENTER))
     }
     private val boardAgain = Runnable { showBoard() }
+    private fun upNow(): Boolean? = if (boardUp) true else if (lookFrom + 3000 > android.os.SystemClock.uptimeMillis()) null else false
+    /** Looks for the board (again), and asks for Bluetooth when that is what is missing. */
+    private fun look() {
+        askedBluetooth = false
+        if (AidlBoard.air(this) && AirWire.allowed(this) && !AirWire.on(this)) runCatching { @Suppress("DEPRECATION", "MissingPermission") startActivityForResult(Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE), ASK_BLUETOOTH) }
+        findBoard()
+    }
 
     /** The key to the board: a small chessboard, and under it a lamp: green when it is there, out when it is not; none while looking. */
     private class BoardKey(context: Context) : FrameLayout(context) {

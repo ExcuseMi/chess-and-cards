@@ -121,6 +121,9 @@ class BoardLink(private val wire: Wire, private val timer: Timer, private val no
 
     private fun drop() { up = false; timer.cancel(flush); timer.cancel(repeat); timer.cancel(again); if (bound) { wire.unbind(); bound = false; say("unbind") } }
 
+    /** Another kind of board takes over: this one is let go of at once. */
+    fun shut() { ours = false; seats.clear(); front = null; timer.cancel(release); letGo() }
+
     private fun letGo() {
         for (r in listOf(reopen, again, lost)) timer.cancel(r)
         if (up) { try { wire.lights(LedFrame(), "last", "nobody"); wire.give() } catch (e: Exception) { say("could not give back: ${e.javaClass.simpleName}") }; wire.unregister(); say("lights given back") }

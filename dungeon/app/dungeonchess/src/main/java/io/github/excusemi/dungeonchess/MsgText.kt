@@ -48,13 +48,25 @@ object Dots {
     private const val FIRST = '\uE001'
     private val signs = Colors.DOTS.indices.map { FIRST + it }
     fun of(n: Int) = signs[n.coerceIn(signs.indices)] + "\u00A0"
-    fun plain(t: String) = round(t).replace(ICON) { "" }
+    fun plain(t: String) = round(icons(t)).replace(ICON) { "" }
     private fun round(t: String) = signs.fold(t) { s, c -> s.replace(c, '\u25CF') }
 
     // The small icon before a reason: "[fork] A fork" in the texts (dungeon/LEARN-WHY.md).
-    private val NAMES = listOf("check", "take", "threat", "fork", "pin", "save", "place"); private const val ICON_FIRST = '\uE011'
-    private val ICON = Regex("[\uE011-\uE017]\u00A0?"); private val NAMED = Regex("\\[(" + NAMES.joinToString("|") + ")] ?")
-    fun icons(t: String) = NAMED.replace(t) { (ICON_FIRST + NAMES.indexOf(it.groupValues[1])) + "\u00A0" }
+    private val NAMES = listOf("check", "take", "threat", "fork", "pin", "save", "place") + Meaning.WORDS.keys; private const val ICON_FIRST = '\uE011'
+    private val ICON = Regex("[\uE011-\uE01E]\u00A0?"); private val NAMED = Regex("\\[(" + NAMES.joinToString("|") + ")] ?")
+    fun icons(t: String) = if ('[' !in t) t else NAMED.replace(t) { m -> (ICON_FIRST + NAMES.indexOf(m.groupValues[1])) + (if (m.value.endsWith(' ') || m.groupValues[1] !in Meaning.WORDS) "\u00A0" else "") }
+    /** A square as on the board, in the colour itself instead of its name: "[blue] Put a piece here" (owner, 12-29). */
+    private class Tile(val color: Int) : android.text.style.ReplacementSpan() {
+        override fun getSize(p: android.graphics.Paint, t: CharSequence, a: Int, b: Int, m: android.graphics.Paint.FontMetricsInt?): Int { m?.let { p.getFontMetricsInt(it) }; return (p.textSize * 0.9f).toInt() }
+        override fun draw(c: android.graphics.Canvas, t: CharSequence, a: Int, b: Int, x: Float, top: Int, y: Int, bottom: Int, p: android.graphics.Paint) {
+            val s = p.textSize; val q = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG); val l = x + s * 0.03f; val u = y - s * 0.76f; val w = s * 0.84f
+            fun box(i: Float, ink: Int) { q.color = ink; c.drawRoundRect(l + i, u + i, l + w - i, u + w - i, s * 0.12f, s * 0.12f, q) }
+            box(0f, 0xFF2B1D12.toInt()); box(s * 0.06f, color)
+            // Darker inside its edge, as a lit square of the board.
+            box(s * 0.16f, darker(color, 0.72f))
+        }
+        private fun darker(k: Int, f: Float) = android.graphics.Color.rgb((android.graphics.Color.red(k) * f).toInt(), (android.graphics.Color.green(k) * f).toInt(), (android.graphics.Color.blue(k) * f).toInt())
+    }
     /** Drawn in the colour of the words, so it reads on parchment and on iron. */
     private class Icon(val name: String) : android.text.style.ReplacementSpan() {
         override fun getSize(p: android.graphics.Paint, t: CharSequence, a: Int, b: Int, m: android.graphics.Paint.FontMetricsInt?): Int { m?.let { p.getFontMetricsInt(it) }; return (p.textSize * 0.95f).toInt() }
@@ -85,7 +97,8 @@ object Dots {
             q.color = 0xFF2B1D12.toInt(); c.drawCircle(cx, cy, s * 0.31f, q); q.color = color; c.drawCircle(cx, cy, s * 0.24f, q)
         }
     }
-    fun show(t: String): CharSequence = if (t.none { it in signs } && !ICON.containsMatchIn(t)) t else android.text.SpannableString(round(t)).apply {
-        t.forEachIndexed { i, c -> if (c in ICON_FIRST..ICON_FIRST + NAMES.size - 1) setSpan(Icon(NAMES[c - ICON_FIRST]), i, i + 1, 0) else if (c in signs) setSpan(Dot(Meaning.screen(Colors.DOTS[signs.indexOf(c)])), i, i + 1, 0) }
+    fun show(raw: String): CharSequence = show1(icons(raw))
+    private fun show1(t: String): CharSequence = if (t.none { it in signs } && !ICON.containsMatchIn(t)) t else android.text.SpannableString(round(t)).apply {
+        t.forEachIndexed { i, c -> if (c in ICON_FIRST..ICON_FIRST + NAMES.size - 1) setSpan(NAMES[c - ICON_FIRST].let { n -> Meaning.WORDS[n]?.let { Tile(it.screen) } ?: Icon(n) }, i, i + 1, 0) else if (c in signs) setSpan(Dot(Meaning.screen(Colors.DOTS[signs.indexOf(c)])), i, i + 1, 0) }
     }
 }

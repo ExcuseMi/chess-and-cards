@@ -98,7 +98,7 @@ internal class AirWire(private val app: Context) : BoardLink.Wire, BoardLink.Tim
         main.postDelayed(round, 25_000)
     }
     private fun stopScan() { main.removeCallbacks(round); if (scanning) runCatching { adapter?.bluetoothLeScanner?.stopScan(scanned) }; scanning = false }
-    private fun found(d: BluetoothDevice) { if (!wanted || gatt != null) return; stopScan(); gatt = d.connectGatt(app, false, callback, BluetoothDevice.TRANSPORT_LE); main.postDelayed(tooSlow, 15_000) }
+    private fun found(d: BluetoothDevice) { if (!wanted || gatt != null) return; stopScan(); name = runCatching { d.name }.getOrNull()?.trim()?.ifEmpty { null }; gatt = d.connectGatt(app, false, callback, BluetoothDevice.TRANSPORT_LE); main.postDelayed(tooSlow, 15_000) }
     private fun say(s: String) = LedLog.note(System.currentTimeMillis(), "air: $s")
     private val tooSlow = Runnable { say("found, but no answer in 15 s"); link.retry() }
 
@@ -160,6 +160,8 @@ internal class AirWire(private val app: Context) : BoardLink.Wire, BoardLink.Tim
     }
 
     companion object {
+        /** What the board calls itself. */
+        var name: String? = null; private set
         const val GAP_MS = 100L
         const val QUIET_MS = 4000L
         fun dead(quiet: Long) = quiet > 2 * QUIET_MS - 1000

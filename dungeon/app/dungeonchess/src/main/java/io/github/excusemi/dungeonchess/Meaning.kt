@@ -32,6 +32,8 @@ enum class Meaning(val led: Int, screen: Int, calm: Int = 0, deep: Int = 0) {
     fun dim(k: Float): Int = rgb(parts(led).map { (it * k).roundToInt() })
 
     companion object {
+        /** How a text asks for a square in a colour: "[blue]". */
+        val WORDS = mapOf("red" to DANGER, "green" to GOOD, "blue" to HIS_MOVE, "white" to YOURS, "purple" to A, "cyan" to B, "yellow" to C, "orange" to WARN)
         /** Everything side by side, to judge on the real board (Options, About, a long press on the version): all eight two high; below, red beside orange, purple beside blue, and yellow. */
         val picture: IntArray get() = IntArray(64) { i -> val f = i % 8; when (i / 8) { 1, 2 -> entries[f].led; 4, 5 -> if (f == 0) DANGER.led else if (f == 1) WARN.led else if (f == 6) C.led else if (f in 2..3) A.led else if (f in 4..5) HIS_MOVE.led else 0; else -> 0 } }
         private fun parts(c: Int) = listOf(c shr 16 and 255, c shr 8 and 255, c and 255)

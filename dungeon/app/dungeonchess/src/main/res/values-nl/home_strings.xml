@@ -4,6 +4,15 @@
     <string name="mode_two">2 spelers</string>
     <string name="home_legend">Uitleg</string>
     <string name="home_settings">Opties</string>
+    <string name="board_where">Waar speel je?</string>
+    <string name="board_real">Chessnut-bord</string>
+    <string name="board_screen">Dit scherm</string>
+    <string name="board_screen_now">Je speelt op dit scherm</string>
+    <string name="board_is_connected">%1$s verbonden</string>
+    <string name="board_none">Geen bord gevonden</string>
+    <string name="menu_board">Bord: %1$s</string>
+    <string name="menu_board_screen">dit scherm</string>
+    <string name="menu_board_none">niet verbonden</string>
     <string name="board_connected">Bord verbonden</string>
     <string name="board_looking">Bord zoeken...</string>
     <string name="board_missing">Geen bord gevonden. Tik om te verbinden.</string>
