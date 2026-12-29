@@ -1,10 +1,10 @@
 {
-  "versionCode": 35,
-  "versionName": "0.15.8",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.8/chess-and-cards-0.15.8.apk",
-  "sha256": "86cccfc1edc69a64bc13fe7836a432a8bd1d7a9d65089900f36e4ae286190add",
+  "versionCode": 36,
+  "versionName": "0.15.9",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.9/chess-and-cards-0.15.9.apk",
+  "sha256": "56ecea46875847911f0a3af7b8f08788c7824761e5683823e61c8c317751a0f8",
   "notes": {
-    "en": "Loose Pieces: orange for a bad trade. A painted bar while downloading.",
-    "nl": "Losse stukken: oranje voor een slechte ruil. Een geschilderde balk bij het downloaden."
+    "en": "Play on your phone's screen by tapping or dragging. Change between board and screen in the middle of a game. Coloured squares in the texts.",
+    "nl": "Speel op het scherm van je telefoon door te tikken of te slepen. Wissel midden in een spel tussen bord en scherm. Gekleurde vakjes in de teksten."
   }
 }
