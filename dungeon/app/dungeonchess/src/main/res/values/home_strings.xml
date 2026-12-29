@@ -80,7 +80,7 @@
     <string name="choose_cards_two">Who gets cards?</string>
     <string name="amount_none_line">Plays without cards.</string>
     <string name="next">Next</string>
-    <string name="amount_empty_line">No cards at the start. The first one comes after %1$d moves.</string>
+    <string name="amount_empty_line">You start with the Shield. The next card comes on turn %1$d.</string>
     <plurals name="amount_line"><item quantity="one">Start with one card. A new one every %2$d moves.</item><item quantity="other">Start with %1$d cards. A new one every %2$d moves.</item></plurals>
     <string name="players_what">A higher number means you play stronger.</string>
     <string name="rating_line">Your level: %1$d (%2$s)</string>

@@ -26,7 +26,7 @@ data class Help(
     val favour: Boolean = true,
     /** A new card at the start of every n-th own turn (0.4), 0 = never. */
     val drawEvery: Int = 3,
-    /** The start with an empty hand: up to this own move a card comes every [earlyEvery] moves, then every [drawEvery]; 0 = no such start. */
+    /** The start: up to this own move a card comes every [earlyEvery] moves, from there every [drawEvery]; 0 = no such start. */
     val earlyUntil: Int = 0,
     val earlyEvery: Int = 2,
     /** The gems of the first own turns; after these one a turn. */
@@ -40,7 +40,7 @@ data class Help(
     /** A game begun until 0.8 with "a few" cards: it goes on with those. */
     val few get() = cards && drawEvery > 3
     /** Is a card due after this many own moves? */
-    fun due(moves: Int) = if (moves <= earlyUntil) earlyEvery > 0 && moves % earlyEvery == 0 else drawEvery > 0 && moves % drawEvery == 0
+    fun due(moves: Int) = if (moves <= earlyUntil) earlyEvery > 0 && moves % earlyEvery == 0 else drawEvery > 0 && (moves - earlyUntil) % drawEvery == 0
     /** Cards by the rules of [o]: start hand, gems, pace, the most in a hand. */
     /** Old settings and saves allowed five (before 0.6.1). */
     fun capped(max: Int) = minOf(cap, max).let { c -> if (c == cap && startCards <= c) this else copy(cap = c, startCards = minOf(startCards, c)) }
@@ -219,7 +219,7 @@ data class Rules(
     /** The helped side's fixed start hand in her first [startHandFixedGames] games. */
     val startHand: List<CardType> = listOf(CardType.AMBUSH, CardType.ADVISOR, CardType.MARCHING_ORDERS),
     val startHandFixedGames: Int = 2,
-    /** With an empty hand at the start ([Help.earlyUntil]): the cards that come first, in this order; and in the first [startHandFixedGames] games. */
+    /** With such a start ([Help.earlyUntil]): the cards that come first, the start hand too, in this order; and in the first [startHandFixedGames] games. */
     val firstCards: List<CardType> = emptyList(),
     val firstGames: List<CardType> = emptyList(),
     /** First adventure only: the first throw is at least this. */

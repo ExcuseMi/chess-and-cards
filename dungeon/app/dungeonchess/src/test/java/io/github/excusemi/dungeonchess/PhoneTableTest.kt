@@ -55,6 +55,12 @@ class PhoneTableTest {
         assertEquals(emptyList<LyingStack.Lies>(), LyingStack.of(160f, 300f, 144f, emptyList()))
     }
 
+    /** The gems stay in sight when a sign or a word takes their place (owner, 12-29). */
+    @Test fun `the gems have a second place`() { for (t in phones) { val g = t.gemsAside; for (o in listOf(t.frame, t.strip, t.resign, t.draw, t.bar, t.lying, t.fire, t.cards)) assertTrue("${t.high} $o", !g.hits(o)); assertTrue(g.x >= 0 && g.right <= 720 && g.h >= 50) } }
+
+    /** Screen pictures are only refused on the Evo, where Vision reads along. */
+    @Test fun `a phone allows screenshots`() { assertTrue(!Hidden.hides(false, "some.keeper/.Service")); assertTrue(Hidden.hides(true, "some.vision/.Service")); assertTrue(!Hidden.hides(true, "none")) }
+
     @Test fun `the end has room for its rows and the board of the lesson`() { for (t in phones) { assertTrue(t.endRow(0).bottom <= t.high - 16); for (n in 1..3) assertTrue(!t.endRow(n).hits(t.endRow(n - 1)))
         for (four in listOf(false, true)) assertTrue("${t.high}/${t.top} $four ${t.endBoard(four)}", t.endBoard(four) >= 300) } }
 }

@@ -7,7 +7,7 @@
     <string name="help_gems_text">Aan het begin van elke beurt krijg je 1 edelsteen. Sla je een duur stuk zonder veel te verliezen? Dan krijg je er 1 extra. Je kunt er %1$d bewaren.</string>
     <string name="help_cards">Hoe krijg ik kaarten?</string>
     <string name="help_gems_start">Je begint met niets, en in je tweede beurt krijg je er %1$d.</string>
-    <string name="help_cards_start">Je begint met een lege hand. Een kaart komt na je zetten %1$s, daarna om de %2$d zetten.</string>
+    <string name="help_cards_start">Je begint met het Schild. Nieuwe kaarten komen in beurt %1$s, daarna om de %2$d beurten.</string>
     <string name="help_cards_every">Om de %1$d zetten krijg je een nieuwe kaart.</string>
     <string name="help_cards_text">Je krijgt er ook een als je zelf ziet wat er in gevaar is.</string>
     <string name="help_play">Hoe speel ik een kaart?</string>

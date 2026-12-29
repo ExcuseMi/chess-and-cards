@@ -1308,12 +1308,15 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             }?.let { continue }
             if (h.help.earlyUntil > 0) {
                 if (!isBot(c)) ahead.getValue(c) += if (startHandFixed == true || fr != null && c == fr.side) rules.firstGames else rules.firstCards
-                emit("empty_hand", c)
+                // The Shield is in the hand from the start (owner, 12-29); a guided first game shows it after the first move.
+                val a = ahead.getValue(c); val start = (0 until h.help.startCards).mapNotNull { a.removeFirstOrNull()?.takeIf(h::add) }
+                if (start.isNotEmpty() && forcedOf(c) == null) { if (fr == null || c != fr.side) for (card in start) emit(Ev.DEAL, c, "card" to card.id); continue }
+                h.cards.removeAll(start); emit("empty_hand", c)
             }
             // Eerste avontuur: her hand stays empty until move 4. Her first games use the fixed start hand.
             if (fr != null && c == fr.side) continue
             val fixed = startHandFixed?.takeIf { isHelped(c) && !isBot(c) && h.help.earlyUntil == 0 }?.let { rules.startHand }
-            val dealt = (if (c == PieceColor.WHITE) forcedHand else forcedHandBlack)?.filter { h.add(it) }
+            val dealt = forcedOf(c)?.filter { h.add(it) }
                 ?: fixed?.distinct()?.filter { h.add(it) } ?: h.deal(deck, never(c)) { useful(it, c, startsWith(c)) }
             for (card in dealt) emit(Ev.DEAL, c, "card" to card.id)
         }
@@ -1364,6 +1367,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     var onFirstLine: ((key: String, side: PieceColor) -> Unit)? = null
     /** Fixed start hand ([Rules.startHand]) in her first games; null = deal from the deck. */
     var startHandFixed: Boolean? = null
+    private fun forcedOf(c: PieceColor) = if (c == PieceColor.WHITE) forcedHand else forcedHandBlack
 
     private fun firstLine(key: String) { val f = firstRun ?: return; emit("first_adventure_beat", f.side, "beat" to key); onFirstLine?.invoke(key, f.side) }
 
@@ -1379,7 +1383,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         val h = hands.getValue(side)
         if (h.help.earlyUntil > 0) {
             // Her cards come by the normal pace, each said once.
-            if (!f.cards && h.cards.isNotEmpty()) { f.cards = true; f.throwArmed = true; emit(Ev.HANDOUT, side); firstLine("card"); showHands() }
+            if (!f.cards && own >= 1 && h.cards.isNotEmpty()) { f.cards = true; f.throwArmed = true; for (c in h.cards) emit(Ev.DEAL, side, "card" to c.id); emit(Ev.HANDOUT, side); firstLine("card"); showHands() }
             if (!f.dragged && CardType.ADVISOR in h.cards) { f.dragged = true; host.post(2500) { if (firstRun === f && ended == null && question == null) firstLine("drag") } }
         } else if (!f.cards && own >= 3) {
             f.cards = true; f.throwArmed = true

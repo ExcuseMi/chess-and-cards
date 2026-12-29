@@ -651,6 +651,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         // The back key lies above the table and the die, under every sheet; in each half for two players.
         if (tray21 != null) for (c in if (split) PieceColor.entries else listOf(null)) {
             val corner = FrameLayout(this).also { f -> BackKey.add(f) { if (c == null) sheets.back() else tableBack(c) } }
+            if (c == null) backCorner = corner
             val h = io.github.excusemi.dungeonchess.fx.ui21.U.ipx(if (c == null) 130 else 700)
             stage.addView(if (c == null) corner else RotateLayout(this, setup.seat(c == PieceColor.WHITE)).apply { addView(corner, FrameLayout.LayoutParams(-1, -1)) },
                 FrameLayout.LayoutParams(-1, h, if (c == PieceColor.WHITE) Gravity.BOTTOM else Gravity.TOP).apply { topMargin = U21.ipx((phone?.keys ?: 14) - 14) })
@@ -995,6 +996,8 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
     private fun fitStrip(v: TextView, room: Int) {
         for (sz in intArrayOf(36, 34, 32, 29)) { v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U21.px(sz)); if (android.text.StaticLayout.Builder.obtain(v.text, 0, v.text.length, v.paint, U21.ipx(room)).build().lineCount <= (if (sz > 30) 1 else 2)) break }
     }
+    private var gemsAside = false
+    private var backCorner: View? = null
     /** Phone: what is told lies over the gems; when it needs more, the hand goes down under the edge until it is gone. */
     private fun makeRoom(told: List<Pair<View, android.graphics.Rect>>) {
         val t = phone ?: return; val hand = handSlot ?: return; val U = U21
@@ -1002,8 +1005,11 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         val seen = told.map { (v, r) -> v to Look.toWindow(v, 0f, 0f).let { a -> android.graphics.Rect(minOf(a.x.toInt() - U.ipx(16), r.left), minOf(a.y.toInt(), r.top), maxOf(a.x.toInt() + v.width + U.ipx(16), r.right), maxOf(a.y.toInt() + v.height, r.bottom)) } }
         val down = dg.ended == null && seen.any { it.second.bottom > U.px(t.cards.y + 14) }; val y = if (down) U.px(t.high - t.hand.y + 60) else 0f
         if (hand.tag != down) { hand.tag = down; hand.animate().translationY(y).setDuration(if (io.github.excusemi.dungeonchess.fx.fire.Fire.calm) 0 else 220).start() }
-        val gems = android.graphics.Rect(U.ipx(t.gems.x), U.ipx(t.gems.y), U.ipx(t.gems.right), U.ipx(t.gems.bottom)); val fire = android.graphics.Rect(U.ipx(t.fire.x + 4), U.ipx(t.fire.y + 4), U.ipx(t.fire.right), U.ipx(t.fire.bottom))
-        manaRow21?.translationX = if (seen.any { android.graphics.Rect.intersects(it.second, gems) }) -U.px(720) else 0f
+        val gems = android.graphics.Rect(U.ipx(t.gems.x), U.ipx(t.gems.y), U.ipx(minOf(t.gems.right, t.lights.x - 18)), U.ipx(t.gems.bottom)); val fire = android.graphics.Rect(U.ipx(t.fire.x + 4), U.ipx(t.fire.y + 4), U.ipx(t.fire.right), U.ipx(t.fire.bottom))
+        gemsAside = seen.any { android.graphics.Rect.intersects(it.second, gems) }; val to = t.gemsAside
+        manaRow21?.let { v -> v.pivotX = 0f; v.pivotY = 0f; val s = if (gemsAside) to.w / t.gems.w.toFloat() else 1f; v.scaleX = s; v.scaleY = s
+            v.translationX = if (gemsAside) U.px(to.x - t.gems.x) else 0f; v.translationY = if (gemsAside) U.px(to.y - t.gems.y) else 0f }
+        if (gemsAside) deck21?.alpha = 0f else if (!pileAway && midSlot21?.visibility == View.VISIBLE) deck21?.alpha = 1f
         fires.values.forEach { it.translationX = if (seen.any { p -> android.graphics.Rect.intersects(p.second, fire) }) U.px(720) else 0f }
     }
     private fun placeWall() {
@@ -2368,6 +2374,8 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
             for (i in 0 until table.childCount) table.getChildAt(i).let { v -> if (v !== endScene && (v.top >= U.px(if (phone != null) 120 else 280) || v === talkSlot || phone != null && v === clocks || v is io.github.excusemi.dungeonchess.fx.ui21.Bubble) && v.visibility == View.VISIBLE) { v.visibility = View.INVISIBLE; hidden21 += v } }
             // With moments to show it starts higher: the board needs the room.
             stage.addView(host, FrameLayout.LayoutParams(-1, -1).apply { topMargin = U.ipx(phone?.endTop ?: if (r.mistakes.isEmpty()) 290 else HIGH) })
+            // On a phone the page begins above the back key and took its touches (owner, 12-29).
+            if (phone != null) backCorner?.bringToFront()
         } else {
             host = FrameLayout(this).apply { setBackgroundColor(0xF0080706.toInt()); isClickable = true }
             for (c in listOf(PieceColor.BLACK, PieceColor.WHITE)) {

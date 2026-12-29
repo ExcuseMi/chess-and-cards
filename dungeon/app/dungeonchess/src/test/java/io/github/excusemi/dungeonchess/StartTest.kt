@@ -6,7 +6,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import kotlin.random.Random
 
-/** Card Chess from 0.12 on: an empty hand, cards after moves 2, 4 and 6, the Shield first (the numbers of rules.json). */
+/** Card Chess from 0.15.4 on: the Shield in the hand (owner, 12-29), cards after moves 2, 4 and 6 (the numbers of rules.json). */
 class StartTest {
     private val w = PieceColor.WHITE; private val b = PieceColor.BLACK
     private val r = Rules.parse(java.io.File("src/main/assets/rules.json").readText()); private val before = Rules()
@@ -21,7 +21,7 @@ class StartTest {
         return Sim(set, FallbackEngine(Random(1)), 3, r, latency = 100).also { n -> n.dg.game.newGame(fen); n.dg.restore(st); n.board = have; n.step(6000) } }
 
     @Test fun theRulesFile() {
-        val h = r.alliesLots; assertEquals(listOf(0, 0, 3, 6, 2), listOf(h.startCards, h.manaStart, h.drawEvery, h.earlyUntil, h.earlyEvery)); assertEquals(listOf(0, 2), h.turnGems)
+        val h = r.alliesLots; assertEquals(listOf(1, 0, 3, 6, 2), listOf(h.startCards, h.manaStart, h.drawEvery, h.earlyUntil, h.earlyEvery)); assertEquals(listOf(0, 2), h.turnGems)
         assertEquals((1..13).filter { it in setOf(2, 4, 6, 9, 12) }, (1..13).filter(h::due)); assertEquals(CardType.SHIELD, r.firstCards.single()); assertEquals(CardType.SHIELD, r.firstGames.first())
         // Battle and Classic are what they were.
         assertEquals(before.battleHelp, r.battleHelp); assertEquals(before.battleBotHelp, r.battleBotHelp)
@@ -30,11 +30,17 @@ class StartTest {
 
     @Test fun cardsAndGemsOfTheFirstMoves() {
         val s = sim(two); val h = s.dg.hands
-        assertEquals(0 to 0, h.getValue(w).cards.size to h.getValue(w).mana); assertEquals(2, s.dg.nextCard(w)); assertEquals(2, s.dg.nextCard(b))
+        assertEquals(listOf(CardType.SHIELD), h.getValue(w).cards.toList()); assertEquals(listOf(CardType.SHIELD), h.getValue(b).cards.toList()); assertEquals(1 to 0, h.getValue(w).cards.size to h.getValue(w).mana); assertEquals(2, s.dg.nextCard(w)); assertEquals(2, s.dg.nextCard(b))
         val gems = ArrayList<Int>(); val next = ArrayList<Int?>()
         for ((i, m) in line.withIndex()) { s.move(m); if (i % 2 == 1) { gems += h.getValue(w).mana; next += s.dg.nextCard(w) } }
         assertEquals(listOf(2, 3, 4, 5, 5, 5, 5, 5, 5, 5), gems); assertEquals(listOf(1, 2, 1, 2, 1, 3, 2, 1, 3, 2), next)
-        for (c in PieceColor.entries) { assertEquals("$c", listOf(2, 4, 6, 9).take(if (h.getValue(c).cards.size < 4) 3 else 4), s.came(c).map { it.first }.map { if (c == b) it else it }); assertEquals(CardType.SHIELD.id, s.came(c).first().second) }
+        for (c in PieceColor.entries) { assertEquals("$c: three is a full hand with two players", listOf(0, 2, 4), s.came(c).map { it.first }); assertEquals(CardType.SHIELD.id, s.came(c).first().second) }
+    }
+
+    /** One player has room for four: the Shield, and a card in turns 3, 5 and 7 (the start of a turn comes right after the answer to the move before). */
+    @Test fun turnsThreeFiveSeven() {
+        val s = Sim(NewGame(help = HelpChoice.ALLIES).build(r, Random(1)), FallbackEngine(Random(2)), 2, r, latency = 50); s.dg.startHandFixed = true; s.run(16)
+        val c = s.came(w); assertEquals(0 to "shield", c.first()); val pace = c.map { it.first }.filter { it in listOf(2, 4, 6) }; assertTrue("$c", pace.containsAll(listOf(2, 4))); assertEquals("ambush", c[1].second)
     }
 
     /** One player: the same, and the computer has none. */
@@ -56,10 +62,10 @@ class StartTest {
 
     /** The pace counts moves. A move taken back keeps its card, and playing it again brings no second one. */
     @Test fun takenBack() {
-        val s = sim(two); s.play(4); assertEquals(1, s.dg.hands.getValue(w).cards.size); val gems = s.dg.hands.getValue(w).mana
+        val s = sim(two); s.play(4); assertEquals(2, s.dg.hands.getValue(w).cards.size); val gems = s.dg.hands.getValue(w).mana
         s.dg.takeBackButton(2); s.step(300); s.board = s.dg.game.position.placement; s.step(2500); assertEquals(1, s.dg.ownMoves(w))
-        assertEquals(1, s.dg.hands.getValue(w).cards.size); assertEquals(3, s.dg.nextCard(w))
-        line.subList(s.dg.game.moves.size, 4).forEach { s.move(it) }; assertEquals(1, s.dg.hands.getValue(w).cards.size); assertEquals(gems, s.dg.hands.getValue(w).mana); assertEquals(2, s.dg.nextCard(w))
+        assertEquals(2, s.dg.hands.getValue(w).cards.size); assertEquals(3, s.dg.nextCard(w))
+        line.subList(s.dg.game.moves.size, 4).forEach { s.move(it) }; assertEquals(2, s.dg.hands.getValue(w).cards.size); assertEquals(gems, s.dg.hands.getValue(w).mana); assertEquals(2, s.dg.nextCard(w))
     }
 
     @Test fun leftAndContinued() {
@@ -84,14 +90,14 @@ class StartTest {
 
     @Test fun onlyOneHasCards() {
         val s = sim(NewGame(help = HelpChoice.ALLIES, two = true, amount2 = Amount.NONE).build(r, Random(1))); s.play(12); val with = PieceColor.entries.single { s.dg.hands.getValue(it).enabled }
-        assertEquals(listOf(2, 4, 6), s.came(with).map { it.first }); assertEquals(0, s.came(with.opposite).size); assertNull(s.dg.nextCard(with.opposite)); assertEquals(3, s.dg.nextCard(with))
+        assertEquals(listOf(0, 2, 4), s.came(with).map { it.first }); assertEquals(0, s.came(with.opposite).size); assertNull(s.dg.nextCard(with.opposite)); assertEquals(3, s.dg.nextCard(with))
     }
 
     /** The first adventure: nothing about cards before there is one. */
     @Test fun theFirstAdventure() {
         val said = ArrayList<Pair<Int, String>>(); val s = Sim(NewGame(help = HelpChoice.ALLIES).build(r, Random(1)), FallbackEngine(Random(4)), 4, r, latency = 50)
         s.dg.firstRun = DungeonGame.FirstRun(w, false); s.dg.onFirstLine = { k, _ -> said += s.dg.ownMoves(w) to k }; s.run(40)
-        assertTrue("$said", said.none { it.second == "cards" }); assertEquals("$said", 2, said.first { it.second == "card" }.first); assertTrue("$said", said.none { it.second in listOf("drag", "throw", "tip") && it.first < 2 })
+        assertTrue("$said", said.none { it.second == "cards" }); assertEquals("$said", 1, said.first { it.second == "card" }.first); assertTrue("$said", said.none { it.second in listOf("drag", "throw", "tip") && it.first < 1 })
         assertEquals("shield", s.came(w).first().second); val turns = s.came(w).map { it.first }
         assertTrue("one for a danger found comes on top", turns.size - turns.distinct().size <= s.events.count { it.e.id == Ev.CARD_EARNED_FOUND && it.e.side == w })
     }

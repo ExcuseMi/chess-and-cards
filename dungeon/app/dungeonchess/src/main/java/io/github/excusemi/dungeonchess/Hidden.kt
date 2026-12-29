@@ -21,9 +21,11 @@ object Hidden {
     /** A debug build stays open, so that we can take pictures of it, unless files/hidden exists. */
     private fun ours(c: Context) = !BuildConfig.DEBUG || java.io.File(c.filesDir, "hidden").exists()
     fun page(a: Activity) {
-        val hide = ours(a) && readers(a) != NONE; if (pages[a] == hide) return; pages[a] = hide
+        val hide = hides(AidlBoard.dims(a), readers(a)) && ours(a); if (pages[a] == hide) return; pages[a] = hide
         if (hide) a.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else a.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
+    /** Only on the Evo: on a phone a password keeper or the like is such a service too, and there is no Vision (owner 2026-12-29: no screenshots there). */
+    internal fun hides(evo: Boolean, readers: String) = evo && readers != NONE
     /** Vision can be switched while we are open. */
     fun watch(c: Context) = c.contentResolver.registerContentObserver(Settings.Secure.getUriFor(KEY), false, object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(self: Boolean) { for (a in pages.keys.toList()) page(a) } })

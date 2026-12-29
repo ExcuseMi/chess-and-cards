@@ -252,7 +252,7 @@ class HandView(context: Context) : View(context) {
     /** One stands up, or none any more. */
     var onFocus: (() -> Unit)? = null
     private var pinned = false; set(v) { val was = field; field = v; if (was && !v) onLower?.invoke() }
-    /** A tap on your own card: it goes up in the hand; a second tap, or holding it, opens it large ([onInspect]). */
+    /** A tap on your own card: it goes up in the hand; a second tap, or holding it and letting go, opens it large ([onInspect]): never under a finger that may still drag it (owner, 12-29). */
     var onRaise: ((kind: Int, canPlayNow: Boolean) -> Unit)? = null
     var onLower: (() -> Unit)? = null
     /** The raised card goes back. */
@@ -261,7 +261,7 @@ class HandView(context: Context) : View(context) {
     /** Where the raised card stands. */
     fun cardRect(kind: Int): android.graphics.RectF { layoutTargets(); val c = cards.firstOrNull { it.kind == kind } ?: return android.graphics.RectF(0f, 0f, width.toFloat(), height.toFloat()); val k = c.scale.target; val w = cw * CardFaces.BODY_W / (CardFaces.BODY_W + 2f * CardFaces.PAD) * k; val h = w * CardFaces.BODY_H / CardFaces.BODY_W
         return android.graphics.RectF(c.x.target - w / 2, c.y.target - h / 2, c.x.target + w / 2, c.y.target + h / 2) }
-    private val hold = Runnable { val f = focus; if (touching && !slid && dragged == null && f != null && !byBot && onRaise != null) { held = true; pinned = false; rise(null); onInspect?.invoke(f.kind, playable && affordable(f) && !lockedTurn) } }
+    private val hold = Runnable { val f = focus; if (touching && !slid && dragged == null && f != null && !byBot && onRaise != null) held = true }
     private var dragged: Card? = null
     private var lockedTurn = false
     private var jiggleAt = -9f
@@ -598,7 +598,7 @@ class HandView(context: Context) : View(context) {
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 if (!touching) return false
                 touching = false; removeCallbacks(hold)
-                if (held) { held = false; return true }
+                val long = held; held = false
                 if (dragged == null) onBowl?.invoke(0f, false, -1, 0f)
                 val d = dragged
                 if (d != null) {
@@ -627,7 +627,7 @@ class HandView(context: Context) : View(context) {
                     val tap = !slid && (inspect != null || e.eventTime - downT < 350)
                     if (tap && inspect != null && f != null && e.actionMasked == MotionEvent.ACTION_UP) {
                         val can = playable && affordable(f) && !lockedTurn
-                        if (onRaise != null && !byBot && !up) { /* it stands up, its label is there */ }
+                        if (onRaise != null && !byBot && !up && !long) { /* it stands up, its label is there */ }
                         else { pinned = false; rise(null); if (f.kind in blocked && playable) onRefused?.invoke(f.kind); inspect(f.kind, can) }
                     } else if (tap && !pinned && e.actionMasked == MotionEvent.ACTION_UP) pinned = true
                     else { pinned = false; rise(null) }

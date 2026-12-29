@@ -276,7 +276,7 @@ class SetupActivity : AppCompatActivity() {
     }
     private fun modeName(m: Mode) = s("mode_" + m.name.lowercase())
     private fun amountName(a: Amount) = getString(if (a == Amount.ON) R.string.on else R.string.off)
-    private fun amountLine(a: Amount) = rules.allies(a).let { if (!it.cards) getString(R.string.amount_none_line) else if (it.earlyUntil > 0) getString(R.string.amount_empty_line, it.earlyEvery) else resources.getQuantityString(R.plurals.amount_line, it.startCards, it.startCards, it.drawEvery) }
+    private fun amountLine(a: Amount) = rules.allies(a).let { if (!it.cards) getString(R.string.amount_none_line) else if (it.earlyUntil > 0) getString(R.string.amount_empty_line, it.earlyEvery + 1) else resources.getQuantityString(R.plurals.amount_line, it.startCards, it.startCards, it.drawEvery) }
 
     // ---------- Home (v21_6) ----------
     private fun home() {

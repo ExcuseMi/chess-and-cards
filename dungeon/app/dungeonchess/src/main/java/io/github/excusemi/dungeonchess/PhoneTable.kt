@@ -37,6 +37,8 @@ class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a corner,
     val wood = Box(0, frame.y - 4, 720, high - frame.y + 4)
 
     val gems = Box(10, strip.y, 324, 84)
+    /** The gems while something else has their place (owner 2026-12-29: always in sight): where the pile lies, which steps back. */
+    val gemsAside get() = Box(side, pile.y + (pile.h - gems.h * sideW / gems.w) / 2, sideW, gems.h * sideW / gems.w)
     /** The lights on the board, or one sign of the opening book. */
     val lights = Box(340, strip.y, 270, 84)
     val fire = Box(618, strip.y - 4, 94, 88)
