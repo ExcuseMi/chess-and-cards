@@ -49,7 +49,7 @@ object AirCodec {
  * moves of Three Choices, what an attacker aims at, whether a loose piece is yours or his) is left to the screen, and so are the soft squares along a move.
  */
 object OneColour {
-    private val SCREEN = setOf(Status.DOOR, Status.DANGER_AREA, Status.WAKE, Status.WAKE_2, Status.WAKE_3, Status.LOOSE_YOURS, Status.LOOSE_HIS)
+    private val SCREEN = setOf(Status.DOOR, Status.DANGER_AREA, Status.WAKE, Status.WAKE_2, Status.WAKE_3, Status.LOOSE_YOURS, Status.LOOSE_TRADE, Status.LOOSE_HIS)
     /** Less than this is the tail of a running light, or a soft square. */
     private const val LOW = 0.6f
     fun of(c: Int): Boolean {

@@ -133,7 +133,9 @@
     <string name="status_march">Can march out</string>
     <string name="status_march_info">Marching Orders: this piece can come out now and earns you a gem.</string>
     <string name="status_loose_yours">Yours, loose</string>
-    <string name="status_loose_yours_info">Loose Pieces: this piece of yours can be taken.</string>
+    <string name="status_loose_yours_info">Loose Pieces: nobody protects this piece of yours.</string>
+    <string name="status_loose_trade">Yours, a bad trade</string>
+    <string name="status_loose_trade_info">Loose Pieces: protected, but if they trade here you lose more.</string>
     <string name="status_loose_his">You can take it</string>
     <string name="status_loose_his_info">Loose Pieces: you can take this piece and win something.</string>
     <string name="about_colours">From left to right: red, green, blue, white, pink, purple, light blue, yellow. Below: purple next to blue.</string>

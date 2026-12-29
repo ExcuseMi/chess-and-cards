@@ -12,7 +12,7 @@ See more before you move.
 |---|---|---|---|
 | <img src="pictures/cards/spy.webp" width="150" alt="Spy"> | **Spy** | 2 | You see the move your opponent wants to play next. They really play it, unless you stop them. |
 | <img src="pictures/cards/crystal_ball.webp" width="150" alt="Crystal Ball"> | **Crystal Ball** | 2 | Try a move and see the answer. Then play it, or take it back. |
-| <img src="pictures/cards/loose_pieces.webp" width="150" alt="Loose Pieces"> | **Loose Pieces** | 1 | Red: your pieces that can be taken. Green: pieces that you can take. |
+| <img src="pictures/cards/loose_pieces.webp" width="150" alt="Loose Pieces"> | **Loose Pieces** | 1 | Red: your pieces that nobody protects. Orange: protected, but you lose the trade. Green: pieces that you can take. |
 
 ## Help with your move
 

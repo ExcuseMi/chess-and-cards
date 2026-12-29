@@ -405,6 +405,8 @@ class SetupActivity : AppCompatActivity() {
         p.removeAllViews()
         p.addView(text(28, bold = true).apply { text = k.contentDescription; maxLines = 1; gravity = Gravity.CENTER; contentDescription = "board_plate"
             if (!boardUp && !fresh) { setCompoundDrawables(android.graphics.drawable.GradientDrawable().apply { shape = android.graphics.drawable.GradientDrawable.OVAL; setColor(BoardKey.NONE); setBounds(0, 0, U.ipx(22), U.ipx(22)) }, null, null, null); compoundDrawablePadding = U.ipx(16) }
+            // The longest line keeps clear of the frame.
+            val room = (if (p.width > 0) p.width.toFloat() else U.px(600)) - U.px(56) - (if (!boardUp && !fresh) U.px(38) else 0f); val w = paint.measureText(text.toString()); if (w > room) setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, textSize * room / w)
         }, FrameLayout.LayoutParams(-2, -1, Gravity.CENTER))
     }
     private val boardAgain = Runnable { showBoard() }
@@ -965,7 +967,7 @@ class SetupActivity : AppCompatActivity() {
         val box = updateBox ?: return
         box.removeAllViews()
         val info = Updater.available(this) ?: return
-        box.addView(Key(this, Key.Kind.GOLD, Updater.progress?.let { getString(R.string.update_downloading, it) } ?: getString(R.string.update_to, info.versionName), "download", labelSize = 40f, iconSize = 52f).apply {
+        box.addView(Key(this, Key.Kind.GOLD, Updater.progress?.let { getString(R.string.update_downloading) } ?: getString(R.string.update_to, info.versionName), "download", labelSize = 40f, iconSize = 52f).apply {
             leftAligned = true; contentDescription = "update"; setOnClickListener { Updater.settle(); update.show() }
         }, FrameLayout.LayoutParams(-1, -1))
     }

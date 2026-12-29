@@ -3303,14 +3303,15 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         val (yours, his) = loose(side); val boss = setup.boss(side == PieceColor.BLACK)
         fun line(key: String, l: List<Danger>) = Msg(key, l.take(LOOSE_NAMED).let { n -> Pieces(n.map { it.piece.lowercaseChar() to it.square }, bare = true, more = l.size - n.size) })
         val theirs = "loose_" + if (boss != null) (if (boss.pair) "their" else "his") else if (side == PieceColor.WHITE) "black" else "white"
-        val words = listOfNotNull(yours.takeIf { it.isNotEmpty() }?.let { line("loose_yours", it) }, his.takeIf { it.isNotEmpty() }?.let { line(theirs, it) })
-        looseKey = key; looseLine = when (words.size) { 0 -> Msg("loose_none"); 1 -> words[0]; else -> Msg("loose_both", words[0], words[1]) }; return looseLine
+        val (trade, free) = yours.partition { it.trade }
+        val words = listOfNotNull(free.takeIf { it.isNotEmpty() }?.let { line("loose_yours", it) }, trade.takeIf { it.isNotEmpty() }?.let { line("loose_trade", it) }, his.takeIf { it.isNotEmpty() }?.let { line(theirs, it) })
+        looseKey = key; looseLine = when (words.size) { 0 -> Msg("loose_none"); 1 -> words[0]; 2 -> Msg("loose_both", words[0], words[1]); else -> Msg("loose_all", words[0], words[1], words[2]) }; return looseLine
     }
     /** The words of Loose Pieces while its lights are on ([task]). */
     private fun looseNow(side: PieceColor) = hintNow?.takeIf { it.card == CardType.LOOSE_PIECES && it.side == side && it in hintsNow() }?.let { looseWords(side) }
     private fun showLoose(side: PieceColor) {
         val (yours, his) = loose(side); emit("hint_shown", side, "card" to CardType.LOOSE_PIECES.id, "yours" to yours.size, "his" to his.size)
-        hint(side, CardType.LOOSE_PIECES) { marks = light(yours.map { it.square }, Status.LOOSE_YOURS.color) + light(his.map { it.square }, Status.LOOSE_HIS.color) }
+        hint(side, CardType.LOOSE_PIECES) { marks = light(yours.filter { !it.trade }.map { it.square }, Status.LOOSE_YOURS.color) + light(yours.filter { it.trade }.map { it.square }, Status.LOOSE_TRADE.color) + light(his.map { it.square }, Status.LOOSE_HIS.color) }
     }
 
     // Pick a Card

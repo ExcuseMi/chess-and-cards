@@ -830,8 +830,8 @@ class Picture(context: Context, private val name: String, private val scale: Flo
     override fun onDraw(c: Canvas) { U.draw(c, U.bmp(context, name), 0f, 0f, scale = U.u * scale) }
 }
 
-/** The iron bar lying down, liquid gold up to a stone handle; drag or tap to set. [steps] > 0 snaps. */
-class Slider(context: Context, var value: Float, private val steps: Int = 0, private val change: (Float) -> Unit) : View(context) {
+/** The iron bar lying down, liquid gold up to a stone handle; drag or tap to set. [steps] > 0 snaps. Without [knob] it only shows how far something is. */
+class Slider(context: Context, var value: Float, private val steps: Int = 0, private val knob: Boolean = true, private val change: (Float) -> Unit) : View(context) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val from get() = width * 118f / 876f
     private val long get() = width * 650f / 876f
@@ -841,9 +841,10 @@ class Slider(context: Context, var value: Float, private val steps: Int = 0, pri
         U.raw(context, "liquid_gold")?.let { b -> c.save(); c.clipRect(g.left, g.top, x, g.bottom); c.translate(g.left, g.bottom); c.rotate(-90f); val k = g.height() / b.width; var y = 0f; while (y < g.width()) { c.drawBitmap(b, null, RectF(0f, y, g.height(), y + b.height * k + 1), p); y += b.height * k }; c.restore() }
         p.shader = LinearGradient(0f, g.top, 0f, g.bottom, intArrayOf(0x66000000, 0x22FFFFFF, 0x77000000), floatArrayOf(0f, 0.35f, 1f), Shader.TileMode.CLAMP); if (x > g.left) c.drawRect(g.left, g.top, x, g.bottom, p); p.shader = null
         c.save(); c.translate(0f, cy + th / 2); c.rotate(-90f); c.drawBitmap(bar, null, RectF(0f, 0f, th, width.toFloat()), p); c.restore()
-        val s = U.px(74); U.raw(context, "slider_stone")?.let { c.drawBitmap(it, null, RectF(x - s / 2, cy - s / 2, x + s / 2, cy + s / 2), p) }
+        if (knob) { val s = U.px(74); U.raw(context, "slider_stone")?.let { c.drawBitmap(it, null, RectF(x - s / 2, cy - s / 2, x + s / 2, cy + s / 2), p) } }
     }
     override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (!knob) return false
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
                 parent?.requestDisallowInterceptTouchEvent(true)

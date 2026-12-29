@@ -13,17 +13,17 @@ class MeaningTest {
         assertEquals(setOf(Status.CHECK, Status.THREAT_RED, Status.THREAT_LOWER, Status.DANGER_ROW, Status.GUARD, Status.ILLEGAL, Status.SETUP_WRONG, Status.OWN_KING, Status.LOOSE_YOURS), all(Meaning.DANGER))
         assertEquals(setOf(Status.HINT_PIECE, Status.HINT_MOVE, Status.START, Status.REVIEW_BETTER, Status.LOOSE_HIS), all(Meaning.GOOD))
         assertEquals(setOf(Status.BOT_MOVE, Status.BOT_TO, Status.SETUP_MISSING), all(Meaning.HIS_MOVE))
-        assertEquals(setOf(Status.LIFTED, Status.TAKE, Status.LEGAL, Status.DRAW_KING), all(Meaning.YOURS)); assertEquals(setOf(Status.MARCH), all(Meaning.GEM))
+        assertEquals(setOf(Status.LIFTED, Status.TAKE, Status.LEGAL, Status.DRAW_KING), all(Meaning.YOURS)); assertEquals(setOf(Status.MARCH), all(Meaning.GEM)); assertEquals(setOf(Status.LOOSE_TRADE), all(Meaning.WARN))
         for (m in listOf(Meaning.A, Meaning.B, Meaning.C)) assertEquals(setOf(Status.ATTACKER, Status.DANGER_AREA, Status.SLEEPER, Status.DOOR), all(m))
     }
 
     /** Dimmed lights keep their meaning; what is not in the table has none. */
     @Test fun aLightSaysWhatItIs() {
         for (m in Meaning.entries) { for (k in listOf(1f, 0.6f, LedTiming.LOW, LedTiming.WAY_SOFT)) assertEquals("$m $k", m, Meaning.of(m.dim(k))); for (n in 0..9) assertEquals(m, Meaning.of(m.nuance(n))); assertEquals(m.screen, Meaning.screen(m.led)) }
-        for (c in listOf(0xFF6A00, 0xFFA000, 0xFFAA10, 0xFFC27A, 0x3060FF, 0)) assertNull("%06X".format(c), Meaning.of(c))
+        for (c in listOf(0xFF9A00, 0xFFA000, 0xFFAA10, 0xFFC27A, 0x3060FF, 0)) assertNull("%06X".format(c), Meaning.of(c))
         assertEquals(0x505050, Status.LEGAL.color); assertEquals(0x003C00, SetupGuide.RIGHT)
         for (n in 0..6) for (t in 0L..6000 step 50) for (c in LightTest.frame(n, t).colors) assertTrue("test light $n %06X".format(c), c == 0 || Meaning.of(c) != null)
-        assertEquals(Meaning.entries.toList(), (0..7).map { Meaning.of(Meaning.picture[8 + it]) })
+        assertEquals(Meaning.entries.toList() - Meaning.WARN, (0..7).map { Meaning.of(Meaning.picture[8 + it]) })
     }
 
     /** Pictures of things, not signs: fire, gems, metal, the dice, and Battle. */

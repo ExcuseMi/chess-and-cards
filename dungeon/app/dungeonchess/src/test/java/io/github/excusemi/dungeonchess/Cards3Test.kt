@@ -43,6 +43,15 @@ class Cards3Test {
         s.go("e1e2"); assertTrue(s.dg.marks.none { it.color == Status.LOOSE_YOURS.color || it.color == Status.LOOSE_HIS.color })
         s.back(1); assertTrue(LOOSE in s.hand().cards); assertEquals(2, s.hand().mana)
     }
+    /** Red: nobody protects it. Orange: the pawn protects the knight, but a knight for a pawn is a bad trade (owner, 12-29). An even trade is no warning. */
+    @Test fun aBadTradeIsOrange() {
+        fun lit(s: Sim, st: Status) = s.dg.marks.filter { it.color == st.color }.map { it.to }.toSet()
+        val s = table("4k3/8/8/3p4/4N3/3P4/8/4K3 w - - 0 1", 1, LOOSE); s.play(LOOSE)
+        assertEquals(setOf("e4"), lit(s, Status.LOOSE_TRADE)); assertEquals(emptySet<String>(), lit(s, Status.LOOSE_YOURS)); assertEquals("loose_trade", s.dg.task()!!.msg.key)
+        val both = table("4k3/8/8/3p3r/4N3/3P4/8/4K2R w - - 0 1", 1, LOOSE); both.play(LOOSE)
+        assertEquals(setOf("e4"), lit(both, Status.LOOSE_TRADE)); assertEquals(setOf("h1"), lit(both, Status.LOOSE_YOURS)); assertEquals(setOf("h5"), lit(both, Status.LOOSE_HIS)); assertEquals("loose_all", both.dg.task()!!.msg.key)
+        val even = table("4k3/8/5n2/8/4N3/3P4/8/4K3 w - - 0 1", 1, LOOSE); even.play(LOOSE); assertEquals(emptySet<String>(), lit(even, Status.LOOSE_TRADE))
+    }
     @Test fun nothingIsLoose() { val s = table(calm, 1, LOOSE); assertNull(s.dg.whyNot(W, LOOSE)); s.play(LOOSE); assertEquals(0, s.hand().mana); assertTrue(s.dg.marks.isEmpty()); assertEquals("loose_none", s.dg.task()!!.msg.key) }
     @Test fun looseAgainstHimSaysHis() { val s = table(fen, 1, LOOSE, set = maia); s.play(LOOSE); assertTrue((s.dg.task()!!.msg.args[1] as Msg).key in listOf("loose_his", "loose_their")) }
     @Test fun looseIsOnlyForYourOwnTurn() { val s = table(fen, 1, LOOSE); s.hand(B).restore(listOf(LOOSE), 3); assertFalse(s.dg.playCard(B, 0)); assertEquals(3, s.hand(B).mana) }

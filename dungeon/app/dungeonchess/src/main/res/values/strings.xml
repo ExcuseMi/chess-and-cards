@@ -29,7 +29,7 @@
     <string name="start">Enter the dungeon</string>
     <string name="check_update">Check for update</string>
     <string name="update_install">Install</string>
-    <string name="update_downloading">Downloading: %1$d%%</string>
+    <string name="update_downloading">Downloading</string>
     <string name="update_failed">The update did not work</string>
     <string name="update_none">You have the latest version</string>
     <string name="update_allow">Allow this app to install apps first. Turn it on in the next screen and come back: the download then starts by itself.</string>

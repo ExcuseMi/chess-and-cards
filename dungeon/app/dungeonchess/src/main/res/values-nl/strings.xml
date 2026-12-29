@@ -26,7 +26,7 @@
     <string name="start">De kerker in</string>
     <string name="check_update">Zoek naar update</string>
     <string name="update_install">Installeren</string>
-    <string name="update_downloading">Downloaden: %1$d%%</string>
+    <string name="update_downloading">Downloaden</string>
     <string name="update_failed">De update is niet gelukt</string>
     <string name="update_none">Je hebt de nieuwste versie</string>
     <string name="update_allow">Deze app moet eerst apps mogen installeren. Zet het aan in het volgende scherm en kom terug: het downloaden begint dan vanzelf.</string>

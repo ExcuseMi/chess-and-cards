@@ -205,7 +205,7 @@
     <string name="card_help_three_doors">light|Drie kikkers laten elk een zet zien.\nknight|Speel een van de drie, of je eigen zet.\ncheck|Daarna zie je welke de beste was.</string>
     <string name="card_help_marching_orders">knight|Zet 3 beurten lang een paard, loper, toren of dame voor het eerst van zijn plek.\ngem|Voor elk stuk krijg je 1 edelsteen.</string>
     <string name="card_help_payday">pawn|Sla een pion: 1 edelsteen.\nknight|Paard of loper: 2 edelstenen.\nqueen|Toren of dame: 3 edelstenen.\nno|3 beurten lang, zolang er plek is.</string>
-    <string name="card_help_loose_pieces">light|Rood: jouw stukken die geslagen kunnen worden.\nlight|Groen: stukken die jij kunt slaan.\ncheck|Kijk eerst, doe dan je zet.</string>
+    <string name="card_help_loose_pieces">light|Rood: jouw stukken die niemand beschermt.\nlight|Oranje: beschermd, maar je verliest de ruil.\nlight|Groen: stukken die jij kunt slaan.</string>
     <string name="card_help_pick_a_card">light|Er liggen drie kaarten op tafel.\ncheck|Kies er een. Die komt in je hand.</string>
     <string name="card_help_bigger_pouch">gem|Betaal al je edelstenen.\nplus|Er past 1 edelsteen meer in je buidel, tot 10.\nnext|Elke tweede beurt krijg je er 1 extra.</string>
     <string name="card_help_crystal_ball">knight|Probeer een zet.\nlight|Je ziet wat {boss} dan doet.\nundo|Til het stuk op. Zelfde veld: speel hem. Oude veld: neem terug.</string>
@@ -253,6 +253,8 @@
     <string name="msg_loose_none">Er staat niets los.</string>
     <string name="msg_loose_both">%1$s. %2$s.</string>
     <string name="msg_loose_yours">Jouw %1$s</string>
+    <string name="msg_loose_all">%1$s. %2$s. %3$s.</string>
+    <string name="msg_loose_trade">Slechte ruil: jouw %1$s</string>
     <string name="msg_loose_his">Zijn %1$s</string>
     <string name="msg_loose_their">Hun %1$s</string>
     <string name="msg_loose_white">Wits %1$s</string>

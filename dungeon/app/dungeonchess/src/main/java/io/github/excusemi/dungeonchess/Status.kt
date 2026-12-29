@@ -77,6 +77,8 @@ enum class Status(val id: String, val color: Int, val pattern: Pattern, val onLe
     MARCH("march", Meaning.GEM.led, Pattern.STEADY, icon = "status_hint"),
     /** Loose Pieces: yours that can be taken, and the other's that you can take. */
     LOOSE_YOURS("loose_yours", Meaning.DANGER.nuance(10), Pattern.STEADY, icon = "status_threat_undefended"),
+    /** Yours, protected, but the trade costs you. */
+    LOOSE_TRADE("loose_trade", Meaning.WARN.led, Pattern.STEADY, icon = "status_threat_undefended"),
     LOOSE_HIS("loose_his", Meaning.GOOD.nuance(6), Pattern.STEADY, icon = "status_hint"),
     ;
 
@@ -86,7 +88,7 @@ enum class Status(val id: String, val color: Int, val pattern: Pattern, val onLe
     /** Only in Battle. */
     val battle get() = this in setOf(FIGHT_GOOD, FIGHT_FAIR, FIGHT_POOR, FIGHT_LAND, BACK_WHITE, BACK_BLACK, ARMOUR, RAISE, NINE_LIVES, PORCUPINE, FREEZE)
     /** The help that is off in Battle, so its help page leaves them out. */
-    val help get() = this in setOf(THREAT_RED, THREAT_LOWER, DANGER_ROW, GUARD, HINT_PIECE, HINT_MOVE, DANGER_AREA, SLEEPER, MARCH, LOOSE_YOURS, LOOSE_HIS)
+    val help get() = this in setOf(THREAT_RED, THREAT_LOWER, DANGER_ROW, GUARD, HINT_PIECE, HINT_MOVE, DANGER_AREA, SLEEPER, MARCH, LOOSE_YOURS, LOOSE_TRADE, LOOSE_HIS)
 
     /** Dimmer than its piece: on the drawn board too. */
     val soft get() = same == DANGER_AREA || this in setOf(LEGAL, WAKE, WAKE_2, WAKE_3)

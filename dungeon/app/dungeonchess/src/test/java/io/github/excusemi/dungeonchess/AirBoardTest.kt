@@ -30,7 +30,7 @@ class AirBoardTest {
     /** With one colour only what the hands need stays on the board; what a colour has to tell apart is for the screen. */
     @Test fun oneColour() {
         for (s in listOf(Status.LIFTED, Status.LEGAL, Status.BOT_MOVE, Status.BOT_TO, Status.CHECK, Status.ILLEGAL, Status.HINT_PIECE, Status.HINT_MOVE, Status.SETUP_MISSING, Status.THREAT_RED, Status.TAKE)) assertTrue(s.id, OneColour.of(s.color))
-        for (s in listOf(Status.DOOR, Status.DOOR_2, Status.DOOR_3, Status.DANGER_AREA, Status.AREA_2, Status.AREA_3, Status.WAKE, /* yours or his: only the colour says it */ Status.LOOSE_YOURS, Status.LOOSE_HIS)) assertFalse(s.id, OneColour.of(s.color))
+        for (s in listOf(Status.DOOR, Status.DOOR_2, Status.DOOR_3, Status.DANGER_AREA, Status.AREA_2, Status.AREA_3, Status.WAKE, /* yours or his: only the colour says it */ Status.LOOSE_YOURS, Status.LOOSE_TRADE, Status.LOOSE_HIS)) assertFalse(s.id, OneColour.of(s.color))
         assertFalse(OneColour.of(0)); assertFalse(OneColour.of(Way.soft(Way.BLUE, LedTiming.WAY_SOFT)))
     }
 

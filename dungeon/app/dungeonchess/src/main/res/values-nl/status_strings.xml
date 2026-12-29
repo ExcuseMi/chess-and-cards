@@ -133,7 +133,9 @@
     <string name="status_march">Mag naar voren</string>
     <string name="status_march_info">Marsorder: dit stuk kan nu naar voren en levert een edelsteen op.</string>
     <string name="status_loose_yours">Los, van jou</string>
-    <string name="status_loose_yours_info">Losse stukken: dit stuk van jou kan geslagen worden.</string>
+    <string name="status_loose_yours_info">Losse stukken: niemand beschermt dit stuk van jou.</string>
+    <string name="status_loose_trade">Van jou, slechte ruil</string>
+    <string name="status_loose_trade_info">Losse stukken: beschermd, maar bij een ruil verlies je meer.</string>
     <string name="status_loose_his">Kun je slaan</string>
     <string name="status_loose_his_info">Losse stukken: dit stuk kun je slaan en dan win je iets.</string>
     <string name="about_colours">Van links naar rechts: rood, groen, blauw, wit, roze, paars, lichtblauw, geel. Daaronder: paars naast blauw.</string>

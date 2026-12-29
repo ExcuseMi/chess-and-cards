@@ -18,8 +18,8 @@ android {
         targetSdk = 35
         // -Pdc.test=99: the same app as a newer version, for testing the update (debug builds, dungeon/tools/update-test).
         val test = providers.gradleProperty("dc.test").orNull?.toInt()
-        versionCode = test ?: 34
-        versionName = if (test == null) "0.15.7" else "0.15.7-test$test"
+        versionCode = test ?: 35
+        versionName = if (test == null) "0.15.8" else "0.15.8-test$test"
         buildConfigField("String", "EVO_KEY", "\"$serverKey\"")
         buildConfigField("String", "HOME_SERVERS", "\"${servers.getProperty("servers", "")}\"")
     }

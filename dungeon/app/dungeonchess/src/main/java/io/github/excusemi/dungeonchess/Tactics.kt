@@ -14,7 +14,7 @@ import io.github.excusemi.evo.chesscore.Threats
 import io.github.excusemi.evo.chesscore.pieceColor
 
 /** A danger for one side: a piece that can be lost, with its attackers and the idea's name. */
-data class Danger(val square: String, val piece: Char, val attackers: List<String>, val idea: String)
+data class Danger(val square: String, val piece: Char, val attackers: List<String>, val idea: String, /** Something protects it, but the trade loses. */ val trade: Boolean = false)
 
 object Tactics {
     fun value(p: Char) = when (p.lowercaseChar()) { 'p' -> 1; 'n', 'b' -> 3; 'r' -> 5; 'q' -> 9; else -> 0 }
@@ -56,7 +56,7 @@ object Tactics {
                 t.attackers.any { value(board[BoardFen.index(it)]) in 1 until value(t.piece) } -> "attacked_by_lower"
                 else -> "outnumbered"
             }
-            Danger(t.square, t.piece, t.attackers, idea)
+            Danger(t.square, t.piece, t.attackers, idea, trade = t.defenders.isNotEmpty())
         }.sortedByDescending { value(it.piece) }
     }
 

@@ -205,7 +205,7 @@
     <string name="card_help_three_doors">light|Three frogs each show you a move.\nknight|Play one of the three, or your own move.\ncheck|Then you see which one was the best.</string>
     <string name="card_help_marching_orders">knight|For 3 turns, move a knight, bishop, rook or queen for the first time.\ngem|Each of them gives you 1 gem.</string>
     <string name="card_help_payday">pawn|Take a pawn: 1 gem.\nknight|Knight or bishop: 2 gems.\nqueen|Rook or queen: 3 gems.\nno|For 3 turns, as long as there is room.</string>
-    <string name="card_help_loose_pieces">light|Red: your pieces that can be taken.\nlight|Green: pieces that you can take.\ncheck|Look first, then make your move.</string>
+    <string name="card_help_loose_pieces">light|Red: your pieces that nobody protects.\nlight|Orange: protected, but you lose the trade.\nlight|Green: pieces that you can take.</string>
     <string name="card_help_pick_a_card">light|Three cards lie on the table.\ncheck|Choose one. It comes into your hand.</string>
     <string name="card_help_bigger_pouch">gem|Pay all your gems.\nplus|Your pouch holds 1 gem more, up to 10.\nnext|Every second turn you get an extra gem.</string>
     <string name="card_help_crystal_ball">knight|Try a move.\nlight|You see what {boss} does then.\nundo|Lift the piece. Same square: play it. Old square: take it back.</string>
@@ -253,6 +253,8 @@
     <string name="msg_loose_none">Nothing is loose.</string>
     <string name="msg_loose_both">%1$s. %2$s.</string>
     <string name="msg_loose_yours">Your %1$s</string>
+    <string name="msg_loose_all">%1$s. %2$s. %3$s.</string>
+    <string name="msg_loose_trade">Bad trade: your %1$s</string>
     <string name="msg_loose_his">His %1$s</string>
     <string name="msg_loose_their">Their %1$s</string>
     <string name="msg_loose_white">White\'s %1$s</string>
