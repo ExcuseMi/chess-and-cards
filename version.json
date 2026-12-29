@@ -1,10 +1,10 @@
 {
-  "versionCode": 36,
-  "versionName": "0.15.9",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.9/chess-and-cards-0.15.9.apk",
-  "sha256": "56ecea46875847911f0a3af7b8f08788c7824761e5683823e61c8c317751a0f8",
+  "versionCode": 37,
+  "versionName": "0.15.10",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.10/chess-and-cards-0.15.10.apk",
+  "sha256": "b6ffd288306c2f4a12a8bbbf1c0f741f4d077c4f702d6c8c33eba5aeecd0e88e",
   "notes": {
-    "en": "Play on your phone's screen by tapping or dragging. Change between board and screen in the middle of a game. Coloured squares in the texts.",
-    "nl": "Speel op het scherm van je telefoon door te tikken of te slepen. Wissel midden in een spel tussen bord en scherm. Gekleurde vakjes in de teksten."
+    "en": "Playing on your phone's screen: a board as wide as the phone. Tap a card and your hand comes up, or drag it straight onto the board.",
+    "nl": "Spelen op het scherm van je telefoon: een bord zo breed als de telefoon. Tik op een kaart en je hand komt omhoog, of sleep hem meteen naar het bord."
   }
 }
