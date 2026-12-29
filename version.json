@@ -1,10 +1,10 @@
 {
-  "versionCode": 38,
-  "versionName": "0.15.11",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.11/chess-and-cards-0.15.11.apk",
-  "sha256": "bea12ebd21250cddfb643850fe93d088ee2054507fc56d761505879ad1d10778",
+  "versionCode": 39,
+  "versionName": "0.15.12",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.12/chess-and-cards-0.15.12.apk",
+  "sha256": "954a0109d1435fcba60f67480b76e04bc1c4e20a643b30bcc790b9a4a2202b97",
   "notes": {
-    "en": "Two players on one phone, flat on the table between them. Repaired: on the screen a pawn can become any piece again, not only a queen.",
-    "nl": "Met twee op een telefoon, plat op tafel tussen jullie in. Hersteld: op het scherm kan een pion weer elk stuk worden, niet alleen een dame."
+    "en": "The levels are now close to a real rating: the lowest are easier, from 1300 up stronger. Drag the players to change sides. Openings no longer stop too early.",
+    "nl": "De niveaus liggen nu dicht bij een echte rating: de laagste zijn makkelijker, vanaf 1300 sterker. Sleep de spelers om van kant te wisselen. Openingen stoppen niet meer te vroeg."
   }
 }
