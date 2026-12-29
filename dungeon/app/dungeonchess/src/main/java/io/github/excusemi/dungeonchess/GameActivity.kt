@@ -156,7 +156,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
 
     /** The board this game is played on: a real one, or on a phone the drawn one. */
     private fun makeBoard() {
-        board = (if (setup.twoHumans) AidlBoard::real else { c, on -> AidlBoard.create(c, on) })(this) { up ->
+        board = (if (setup.twoHumans && duo == null) AidlBoard::real else { c, on -> AidlBoard.create(c, on) })(this) { up ->
             if (board !is TouchBoard && (up || connected == true)) boardTone(up)
             connected = up
             if (::dg.isInitialized) SystemClock.uptimeMillis().let { if (up) dg.boardBack(it) else dg.boardLost(it) }
@@ -180,7 +180,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
     private var hisMove: Pair<String, String>? = null
     private fun handOn() {
         hisMove = null
-        val on = board is TouchBoard && phone != null; boardView.fingers = if (on) fingers else null; dg.game.sure = on; Log.i("DungeonQA", "touch $on")
+        val on = board is TouchBoard && (phone != null || duo != null); boardView.fingers = if (on) fingers else null; dg.game.sure = on; Log.i("DungeonQA", "touch $on")
         if (on) touchHand.start(dg)
     }
     /** Goes on with this game on the screen, or on a real board: there the lights say where the pieces go. */
@@ -189,14 +189,16 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         if (touch != AidlBoard.touch(this)) {
             AidlBoard.touch(this, touch)
             // Another page, with another size of board: the game goes on from its save, as after a change of language.
-            if (phone != null && ::dg.isInitialized) { savedPly = -1; saveProgress(); recreate(); return }
+            if (canChoose && ::dg.isInitialized) { savedPly = -1; saveProgress(); StartLog.asked = true; recreate(); return }
             switched = !touch; board.setPlacementListener(null); board.close(); connected = null; boardView.fingers = null; dg.game.sure = false
             makeBoard(); board.setPlacementListener(onBoard); board.open()
         }
         if (!touch) findBoard()
         refresh()
     }
-    private fun askBoard() { if (AidlBoard.choice(this) && !setup.twoHumans) BoardChoice.ask(sheets, stage, this, connected, ::playOn) else findBoard() }
+    /** A phone, with one player or with two: the pieces can be moved on the screen or on a real board. */
+    private val canChoose get() = AidlBoard.choice(this) && (phone != null || setup.twoHumans && phoneTable() != null)
+    private fun askBoard(c: PieceColor = PieceColor.WHITE) { if (AidlBoard.choice(this) && (!setup.twoHumans || canChoose)) BoardChoice.ask(sheets, stage, this, connected, seatOf(c), ::playOn) else findBoard() }
 
     // Lost: one soft tone, only when it lasts. Back: one, only when the loss was heard. A loose plug: one of each in 30 s (V062).
     private var toldLost = false; private var lostToneAt = -TONE_MS; private var backToneAt = -TONE_MS
@@ -246,6 +248,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         fx = io.github.excusemi.dungeonchess.fx.DungeonFx(this)
         fx.attach(slots)
         (fx as? io.github.excusemi.dungeonchess.fx.DungeonFx)?.phone = phone?.high ?: 0; phone?.let { t -> fx.handView(humanSide21())?.let { h -> h.cardWide = U21.px(t.card); handUp = false; if (t.big) h.onStand = { up -> standUp(h, up) } }; seatPhone() }
+        duo?.let { d -> duoSide = null; for (c in PieceColor.entries) fx.handView(c)?.cardWide = U21.px(d.card) }
         (fx as? io.github.excusemi.dungeonchess.fx.DungeonFx)?.let { f ->
             f.botSpeed = if (s.botSpeed == "fast") 0.5f else 1f
             f.moments = io.github.excusemi.dungeonchess.fx.Moments(rules().rhymeEveryMoves)
@@ -308,8 +311,10 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
     private lateinit var slots: FxSlots
 
     private fun buildUi() {
+        // On a phone between two players they always sit opposite each other (owner, 12-29).
+        if (setup.twoHumans && DuoTable.of(this) != null && (setup.whiteSeat != 0 || setup.blackSeat != 180)) setup = setup.copy(whiteSeat = 0, blackSeat = 180)
         builtFor = setup
-        phone = if (setup.twoHumans) null else phoneTable(); frame21 = null; phoneBoss = null; handSlot = null; talkSlot = null
+        phone = if (setup.twoHumans) null else phoneTable(); duo = if (setup.twoHumans) DuoTable.of(this) else null; duos.clear(); duoSide = null; frame21 = null; phoneBoss = null; handSlot = null; talkSlot = null
         railFrame = null; missionsBlack = null; liftCardBlack = null; activeKey = ""; buttonState = ""
         stage = FrameLayout(this)
         val background = FrameLayout(this)
@@ -376,7 +381,12 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         val youBlack = youBlackOf(setup)
         builtYouBlack = youBlack
         var dm2: FrameLayout? = null; var banner2: FrameLayout? = null; var orbSlot: FrameLayout? = null; var arena: FrameLayout? = null
-        if (split && !landscape) {
+        val flat = duo
+        if (flat != null) {
+            content.setPadding(0, 0, 0, 0); content.addView(table, LinearLayout.LayoutParams(-1, -1)); U21.init(this)
+            dm2 = FrameLayout(this); banner2 = FrameLayout(this); missionsBlack = kitText(U21.px(24), U21.DIM); liftCardBlack = TextView(this).apply { visibility = View.GONE }
+            arena = buildDuo(flat, evalSlot, mapOf(PieceColor.WHITE to listOf(handWhite, dmSlot, bannerSlot), PieceColor.BLACK to listOf(handBlack, dm2!!, banner2!!)))
+        } else if (split && !landscape) {
             // Two players, v2.1 (art/mockups/v21_2_two_players.png): Black's half on top turned to Black, the shared middle
             // (orb, the small tray with a ladder on each side, a standing gauge, no text), White's half at the bottom.
             // Each half, upright: plaque, mana row, its own "?" and Menu, the hand. The side not to move is dimmed.
@@ -686,7 +696,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         val strong = rules().learnerStrongSide(setup)?.let { if (it) PieceColor.WHITE else PieceColor.BLACK }
             ?: if (setup.twoHumans && setup.white.elo != setup.black.elo) (if (setup.white.elo > setup.black.elo) PieceColor.WHITE else PieceColor.BLACK) else null
         // The back key lies above the table and the die, under every sheet; in each half for two players.
-        if (tray21 != null) for (c in if (split) PieceColor.entries else listOf(null)) {
+        if (tray21 != null && duo == null) for (c in if (split) PieceColor.entries else listOf(null)) {
             val corner = FrameLayout(this).also { f -> BackKey.add(f) { if (c == null) sheets.back() else tableBack(c) } }
             if (c == null) backCorner = corner
             val h = io.github.excusemi.dungeonchess.fx.ui21.U.ipx(if (c == null) 130 else 700)
@@ -722,6 +732,8 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         // screens ignore that).
         val whole = if (setup.flipScreen && phone == null) RotateLayout(this, 180).apply { addView(stage, FrameLayout.LayoutParams(-1, -1)) } else stage
         // Two players on a phone: the whole table of the Evo, smaller, on the same wood.
+        // On its screen they have a page of their own, under the camera.
+        duo?.let { d -> setContentView(FrameLayout(this).apply { setBackgroundColor(0xFF0A0706.toInt()); clipChildren = false; addView(stage, FrameLayout.LayoutParams(-1, U21.ipx(d.page)).apply { topMargin = U21.ipx(d.top) }) }); return }
         val small = if (setup.twoHumans) phoneTable() else null
         setContentView(if (small == null) whole else FrameLayout(this).apply {
             val k = (small.high - small.top) / 1920f
@@ -745,7 +757,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
     private fun barStep(side: PieceColor, n: Int, first: Boolean) {
         barSteps[side] = n; Log.i("DungeonQA", "score_step ${side.name.lowercase()} $n")
         // By itself only when nothing else is said; with two players on the side that is ahead.
-        if (!first && quiet() && (!split21 || n > 0 || n == 0 && side == PieceColor.WHITE)) barTip(side, 3000)
+        if (!first && quiet() && (!split21 || n > 0 || n == 0 && side == PieceColor.WHITE) && (duo == null || side != dg.sideToMove) /* it would lie over the pieces of who is to move */) barTip(side, 3000)
     }
     private val taken21 = mutableMapOf<PieceColor, TakenView>()
     private fun takenRow(by: PieceColor, down: Boolean = false) = TakenView(this, white = by == PieceColor.BLACK, down = down).also { v -> taken21[by] = v; v.setOnClickListener { takenTip(v, by) } }
@@ -774,8 +786,8 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         setOnClickListener { val side = if (split21) dg.sideToMove else humanSide(); tip("pile", this, dg.nextCard(side).let { if (it == null || it == 1) getString(R.string.tip_pile_one) else getString(R.string.tip_pile, it) }, side) }
     }
     private fun refreshFire() { deck21?.let { v ->
-            val low = if (split21) PieceColor.entries.first { setup.seat(it == PieceColor.WHITE) == 0 } else humanSide()
-            val n = dg.nextCard(low); val f = if (split21) dg.nextCard(low.opposite) else null
+            val low = if (duo != null) duoSide ?: dg.sideToMove else if (split21) PieceColor.entries.first { setup.seat(it == PieceColor.WHITE) == 0 } else humanSide()
+            val n = dg.nextCard(low); val f = if (split21 && duo == null) dg.nextCard(low.opposite) else null
             v.show((n != null || f != null || !split21 && dg.nextCard(low.opposite) != null) && dg.ended == null && dg.game.phase != OtbPhase.SETUP, View.GONE); v.turns = n ?: 0; v.far = f ?: 0 }
         for ((c, v) in fires) {
         v.show(dg.hands.getValue(c).enabled && dg.ended == null && dg.game.phase != OtbPhase.SETUP && dg.firstRun?.guided != true, View.GONE)
@@ -831,11 +843,13 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         v.set(p.piece, str("promo_new_$kind"), when {
             p.draw -> getString(if (split21) R.string.promo_draw_half else R.string.promo_draw, name)
             // On the screen there is no pawn to swap.
-            p.last || boardView.fingers != null && p.mine -> null
+            p.last -> null
+            // The four pieces to choose from come with this line: without one they are gone.
+            boardView.fingers != null && p.mine -> getString(R.string.promo_tap)
             step == DungeonGame.PawnStep.OTHER -> getString(R.string.promo_other, name, at)
             step == DungeonGame.PawnStep.STANDS -> str("promo_${whose}stands_$kind").format(at)
             else -> str("promo_$whose${step.name.lowercase()}_$kind")
-        }, if (p.draw) getString(R.string.promo_draw_or, str("piece_the_$k")) else if (boardView.fingers != null) getString(R.string.promo_tap) else getString(R.string.promo_or, at), closes = !p.last)
+        }, if (p.draw) getString(R.string.promo_draw_or, str("piece_the_$k")) else if (boardView.fingers != null) "" else getString(R.string.promo_or, at), closes = !p.last)
     }
     private var choiceView: Pair<DungeonGame.Choice, View>? = null
     private fun refreshChoice() {
@@ -947,7 +961,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         if (out) outNow += c else outNow -= c; whoSits()
         val h = halves21[c] ?: return; val z = if (out) 1f else 0f
         if (h.translationZ != z) h.translationZ = z
-        val covered = setup.seat(c == PieceColor.WHITE) != 0 && out; val a = if (covered) 0f else 1f; if (activeBox.alpha != a) activeBox.alpha = a
+        val covered = duo == null && setup.seat(c == PieceColor.WHITE) != 0 && out; val a = if (covered) 0f else 1f; if (activeBox.alpha != a) activeBox.alpha = a
     }
     private fun kitText(px: Float, color: Int, bold: Boolean = false) = io.github.excusemi.dungeonchess.fx.ui21.kitText(this, px, color, bold)
     private val v21 get() = tray21 != null
@@ -995,16 +1009,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         (missions.layoutParams as FrameLayout.LayoutParams).let { it.gravity = Gravity.TOP; it.topMargin = U.ipx(t.strip.y); it.bottomMargin = 0; it.leftMargin = U.ipx(8); it.rightMargin = U.ipx(8) }
         put(skipKey, PhoneTable.Box(118, 14 + t.top, 186, 72)); put(buttons, t.answers)
         status.setOnClickListener { if (boardless) askBoard() }
-        // The tray reaches over the board: what a finger does there is for the pieces.
-        var onPieces = false
-        @android.annotation.SuppressLint("ClickableViewAccessibility")
-        fun pass(tray: View, e: android.view.MotionEvent): Boolean {
-            val p = IntArray(2); val q = IntArray(2); tray.getLocationInWindow(p); boardView.getLocationInWindow(q); val x = e.x + p[0] - q[0]; val y = e.y + p[1] - q[1]
-            if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) onPieces = boardView.fingers != null && x >= 0 && y >= 0 && x < boardView.width && y < boardView.height
-            if (!onPieces) return false
-            val m = android.view.MotionEvent.obtain(e); m.setLocation(x, y); boardView.dispatchTouchEvent(m); m.recycle(); return true
-        }
-        tray21?.setOnTouchListener(::pass)
+        tray21?.let(::toPieces)
         // The name and what was taken lie where words come: they make room.
         table.viewTreeObserver.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener { override fun onPreDraw(): Boolean {
             if (table21 !== table) { table.viewTreeObserver.takeIf { it.isAlive }?.removeOnPreDrawListener(this); return true }
@@ -1029,6 +1034,149 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         holds.forEach { h -> table.removeView(h.word); talkSlot!!.addView(h.word) }
         table.removeView(banner); table.addView(banner); seatPhone(); (keys.layoutParams as FrameLayout.LayoutParams).topMargin = U.ipx(t.keys); keys.bringToFront()
     }
+    /** [over] reaches over the board: what a finger does there is for the pieces. */
+    private fun toPieces(over: View) {
+        var onPieces = false
+        @android.annotation.SuppressLint("ClickableViewAccessibility")
+        fun pass(tray: View, e: android.view.MotionEvent): Boolean {
+            val p = IntArray(2); val q = IntArray(2); tray.getLocationInWindow(p); boardView.getLocationInWindow(q); val x = e.x + p[0] - q[0]; val y = e.y + p[1] - q[1]
+            if (e.actionMasked == android.view.MotionEvent.ACTION_DOWN) onPieces = boardView.fingers != null && x >= 0 && y >= 0 && x < boardView.width && y < boardView.height
+            if (!onPieces) return false
+            val m = android.view.MotionEvent.obtain(e); m.setLocation(x, y); boardView.dispatchTouchEvent(m); m.recycle(); return true
+        }
+        over.setOnTouchListener(::pass)
+    }
+    // ------------------------------------------------------------------ two players on a phone ([DuoTable])
+
+    private var duo: DuoTable? = null
+    /** One player's half: what is there on his turn, what is there while he waits, and the signs that come over it. */
+    private class DuoHalf(val hand: View, val row: FrameLayout, val rest: FrameLayout, val sign: FrameLayout, val words: io.github.excusemi.dungeonchess.fx.ui21.Bubble, val gems: View, val keys: View, val banner: FrameLayout) { var key = "" }
+    private val duos = mutableMapOf<PieceColor, DuoHalf>()
+    /** Whose cards are on the page. */
+    private var duoSide: PieceColor? = null
+    private fun duoAt(b: PhoneTable.Box) = FrameLayout.LayoutParams(U21.ipx(b.w), U21.ipx(b.h)).apply { leftMargin = U21.ipx(b.x); topMargin = U21.ipx(b.y) }
+
+    private fun duoHalf(d: DuoTable, side: PieceColor, hand: FrameLayout, dmS: FrameLayout, banner: FrameLayout, bar: FrameLayout): View {
+        val U = U21; val f = FrameLayout(this).apply { clipChildren = false }
+        fun layer() = FrameLayout(this).apply { clipChildren = false; f.addView(this, FrameLayout.LayoutParams(-1, -1)) }
+        turnLights[side] = io.github.excusemi.dungeonchess.fx.table.TurnLight(this).apply { alpha = 0f }.also { f.addView(it, FrameLayout.LayoutParams(U.ipx(760), U.ipx(d.half + 60)).apply { leftMargin = -U.ipx(20) }) }
+        // Who waits: his name, what he took, how he stands, and the keys.
+        val rest = layer()
+        rest.addView(takenRow(side), duoAt(d.taken)); rest.addView(bar, duoAt(d.bar)); if (setup.practice) rest.addView(practicePlate(), duoAt(PhoneTable.Box(356, 90, 276, 54)))
+        val mark = io.github.excusemi.dungeonchess.fx.ui21.PlayerMark(this); marks21[side] = mark; rest.addView(mark, duoAt(d.name))
+        val keys = FrameLayout(this)
+        fun key(icon: String, tag: String, x: Int, go: () -> Unit) = keys.addView(io.github.excusemi.dungeonchess.fx.ui21.Key(this, icon = icon, iconSize = 64f).apply { contentDescription = tag; setOnClickListener { go() } }, duoAt(PhoneTable.Box(x, 0, 96, 104)))
+        key("question", "legend", 0) { showHelp(side) }; key("gear", "menu", 104) { showMenu(side) }; rest.addView(keys, duoAt(d.help))
+        rest.addView(BackKey.make(this) { tableBack(side) }, duoAt(d.back))
+        // Always there.
+        lyingRow(side, 50).let { v -> v.pivotX = 0f; v.pivotY = U.px(84); f.addView(v, FrameLayout.LayoutParams(U.ipx(Lying.widthOf(50)), U.ipx(84)).apply { leftMargin = U.ipx(d.lying.x); topMargin = U.ipx(d.lying.y) }) }
+        val gems = d.gems(setup.clock); val mana = io.github.excusemi.dungeonchess.fx.ui21.ManaRow(this).apply { scale = if (setup.clock) 0.68f else 0.80f; room = gems.w.toFloat(); free = 10f; contentDescription = "gems"; setOnClickListener { gemTip(this, side) } }
+        if (side == PieceColor.WHITE) manaWhite21 = mana else manaBlack21 = mana
+        f.addView(mana, duoAt(gems))
+        if (setup.clock) f.addView(kitText(U.px(32), U.LIT, true).apply { gravity = Gravity.CENTER; includeFontPadding = false; sideClocks[side] = this; explains("clock", R.string.tip_clock, side) }, duoAt(d.clock()))
+        // Who is to move.
+        val row = layer(); val was = holds.size; tableKeys(row, side, HoldSpot.TWO)
+        holds.drop(was).forEach { h -> h.resign.layoutParams = duoAt(d.resign); h.draw.layoutParams = duoAt(d.draw); h.word.layoutParams = FrameLayout.LayoutParams(-2, U.ipx(68), Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { topMargin = -U.ipx(72) } }
+        row.addView(fireBowl(side), duoAt(d.fire))
+        f.addView(hand, duoAt(d.hand))
+        val sign = layer(); f.addView(banner, duoAt(d.said))
+        val tray = if (side == PieceColor.WHITE) buttons else FrameLayout(this).also { fr -> TokenTray(this, stage) { playZone }.also { trays[side] = it; fr.addView(it, FrameLayout.LayoutParams(-1, -2)) } }
+        f.addView(tray, duoAt(d.answers))
+        val words = io.github.excusemi.dungeonchess.fx.ui21.Bubble(this).apply { setKeyWord(null); setLine(dmS); low(); setPadding(U.ipx(66), U.ipx(6), U.ipx(18), U.ipx(14)); pivotX = 0f; pivotY = 0f }
+        plaques[side] = words; f.addView(words, duoAt(d.said).apply { height = -2 })
+        words.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> main.post { if (duos[side]?.words === words) { duos[side]!!.key = ""; duoLook() } } }
+        duos[side] = DuoHalf(hand, row, rest, sign, words, mana, tray, banner)
+        return RotateLayout(this, setup.seat(side == PieceColor.WHITE)).apply { clipChildren = false; addView(f); halves21[side] = this }
+    }
+
+    /** The whole page: the board in the middle, that never turns, and a half for each. Gives the place where the die comes. */
+    private fun buildDuo(d: DuoTable, bar: FrameLayout, own: Map<PieceColor, List<FrameLayout>>): FrameLayout {
+        val U = U21; val table = table21!!
+        (boardView.parent as? android.view.ViewGroup)?.removeView(boardView); (bar.parent as? android.view.ViewGroup)?.removeView(bar)
+        boardView.edge = true; boardView.black = false; boardView.turn = 0; boardView.onTap = null; boardView.contentDescription = "board"; boardView.seat = { white -> setup.seat(white) }
+        frame21 = FrameLayout(this).apply { background = io.github.excusemi.dungeonchess.fx.ui21.PanelDrawable(corner = 0.5f); contentDescription = "board_frame"; addView(boardView, FrameLayout.LayoutParams(U.ipx(DuoTable.BOARD - 16), U.ipx(DuoTable.BOARD - 16), Gravity.CENTER)) }
+        table.addView(frame21, duoAt(d.frame))
+        // Over the board, for a moment only: the card that is played, the die. The rest of the time fingers go through to the pieces.
+        val mid = FrameLayout(this).apply { clipChildren = false }; table.addView(mid, duoAt(d.frame.copy(x = 0, w = 720)))
+        for (c in PieceColor.entries) { val p = io.github.excusemi.dungeonchess.fx.table.CardPlace(this, PLACE_ROOM); places21[c] = p; val s = d.slot
+            mid.addView(RotateLayout(this, setup.seat(c == PieceColor.WHITE)).apply { clipChildren = false; addView(p, FrameLayout.LayoutParams(-1, -1)) }, duoAt(PhoneTable.Box(s.x - PLACE_ROOM, s.y - PLACE_ROOM, s.w + 2 * PLACE_ROOM, s.h + 2 * PLACE_ROOM))) }
+        val tr = io.github.excusemi.dungeonchess.fx.ui21.Tray(this, small = true); tr.bare(); tray21 = tr; mid.addView(tr, FrameLayout.LayoutParams(-1, -1))
+        val arena = FrameLayout(this); tr.floor.addView(arena, FrameLayout.LayoutParams(-1, -1))
+        midSlot21 = View(this).also { tr.floor.addView(it, FrameLayout.LayoutParams(U.ipx(d.slot.w), U.ipx(d.slot.h), Gravity.CENTER)) }
+        toPieces(tr); toPieces(mid); playZone = mid
+        bar.tag = "gauge_v"; evalSlot2 = if (setup.battle) null else FrameLayout(this)
+        for ((side, v) in own) table.addView(duoHalf(d, side, v[0], v[1], v[2], if (side == PieceColor.WHITE) bar else evalSlot2 ?: FrameLayout(this)),
+            FrameLayout.LayoutParams(-1, U.ipx(d.half), if (setup.seat(side == PieceColor.WHITE) == 0) Gravity.BOTTOM else Gravity.TOP))
+        deck(false).let { v -> v.pivotX = 0f; v.pivotY = 0f; val k = minOf(d.pile.w / 116f, d.pile.h / 130f); v.scaleX = k; v.scaleY = k }
+        activeBox.orientation = LinearLayout.HORIZONTAL; activeBox.gravity = Gravity.CENTER_VERTICAL
+        trays.values.forEach { it.kit = true }; detail.visibility = View.GONE
+        return arena
+    }
+
+    /** Something to read or to choose comes in the half of [side]: in the row ([DuoTable.said]) or under it ([DuoTable.wide]). */
+    private fun duoSign(side: PieceColor, v: View, b: PhoneTable.Box, left: Boolean = false) {
+        val into = duos[side]?.sign ?: return; if (v.parent === into) return
+        (v.parent as? android.view.ViewGroup)?.removeView(v)
+        into.addView(v, FrameLayout.LayoutParams(if (left) -2 else U21.ipx(b.w), -2).apply { leftMargin = U21.ipx(b.x); topMargin = U21.ipx(b.y) })
+    }
+
+    /** The cards go to who is to move, but never while something is on its way or waits for an answer. */
+    private fun duoTurn() {
+        val was = duoSide; val now = dg.sideToMove; if (was == now || was != null && dg.ended != null) return
+        if (was != null && (dg.looking || dg.answers != null || offer != null || dg.rolling != null || tray21?.rolling == true || dg.choice != null || dg.promotionNow != null || dg.inPlay != null || touchHand.up != null ||
+                tip == null && sheets.any || fx.handView(was)?.moving == true)) return
+        if (was != null) closeTip()
+        duoSide = now; Log.i("DungeonQA", "duo ${now.name.lowercase()}")
+        val row = duos[now]?.row ?: return
+        for ((v, w, h) in listOf(Triple(deck21, 116, 130), Triple(activeBox, -2, 84))) v?.let { (it.parent as? android.view.ViewGroup)?.removeView(it); row.addView(it, FrameLayout.LayoutParams(if (w < 0) w else U21.ipx(w), U21.ipx(h)).apply { leftMargin = U21.ipx(duo!!.pile.x); topMargin = U21.ipx(duo!!.pile.y) }) }
+    }
+
+    /** What each half shows now. Looked at all the time; only what changes moves, and all of it together. */
+    private fun duoLook() {
+        val d = duo ?: return; if (duos.isEmpty() || !::dg.isInitialized) return
+        val first = duoSide == null; duoTurn(); val U = U21
+        table21?.show(reviewPanel == null)
+        val ms = if (first || io.github.excusemi.dungeonchess.fx.fire.Fire.calm) 0L else 280L
+        fun fade(v: View, on: Boolean) { if (v.getTag(R.id.duo_on) == on) return; v.setTag(R.id.duo_on, on); v.animate().cancel()
+            if (on) v.visibility = View.VISIBLE
+            v.animate().alpha(if (on) 1f else 0f).setDuration(ms).withEndAction { if (v.getTag(R.id.duo_on) == false) v.visibility = View.INVISIBLE }.start() }
+        for ((side, h) in duos) {
+            val moves = side == duoSide; val asked = (keyBoxes[side]?.childCount ?: 0) > 0 && dg.ended == null; val speaks = !h.words.silent
+            val signs = (0 until h.sign.childCount).map { h.sign.getChildAt(it) }.filter { it.visibility == View.VISIBLE }; val told = doors21?.takeIf { it.parent === h.sign } != null && dg.doorAnswer != null
+            // Without words there is nothing to tap there: the keys under it are free.
+            if (h.words.isClickable != speaks) h.words.isClickable = speaks
+            // The words: in the row if they fit there, else under it.
+            var under = false
+            if (speaks) { val key = "$moves $asked ${h.words.height}"
+                val spots = if (asked) listOf(d.question) else if (!moves) listOf(d.told) else listOf(d.said, d.wide)
+                if (h.key != key) {
+                    var set = spots.last() to 0.8f
+                    search@ for (b in spots) for (k in floatArrayOf(1f, 0.9f, 0.8f)) { h.words.measure(View.MeasureSpec.makeMeasureSpec((U.px(b.w) / k).toInt(), View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)); if (h.words.measuredHeight * k <= U.px(b.h) + 1) { set = b to k; break@search } }
+                    val (b, k) = set; val l = h.words.layoutParams as FrameLayout.LayoutParams; val w = (U.px(b.w) / k).toInt()
+                    h.words.scaleX = k; h.words.scaleY = k
+                    if (l.width != w || l.leftMargin != U.ipx(b.x) || l.topMargin != U.ipx(b.y)) { l.width = w; l.leftMargin = U.ipx(b.x); l.topMargin = U.ipx(b.y) }
+                    h.words.requestLayout(); h.key = "$moves $asked ${h.words.measuredHeight}"
+                }
+                under = moves && !asked && (h.words.layoutParams as FrameLayout.LayoutParams).topMargin == U.ipx(d.wide.y)
+            }
+            val inRow = moves && !asked && (speaks && !under || h.banner.let { b -> (b.getChildAt(0) as? io.github.excusemi.dungeonchess.fx.RiddleBanner)?.up == true } || signs.any { (it.layoutParams as FrameLayout.LayoutParams).topMargin < U.ipx(d.wide.y) })
+            val lower = under || signs.any { (it.layoutParams as FrameLayout.LayoutParams).topMargin >= U.ipx(d.wide.y) }
+            // The answer of Three Choices comes when the other one is to move already: what he took and the bar make room, on a low screen the keys too.
+            val long = told && U.px(d.wide.y) + doors21!!.height > U.px(d.back.y); for (i in 0..1) h.rest.getChildAt(i).let { v -> val a = if (!moves && signs.isNotEmpty()) 0f else 1f; if (v.alpha != a) v.alpha = a }
+            fade(h.row, moves && !inRow); fade(h.rest, !moves && !asked && !long); lying21[side]?.let { v -> fade(v, !inRow); val n = v.wide; val room = U.px(if (moves) d.lying.w else 240); val k = if (n > room) room / n else 1f; if (v.scaleX != k) { v.scaleX = k; v.scaleY = k } }
+            // A card that is tapped stands up whole, in the place of the signs.
+            val stands = fx.handView(side)?.standing == true; fade(h.sign, !(lower && stands))
+            val y = if (!moves || asked || told) U.px(d.half - d.hand.y + d.top + 40) else if (lower && !stands) U.px(d.lower) else 0f
+            if (h.hand.tag != y) { h.hand.tag = y; h.hand.animate().translationY(y).setDuration(ms).start() }
+        }
+        // The lights have the place of the pile, two of them that of resign and draw too.
+        val n = activeBox.childCount; val on = n > 0 && activeBox.isShown; val b = d.lights(n)
+        val need = (0 until n).sumOf { val l = activeBox.getChildAt(it).layoutParams as LinearLayout.LayoutParams; l.width + l.marginStart }.coerceAtLeast(1); val k = minOf(1f, U.px(b.w) / need)
+        (activeBox.layoutParams as? FrameLayout.LayoutParams)?.let { l -> val x = (U.px(b.right) - need * k).toInt(); val y = (U.px(b.y) + U.px(b.h) * (1 - k) / 2).toInt(); if (l.leftMargin != x || l.topMargin != y) { l.leftMargin = x; l.topMargin = y; activeBox.requestLayout() } }
+        activeBox.pivotX = 0f; activeBox.pivotY = 0f; activeBox.scaleX = k; activeBox.scaleY = k
+        deck21?.translationX = if (on) U.px(1500) else 0f; holds.forEach { h -> for (v in listOf(h.resign, h.draw)) v.translationX = if (on && n > 1) U.px(1500) else 0f }
+    }
+
     /** What depends on who sits there: where his words are. */
     private fun seatPhone() {
         val t = phone ?: return; val U = U21; val b = plaques[humanSide21()] ?: return; val id = seated().id; val box = t.talkOf(id); val high = box === t.talkHigh
@@ -1300,7 +1448,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         if (asleep) return
         if (dg.trailing(now) && !pumping) { pumping = true; main.post(pump) }
         val f = dg.frame(now)
-        if (phone == null) boardView.leds = f.colors
+        if (phone == null && duo == null) boardView.leds = f.colors
         else {
             // The arrow is the way: without it the squares along it would look like more pieces to put down.
             val way = if (boardView.arrows.isEmpty()) emptySet<Int>() else dg.carry?.first?.let { m -> (if (m.castle) (0 until 64).toSet() else Trail.path(m).drop(1).dropLast(1).toSet()) - boardView.arrows.flatMap { listOf(BoardFen.index(it.first), BoardFen.index(it.second)) }.toSet() }.orEmpty()
@@ -1391,9 +1539,10 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         // The answer comes on the same three signs; other moves are another row.
         if (doors21 != null && (which == null || (d?.moves ?: a?.moves) !== doorsOf)) { (doors21?.parent as? android.view.ViewGroup)?.removeView(doors21); doors21 = null }
         if (which == null) return
-        val v = doors21 ?: io.github.excusemi.dungeonchess.fx.table.FrogsRow(this, signsOnly = phone != null).also { v -> doors21 = v; v.onPick = { dg.pickDoor(it) }; v.onSeen = { dg.closeAnswer() }; doorsOf = d?.moves ?: a?.moves
+        val v = doors21 ?: io.github.excusemi.dungeonchess.fx.table.FrogsRow(this, signsOnly = phone != null || duo != null).also { v -> doors21 = v; v.onPick = { dg.pickDoor(it) }; v.onSeen = { dg.closeAnswer() }; doorsOf = d?.moves ?: a?.moves
             // Two players: in the middle, turned to whose card it is. One: under the name of the boss, over your own cards on the table.
-            if (split21) { v.rotation = setup.seat((a?.side ?: dg.sideToMove) == PieceColor.WHITE).toFloat(); stage.addView(v, FrameLayout.LayoutParams(U21.ipx(620), -2, Gravity.CENTER)) }
+            if (duo != null) duoSign(a?.side ?: dg.sideToMove, v, duo!!.wide)
+            else if (split21) { v.rotation = setup.seat((a?.side ?: dg.sideToMove) == PieceColor.WHITE).toFloat(); stage.addView(v, FrameLayout.LayoutParams(U21.ipx(620), -2, Gravity.CENTER)) }
             else onTable(v, FrameLayout.LayoutParams(U21.ipx(704), -2).apply { leftMargin = U21.ipx(8); topMargin = U21.ipx(phone?.strip?.y ?: 1052) }) } // clear of the claws on the table (owner photo 12-29)
         if (d != null) v.set(d.moves.map { io.github.excusemi.dungeonchess.fx.ui21.MoveLine.of(it, secret = true) }, d.moves.map(::doorText), dg.doorNow(now()), dg.doorPicked)
         else if (a != null) { val bot = dg.isBot(a.side)
@@ -1411,6 +1560,8 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         val small = n == 1 && !find && io.github.excusemi.dungeonchess.fx.table.BookRow.oneLine(this, name, t.lights.w)
         val wide = if (small) t.lights.w else (t.strip.w - (if (find) 82 else 0) - (n - 1) * 4) / n
         io.github.excusemi.dungeonchess.fx.table.BookRow(this, wide, signs = true).also { v -> onTable(v, FrameLayout.LayoutParams(-2, -2).apply { topMargin = U21.ipx(t.strip.y); leftMargin = U21.ipx(if (small) t.lights.x else t.strip.x) }) }
+    } ?: duo?.let { d -> val small = n == 1 && !find && io.github.excusemi.dungeonchess.fx.table.BookRow.oneLine(this, name, d.said.w)
+        io.github.excusemi.dungeonchess.fx.table.BookRow(this, if (small) d.said.w else (d.wide.w - (if (find) 82 else 0) - (n - 1) * 4) / n, signs = true).also { v -> duoSign(side, v, if (small) d.said else d.wide) }
     } ?: io.github.excusemi.dungeonchess.fx.table.BookRow(this, if (split21) io.github.excusemi.dungeonchess.fx.table.BookRow.NARROW else io.github.excusemi.dungeonchess.fx.table.BookRow.WIDE).also { v ->
         if (split21) { v.rotation = setup.seat(side == PieceColor.WHITE).toFloat(); stage.addView(v, FrameLayout.LayoutParams(U21.ipx(io.github.excusemi.dungeonchess.fx.table.BookRow.NARROW), -2, Gravity.CENTER)); if (one) v.translationY = U21.px(184) * (if (v.rotation == 0f) 1 else -1) }
         else table21!!.addView(v, FrameLayout.LayoutParams(U21.ipx(704), -2).apply { leftMargin = U21.ipx(8); topMargin = U21.ipx(if (herGems != null) 1052 else 952) }) }
@@ -1427,7 +1578,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         val brief = { n: String -> word(n).removeSuffix(" Defence").removeSuffix(" Game") }
         val title = { m: io.github.excusemi.evo.chesscore.ChessMove, s: OpeningsNext.Step -> val name = s.name ?: s.then.firstOrNull()
             known[m.uci]?.let { str("book_name_$it") } ?: if (s.name == null && was != null) fullOpening()!! else if (name == null) getString(R.string.book_title) else (if (name[0] == ':' && was != null) word(was) + ": " else "") + word(name) }
-        val steps = if (phone == null) l.steps else l.steps.take(io.github.excusemi.dungeonchess.fx.table.BookRow.full(this, l.steps.map { (m, s) -> title(m, s) }, phone!!.strip.w))
+        val steps = if (phone == null && duo == null) l.steps else l.steps.take(io.github.excusemi.dungeonchess.fx.table.BookRow.full(this, l.steps.map { (m, s) -> title(m, s) }, phone?.strip?.w ?: duo!!.wide.w))
         lift21 = bookRow(l.side, steps.size == 1, steps.size, name = steps[0].let { (m, s) -> title(m, s) }).also { v -> v.set(steps.map { (m, s) -> val name = s.name ?: was ?: s.then.firstOrNull(); val title = title(m, s)
             val then = s.then.filter { it != name }.map(brief).filter { it !in title }
             io.github.excusemi.dungeonchess.fx.table.BookRow.Line(io.github.excusemi.dungeonchess.fx.ui21.MoveLine.of(m, secret = true), doorText(m), title, known[m.uci]?.let { str("book_why_$it") }.orEmpty(), (then.size downTo 1).map { n -> getString(R.string.book_then_names, then.take(n).joinToString(", ")) }) }, null, null, "", high = io.github.excusemi.dungeonchess.fx.table.BookRow.HIGH) }
@@ -1442,7 +1593,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         // The one that was chosen keeps its name, whatever the position is called so far.
         val wanted = dg.bookWant?.takeIf { w -> p.answers.singleOrNull()?.second?.ids?.contains(w) == true }?.let { w -> BookEntry.nameOf(w, { Openings.word(this, it) }, { str("book_name_$it") }) }
         val family = wanted ?: dg.openingOf(p.side)?.let { o -> if (dg.opening?.family == o) fullOpening() else Openings.word(this, o) } ?: p.answers.singleOrNull()?.second?.ids?.singleOrNull()?.let { str("book_name_$it") } ?: getString(R.string.book_title)
-        val v = book21 ?: bookRow(p.side, !p.question, p.answers.size, p.ply == 0, p.answers.firstOrNull()?.second?.text?.let { str("book_name_$it") } ?: family).also { v -> book21 = v; bookOf = p; v.onPick = { i -> dg.pickPage(i); if (phone != null) closeTip(); if (phone != null && i != null) p.answers.getOrNull(i)?.second?.text?.let { a -> tip("book", v, str("book_why_$a")) } }; v.onFind = { findOpening(p.side) } }
+        val v = book21 ?: bookRow(p.side, !p.question, p.answers.size, p.ply == 0, p.answers.firstOrNull()?.second?.text?.let { str("book_name_$it") } ?: family).also { v -> book21 = v; bookOf = p; v.onPick = { i -> dg.pickPage(i); if (phone != null || duo != null) closeTip(); if ((phone != null || duo != null) && i != null) p.answers.getOrNull(i)?.second?.text?.let { a -> tip("book", v, str("book_why_$a")) } }; v.onFind = { findOpening(p.side) } }
         v.set(p.answers.map { (m, a) -> io.github.excusemi.dungeonchess.fx.table.BookRow.Line(io.github.excusemi.dungeonchess.fx.ui21.MoveLine.of(m, secret = true), doorText(m), a.text?.let { str("book_name_$it") } ?: family, a.text?.let { str("book_why_$it") } ?: getString(R.string.book_next)) },
             dg.pageTurn(now()), dg.pagePicked, getString(R.string.book_own), if (p.ply == 0) getString(R.string.book_find) else null)
     }
@@ -1478,7 +1629,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
     /** A note or the three frogs need the middle: the pile steps aside. */
     private val pileAway get() = troubleView != null || doors21 != null || bookOf?.question == true && book21 != null || lift21 != null && liftOf!!.steps.size > 1 || lying21.values.any { it.leaping }
     /** A card that lasts, of which only the small one is left. */
-    private fun taskSmall(t: DungeonGame.Task) = (t.card == CardType.MARCHING_ORDERS || t.card == CardType.PAYDAY || t.card == CardType.SHIELD || t.msg.key == "task_ambush") && t.card.id + t.msg.key.removeSuffix("_one") == taskKey && now() - taskAt >= TASK_MS
+    private fun taskSmall(t: DungeonGame.Task) = (t.card == CardType.MARCHING_ORDERS || t.card == CardType.PAYDAY || t.card == CardType.SHIELD || t.msg.key == "task_ambush") && (if (duo != null) t.side.name else "") + t.card.id + t.msg.key.removeSuffix("_one") == taskKey && now() - taskAt >= TASK_MS
     private fun View.show(on: Boolean, off: Int = View.INVISIBLE) { val v = if (on) View.VISIBLE else off; if (visibility != v) visibility = v }
 
     /**
@@ -1529,13 +1680,13 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         if (!::dg.isInitialized) return
         val rolling = tr.rolling || dg.rolling != null
         for (h in holds) {
-            val on = dg.ended == null && dg.game.phase == OtbPhase.PLAYING && dg.pliesPlayed > 0 && !rolling && dg.question == null && !dg.guardPrompt && dg.firstRun?.guided != true && offer == null && !(split21 && tip != null) && (h.side == null || h.side == dg.sideToMove)
+            val on = dg.ended == null && dg.game.phase == OtbPhase.PLAYING && dg.pliesPlayed > 0 && !rolling && dg.question == null && !dg.guardPrompt && dg.firstRun?.guided != true && offer == null && !(split21 && duo == null && tip != null) && (h.side == null || h.side == dg.sideToMove)
             h.resign.show(on); h.draw.show(on && dg.game.moves.size >= drawAgain)
         }
         val q = dg.question != null && dg.ended == null && !rolling
         val single = slotView21 != null
         // Before the game only the setup shows; mana, chips, bar and clock come with the first move.
-        val placing = dg.game.phase == OtbPhase.SETUP && dg.ended == null && !boardless
+        val placing = dg.game.phase == OtbPhase.SETUP && dg.ended == null && !boardless && duo == null
         if (dg.ended == null) for (v in listOf(manaRow21, chips21, evalSlot21, evalSlot2, manaWhite21, manaBlack21)) v?.show(!placing)
         if (split21 && tray21 != null) { activeBox.show(!placing); midSlot21?.show(!placing) }
         sideClocks.values.forEach { it.show(!placing) }
@@ -1577,10 +1728,12 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
             if (says || lifted || q || rolling || placing || legendCard?.parent != null || todo != null && !small) missions.show(false, View.GONE)
         } else if (tray21 != null) { showDoors(!rolling && !q && !placing && offer == null && (dg.doorAnswer != null || dg.task()?.card == CardType.THREE_DOORS))
             showBook(!rolling && !q && !placing && offer == null && troubleView == null && dg.doorAnswer == null) }
-        if (split21) deck21?.alpha = if (pileAway || q || rolling) 0f else 1f
+        if (split21) dg.task()?.takeIf { duo != null && (it.card == CardType.MARCHING_ORDERS || it.card == CardType.PAYDAY || it.card == CardType.SHIELD || it.msg.key == "task_ambush") }.let { t -> val k = t?.let { it.side.name + it.card.id + it.msg.key.removeSuffix("_one") } ?: ""; if (t != null && k != taskKey) { taskKey = k; taskAt = now(); main.postDelayed({ refresh() }, TASK_MS + 50) } }
+        if (duo != null) deck21?.alpha = 1f else if (split21) deck21?.alpha = if (pileAway || q || rolling) 0f else 1f
         refreshHints(tr, !(placing || rolling || q || lifted || troubleView != null || offer != null) && dg.ended == null && dg.fight == null && !dg.expecting)
         // No banner over the question "?" or the roll (one message at a time).
         banner21?.show(!(q || rolling || dg.guardPrompt || offer != null))
+        duoLook()
         if ((q || rolling) && legendCard != null) { (legendCard?.parent as? android.view.ViewGroup)?.removeView(legendCard); legendCard = null }
     }
     /**
@@ -1620,14 +1773,15 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
             tr.floor.addView(this, FrameLayout.LayoutParams(-2, -2, if (slotView21 != null) Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL else Gravity.CENTER).apply { if (slotView21 != null) bottomMargin = U21.ipx(34); phone?.let { gravity = Gravity.TOP or Gravity.START; bottomMargin = 0; leftMargin = U21.ipx(it.lights.x); topMargin = U21.ipx(it.lights.y - it.frame.y) } }); hintKey = null }
         row.show(on, View.GONE)
         if (!on) return
+        if (duo != null) duoSign(l[0].side, row, duo!!.said, true)
         val key = l to dg.hintNow
         if (key == hintKey) return
-        hintKey = key; row.removeAllViews(); row.rotation = if (split21) setup.seat(l[0].side == PieceColor.WHITE).toFloat() else 0f
+        hintKey = key; row.removeAllViews(); row.rotation = if (split21 && duo == null) setup.seat(l[0].side == PieceColor.WHITE).toFloat() else 0f
         for (h in l) row.addView(android.widget.ImageView(this).apply {
             setImageBitmap(faces.front(h.card.ordinal)); contentDescription = "hint_" + h.card.id; alpha = if (h === dg.hintNow) 1f else 0.6f
             setBackground(android.graphics.drawable.GradientDrawable().apply { cornerRadius = U21.px(12); setStroke(U21.ipx(4), if (h === dg.hintNow) 0xFFE8B54A.toInt() else 0) }); setPadding(U21.ipx(3), U21.ipx(3), U21.ipx(3), U21.ipx(3))
             setOnClickListener { dg.showHint(h); refresh() }
-        }, LinearLayout.LayoutParams(U21.ipx(if (phone != null) 57 else 94), U21.ipx(if (phone != null) 84 else 136)).apply { marginStart = U21.ipx(5); marginEnd = U21.ipx(5) })
+        }, LinearLayout.LayoutParams(U21.ipx(if (phone != null || duo != null) 57 else 94), U21.ipx(if (phone != null || duo != null) 84 else 136)).apply { marginStart = U21.ipx(5); marginEnd = U21.ipx(5) })
     }
     private val U21 get() = io.github.excusemi.dungeonchess.fx.ui21.U
 
@@ -1643,6 +1797,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         lights21(); whoSits()
         for ((side, b) in plaques) {
             // Each player's own plaque: the question, the throw, the warning, then what a card said; else the Dungeon Master.
+            if (duo != null && dg.ended == null && dg.game.phase == OtbPhase.SETUP) { b.setKeyWord(null); b.setOverride(null); continue }
             val q = dg.question?.takeIf { dg.ended == null && it.side == side }
             val placing = dg.ended == null && dg.game.phase == OtbPhase.SETUP && setupBox == null
             b.setKeyWord(if (placing) dg.guide?.step?.let { if (it.left == 0) "" else getString(R.string.setup_left, it.left).uppercase() } else if (q == null) null else getString(R.string.q_key_danger), io.github.excusemi.dungeonchess.fx.ui21.Bubble.INKRED)
@@ -1656,7 +1811,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
                 dg.ended != null -> null
                 plaques.size > 1 && dg.guardPrompt && dg.sideToMove != side -> msg(dg.status)
                 now < refusedUntil -> say(R.string.msg_draw_refused_bot)
-                else -> bossSays() ?: note ?: if (split21) dg.task()?.takeIf { it.side == side }?.let { msg(it.msg) } else null
+                else -> bossSays() ?: note ?: if (split21) dg.task()?.takeIf { it.side == side && !(duo != null && taskSmall(it)) }?.let { msg(it.msg) } else null
             })
         }
         if (dg.ended != null) endGuides.forEach { it() }
@@ -1673,7 +1828,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
             boardView.check = if (g.position.inCheck) g.position.kingSquare(g.sideToMove) else null
             boardView.lastMove = g.lastMove?.let { it.takeUnless { m -> m.missed }?.let { m -> m.move.from to m.move.to } }
         }
-        phone?.let { showLive() }
+        if (phone != null || duo != null) showLive()
         boardView.invalidate()
         for (c in PieceColor.entries) (when { split21 -> if (c == PieceColor.WHITE) manaWhite21 else manaBlack21; c == humanSide() -> manaRow21; else -> null })?.coming = dg.coming(c)
         herGems?.coming = dg.coming(humanSide().opposite)
@@ -1994,7 +2149,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
             rule()
             item(getString(R.string.home_settings), K[0], "gear", 34f) { openSettings(c) }
             // Which board this is, and the way to another.
-            if (phone != null && AidlBoard.choice(this)) item(getString(R.string.menu_board, if (board is TouchBoard) getString(R.string.menu_board_screen) else if (connected == true) AidlBoard.name(this) else getString(R.string.menu_board_none)), K[0], null, 34f) { close(); askBoard() }
+            if (canChoose) item(getString(R.string.menu_board, if (board is TouchBoard) getString(R.string.menu_board_screen) else if (connected == true) AidlBoard.name(this) else getString(R.string.menu_board_none)), K[0], null, 34f) { close(); askBoard(c) }
             if (AidlBoard.dims(this)) add(LightRow(this, 622, getString(R.string.row_brightness)) { b -> chosen = b.toDouble(); board.brightness = chosen }, LightRow.NAMED, 14)
             fun pick(label: Int, labels: List<Int>, sel: Int, w: Int, tag: String, go: (Int) -> Unit) {
                 val row = FrameLayout(this)
@@ -2111,9 +2266,9 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         // Over the heads of the two brothers, between the clock and the draw sign: beside them there is no room.
         val arch = !split21 && (id == "bar" || id == "taken") && opponent?.pair == true
         // The table, or the half or the middle of the two-player table the thing lies in (not the small turned box around a bar or a row of cards).
-        val host = generateSequence(anchor.parent) { it.parent }.firstOrNull { it === table21 || it is RotateLayout && it.width >= U.ipx(660) || it === playZone } as? android.view.ViewGroup ?: return
+        val host = generateSequence(anchor.parent) { it.parent }.firstOrNull { it === table21 || it is RotateLayout && it.width >= U.ipx(660) || it === playZone } as? android.view.ViewGroup ?: if (duo != null) stage else return
         // Two players: the shared middle has a score bar at both edges, the label stays between them.
-        val middle = host === playZone && builtSplit
+        val middle = host === playZone && builtSplit && duo == null
         val room = U.ipx(if (middle) 486 else if (arch) 280 else if (beside) (if (play == null) 500 else 290) else if (id == "first") 310 else if (id == "card" && play == null) 600 else if (id == "card" && split21) 310 else if (play == null) 590 else 390)
         for (sz in intArrayOf(36, 32, 28)) { line.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.px(sz)); line.measure(View.MeasureSpec.makeMeasureSpec(room, View.MeasureSpec.AT_MOST), View.MeasureSpec.UNSPECIFIED); if (line.lineCount <= (if (arch) 3 else if (!beside) 2 else if (play == null) 3 else 4)) break }
         val v = LinearLayout(this).apply {
@@ -2134,6 +2289,10 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
             key?.layoutParams = LinearLayout.LayoutParams(U.ipx(180), U.ipx(80)).apply { if (high) topMargin = U.ipx(4) else marginStart = U.ipx(14) }
             shown = v; plaques.values.forEach { it.alpha = 0f }
             talkSlot!!.addView(v, FrameLayout.LayoutParams(-2, -2, (if (high) Gravity.TOP or Gravity.START else Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)).apply { if (high) { leftMargin = U.ipx(box.x); topMargin = U.ipx(box.y) } else bottomMargin = U.ipx(t.high - box.bottom) })
+        } else if (duo != null) {
+            // Two on a phone: always in one place, turned to him: over the rim of the board, or for who waits among his own things.
+            shown = RotateLayout(this, seatOf(side)).apply { addView(FrameLayout(context).apply { addView(v, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = U.ipx(duo!!.tipFoot(side != duoSide)) }) }, FrameLayout.LayoutParams(-1, -1)) }
+            stage.addView(shown, FrameLayout.LayoutParams(-1, -1))
         } else if (middle) {
             // The shared middle: turned to who is to move.
             shown = RotateLayout(this, seatOf(side)).apply { addView(FrameLayout(context).apply { addView(v, FrameLayout.LayoutParams(U.ipx(536), -2, Gravity.CENTER)) }, FrameLayout.LayoutParams(-1, -1)) }
@@ -2292,7 +2451,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         val said = setOf(Status.SETUP_MISSING, Status.BOT_MOVE, Status.GUARD, Status.ILLEGAL, Status.BACK_WHITE, Status.FIGHT_LAND)
         // The Shield on the table already shows its turns.
         val chips = list.filter { it.status !in said && !(it.status == Status.SHIELD && lying21.isNotEmpty()) }.distinctBy { it.status }
-        val small = activeBox.orientation == LinearLayout.VERTICAL; val most = if (small || phone != null) 2 else 4
+        val small = activeBox.orientation == LinearLayout.VERTICAL; val most = if (small || phone != null || duo != null) 2 else 4
         for (a in chips.take(most)) {
             // "All game" needs no number.
             val value = (a.turnsLeft?.takeIf { it <= 50 } ?: a.count)?.toString()
@@ -2312,7 +2471,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
                 }
             }
             val rest = if (small && activeBox.childCount > 0 && chips.size > 2) kitText(U.px(30), U.BONE, true).apply { text = "+${chips.size - 2}"; gravity = Gravity.CENTER; contentDescription = "chips_more" } else null
-            activeBox.addView(chip, LinearLayout.LayoutParams(U.ipx(if (value == null) 88 else 120), U.ipx(phone?.lights?.h ?: 104)).apply {
+            activeBox.addView(chip, LinearLayout.LayoutParams(U.ipx(if (value == null) 88 else 120), U.ipx(phone?.lights?.h ?: duo?.said?.h ?: 104)).apply {
                 if (activeBox.childCount > 0) { if (small) topMargin = U.ipx(CHIP_GAP) else marginStart = U.ipx(8) }
             })
             // More than two: only how many. The "?" page lists every light that is on.
@@ -2369,7 +2528,8 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
             }
             legendCard = card
             val host = table21 ?: stage
-            if (setup.twoHumans && host.height > 0) {
+            if (duo != null) { card.maxLines = 2; duoSign(turnOf(), card, duo!!.said) }
+            else if (setup.twoHumans && host.height > 0) {
                 // Two players: beside the chips and clear of the pile, on the side of whoever made it, turned to them.
                 val top = IntArray(2).also(host::getLocationInWindow)[1]; val far = turnOf() == PieceColor.BLACK; val edge = U.ipx(1116)
                 if (far) card.rotation = 180f
@@ -2459,8 +2619,8 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         } else {
             host = FrameLayout(this).apply { setBackgroundColor(0xF0080706.toInt()); isClickable = true }
             for (c in listOf(PieceColor.BLACK, PieceColor.WHITE)) {
-                val half = RotateLayout(this, setup.seat(c == PieceColor.WHITE)).apply { addView(endPanel(r, c, true)) }
-                host.addView(half, FrameLayout.LayoutParams(-1, U.ipx(960), if (c == PieceColor.WHITE) Gravity.BOTTOM else Gravity.TOP))
+                val half = RotateLayout(this, setup.seat(c == PieceColor.WHITE)).apply { addView(duo?.let { d -> FrameLayout(context).apply { val k = d.page / 1920f; addView(endPanel(r, c, true).apply { pivotX = U.px(360); pivotY = 0f; scaleX = k; scaleY = k }, FrameLayout.LayoutParams(U.ipx(720), U.ipx(960))) } } ?: endPanel(r, c, true)) }
+                host.addView(half, FrameLayout.LayoutParams(-1, duo?.let { U.ipx(it.page) / 2 } ?: U.ipx(960), if (c == PieceColor.WHITE) Gravity.BOTTOM else Gravity.TOP))
             }
             stage.addView(host, FrameLayout.LayoutParams(-1, -1))
         }

@@ -23,6 +23,8 @@ object StartLog {
     private const val MAX = 60
     /** The game started over without anybody asking: the menu offers to send the log. */
     @Volatile var unexpected = false
+    /** The next one is on purpose: another page for another board. */
+    @Volatile var asked = false
     private var last: Configuration? = null; private var starts = 0
     private val time get() = SimpleDateFormat("dd-MM HH:mm:ss", Locale.ROOT)
     private fun file(c: Context) = File(c.filesDir, "starts.log")
@@ -76,7 +78,7 @@ object StartLog {
 
     /** [saved]: Android makes the screen anew. */
     fun started(c: Context, saved: Boolean, now: Configuration) {
-        val was = last; last = Configuration(now); if (saved) unexpected = true
+        val was = last; last = Configuration(now); if (saved && !asked) unexpected = true; asked = false
         add(c, "game screen ${if (saved) "again" else "opened"}, ${if (starts++ == 0) "new process" else "same process"}, " + (was?.let { "changed: " + names(it.diff(now)) } ?: "first") + ", ${android.os.Debug.getPss() / 1024} MB")
     }
     fun changed(c: Context, now: Configuration) { val was = last ?: return; val d = was.diff(now); last = Configuration(now); if (d != 0) add(c, "changed while playing: ${names(d)}") }

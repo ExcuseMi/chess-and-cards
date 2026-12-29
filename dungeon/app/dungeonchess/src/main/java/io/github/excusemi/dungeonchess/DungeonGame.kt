@@ -254,6 +254,8 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     private var lastSetupLeft = -1
     /** The line of the turn while pieces are asked for in a game that was on already. */
     private var lineBefore: Msg? = null
+    /** The move is made and still being looked at: it may yet be asked about. */
+    val looking get() = pendingTurn || guardSquare != null
     private var pendingTurn = false
         set(v) { field = v; if (v) pendingSince = host.now() }
     private var pendingSince = 0L

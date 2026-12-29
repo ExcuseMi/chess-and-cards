@@ -139,13 +139,17 @@ class BoardView(context: Context) : View(context) {
                 if (extra != 0f) canvas.restore()
             }
         }
-        for ((p, at, s) in late) piece(canvas, p, at.first, at.second, s)
+        for ((p, at, s) in late) facing(canvas, p, at.first, at.second, s)
         if (k < 1f && slides.isNotEmpty()) postInvalidateOnAnimation()
         // In the hand: larger, above the finger, or lifted from its square.
         fingers?.held?.let { (i, p) -> val at = finger
-            if (at != null && dragged) piece(canvas, p, at.x - strip - frame, at.y - frame - c * 0.7f, c * 1.5f)
-            else center(BoardFen.square(i)).let { (x, y) -> piece(canvas, p, x, y - c * 0.12f, c * 1.15f) } }
+            // Away from who holds it: up for him.
+            val up = if ((seat(p.isUpperCase()) - turn + 360) % 360 == 180) -1 else 1
+            if (at != null && dragged) facing(canvas, p, at.x - strip - frame, at.y - frame - up * c * 0.7f, c * 1.5f)
+            else center(BoardFen.square(i)).let { (x, y) -> facing(canvas, p, x, y - up * c * 0.12f, c * 1.15f) } }
     }
+    /** Turned to its own player. */
+    private fun facing(canvas: Canvas, p: Char, x: Float, y: Float, s: Float) { val a = (seat(p.isUpperCase()) - turn).toFloat(); if (a == 0f) { piece(canvas, p, x, y, s); return }; canvas.save(); canvas.rotate(a, x, y); piece(canvas, p, x, y, s); canvas.restore() }
 
     /** A marked square: a frame with a light fill, under the piece ([PieceArt.place] keeps the piece inside it). [rgb] is a light: the screen has its own colour for it ([Meaning]). */
     private fun mark(canvas: Canvas, sq: String, rgb: Int, level: Float = 1f) {

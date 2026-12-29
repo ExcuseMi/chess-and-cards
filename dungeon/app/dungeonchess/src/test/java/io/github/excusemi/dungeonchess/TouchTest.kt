@@ -89,4 +89,23 @@ class TouchTest {
         assertTrue(hand.down("e7", s.dg)); hand.up("e7", false, s.dg); s.step(400); hand.down("e5", s.dg); hand.up("e5", false, s.dg); s.step(1500)
         assertEquals(listOf("e2e4", "e7e5"), s.dg.game.moves.map { it.move.uci })
     }
+
+    /** Two people on one phone: each only moves his own pieces, from both sides, to the end of the game. */
+    @Test fun twoPeopleOnOneScreen() {
+        val t = Table(two = true); val rnd = Random(4); var n = 0
+        while (t.s.dg.ended == null && n < 80) {
+            val d = t.s.dg; assertTrue("${d.status.key} after ${t.moves.size}", t.hand.may(d)); val me = d.sideToMove
+            // A piece of who waits stays where it is.
+            val his = (0 until 64).first { t.hand.board[it].let { p -> p != ' ' && io.github.excusemi.evo.chesscore.pieceColor(p) != me } }; assertFalse(t.hand.down(BoardFen.square(his), d)); assertNull(t.hand.up)
+            val m = d.game.options.random(rnd); if (n % 2 == 0) t.play(m.from, m.to) else t.drag(m.from, m.to)
+            if (d.promotionNow != null) { d.closePromotion(); t.s.step(800) }
+            n++; assertEquals(n, t.moves.size); assertEquals(t.at, t.shown()); if (d.ended == null) assertEquals(me.opposite, d.sideToMove)
+        }
+        assertTrue("$n moves", n >= 20); assertTrue("nothing is carried by itself", t.slid.none { it.isNotEmpty() })
+    }
+
+    @Test fun scholarsMateFromBothSides() {
+        val t = Table(two = true); for ((a, b) in listOf("e2" to "e4", "e7" to "e5", "d1" to "h5", "b8" to "c6", "f1" to "c4", "g8" to "f6", "h5" to "f7")) t.play(a, b)
+        assertNotNull(t.s.dg.ended); assertFalse(t.tap("a7")); assertFalse(t.tap("a2"))
+    }
 }

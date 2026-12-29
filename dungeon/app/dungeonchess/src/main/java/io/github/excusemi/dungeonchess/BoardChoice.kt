@@ -11,10 +11,10 @@ object BoardChoice {
         else c.getString(if (up == null) R.string.board_looking else R.string.board_none)
 
     /** [go]: what was tapped, the screen or the board, also when it was that already. */
-    fun ask(sheets: Sheets, host: FrameLayout, c: Context, up: Boolean?, go: (touch: Boolean) -> Unit) {
+    fun ask(sheets: Sheets, host: FrameLayout, c: Context, up: Boolean?, /** Turned to who asked. */ angle: Int = 0, go: (touch: Boolean) -> Unit) {
         val touch = AidlBoard.touch(c)
         sheets.dialog(host, c.getString(R.string.board_where), line(c, up), listOf(
             Sheets.Choice(c.getString(R.string.board_real), "play_board", if (touch) Key.Kind.SLATE else Key.Kind.GOLD) { go(false) },
-            Sheets.Choice(c.getString(R.string.board_screen), "play_screen", if (touch) Key.Kind.GOLD else Key.Kind.SLATE) { go(true) }))
+            Sheets.Choice(c.getString(R.string.board_screen), "play_screen", if (touch) Key.Kind.GOLD else Key.Kind.SLATE) { go(true) }), angle = angle)
     }
 }
