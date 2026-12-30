@@ -1,10 +1,10 @@
 {
-  "versionCode": 45,
-  "versionName": "0.15.18",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.18/chess-and-cards-0.15.18.apk",
-  "sha256": "becb338e5f04820bee01e129de5f96987c53f185172309bebf617fb2d325f299",
+  "versionCode": 46,
+  "versionName": "0.15.19",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.19/chess-and-cards-0.15.19.apk",
+  "sha256": "083d033731dae90a1834a48b1ba144eb05d5c73c652ffac77d4f6e4664d2260e",
   "notes": {
-    "en": "New card True Colors: every piece you pick up shows how good its squares are.",
-    "nl": "Nieuwe kaart Kleur bekennen: elk stuk dat je oppakt toont hoe goed zijn velden zijn."
+    "en": "Openings per side with two players. Choosing the Chessnut board checks whether it is there. Pull the main page down to check for an update.",
+    "nl": "Openingen per kant met twee spelers. Kies je het Chessnut-bord, dan kijkt het spel of het er is. Trek het beginscherm omlaag om een update te zoeken."
   }
 }
