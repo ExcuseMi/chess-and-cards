@@ -20,7 +20,7 @@ import io.github.excusemi.dungeonchess.fx.ui21.kitText
  * [list] in the order of the game, starting at the biggest one; [board]: the small board in mockup pixels.
  */
 @SuppressLint("ViewConstructor")
-class MomentsView(context: Context, private val list: List<Mistake>, start: Int, private val black: Boolean, private val compact: Boolean, private val board: Int, private val say: Words) : FrameLayout(context) {
+class MomentsView(context: Context, private val list: List<Mistake>, start: Int, private val black: Boolean, private val compact: Boolean, private val board: Int, private val say: Words, /** Opens the question at a moment ([SecondTry]); null: the answer is told at once. */ private val ask: Ask? = null) : FrameLayout(context) {
     interface Words {
         fun lesson(m: Mistake): String
         fun better(m: Mistake): String
@@ -33,6 +33,9 @@ class MomentsView(context: Context, private val list: List<Mistake>, start: Int,
         fun on(m: Mistake): Boolean
         fun toggle(m: Mistake)
     }
+    interface Ask { fun open(m: Mistake): Boolean; fun go(m: Mistake) }
+    /** What was better is still a question. */
+    private val secret get() = ask?.open(shown) == true
     private var at = start
     val shown get() = list[at]
     private fun line(size: Int, color: Int, bold: Boolean) = kitText(context, U.px(size), color, bold).apply { gravity = Gravity.CENTER }
@@ -44,7 +47,7 @@ class MomentsView(context: Context, private val list: List<Mistake>, start: Int,
     private fun key(t: Int, size: Float, desc: String, go: () -> Unit) = Key(context, Key.Kind.SLATE, context.getString(t), labelSize = size).apply { plain = true; contentDescription = desc; setOnClickListener { go() } }
     private val prev = key(R.string.end_prev, if (compact) 26f else 36f, "moment_prev") { go(-1) }
     private val next = key(R.string.end_next, if (compact) 26f else 36f, "moment_next") { go(1) }
-    private val show = key(R.string.end_show, if (compact) 26f else 34f, "show_on_board") { say.toggle(shown) }
+    private val show = key(R.string.end_show, if (compact) 26f else 34f, "show_on_board") { if (secret) ask!!.go(shown) else say.toggle(shown) }
 
     /** The height that belongs to [board]. */
     init {
@@ -72,12 +75,12 @@ class MomentsView(context: Context, private val list: List<Mistake>, start: Int,
     fun refresh() {
         val m = shown; val on = say.on(m); val told = if (on) say.lights(compact) else null
         title.text = say.title(at + 1, list.size); title.invalidate()
-        lesson.text = say.lesson(m); better.set(MoveLine.of(m.better), say.better(m)); played.set(MoveLine.of(m.move), say.played(m))
-        lights.text = told ?: ""; for (v in listOf(better, played)) v.visibility = if (told == null) View.VISIBLE else View.INVISIBLE
-        small.show(m.fenBefore, black, listOf(Triple(m.move.from, m.move.to, Meaning.DANGER.led), Triple(m.better.from, m.better.to, Meaning.GOOD.led)), listOfNotNull(m.about?.let { Mark(null, it, Meaning.DANGER.led) }))
+        val secret = secret; lesson.text = if (secret) context.getString(R.string.end_ask) else say.lesson(m); better.set(MoveLine.of(m.better), say.better(m)); played.set(MoveLine.of(m.move), say.played(m))
+        lights.text = told ?: ""; for (v in listOf(better, played)) v.visibility = if (told == null && !(secret && v === better)) View.VISIBLE else View.INVISIBLE; played.translationY = if (secret && !compact) -U.px(28) else 0f
+        small.show(m.fenBefore, black, listOfNotNull(Triple(m.move.from, m.move.to, Meaning.DANGER.led), if (secret) null else Triple(m.better.from, m.better.to, Meaning.GOOD.led)), listOfNotNull(m.about?.takeIf { !secret }?.let { Mark(null, it, Meaning.DANGER.led) }))
         prev.visibility = if (list.size > 1) View.VISIBLE else View.INVISIBLE; next.visibility = prev.visibility
         prev.off = at == 0; next.off = at == list.size - 1
-        show.label = context.getString(if (on) R.string.end_hide else R.string.end_show); show.held = on; show.invalidate()
+        show.label = context.getString(if (secret) R.string.ask_title else if (on) R.string.end_hide else R.string.end_show); show.held = on; show.invalidate()
     }
 
     companion object {

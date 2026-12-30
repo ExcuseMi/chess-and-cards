@@ -28,6 +28,10 @@ class Replay(val info: JSONObject, val setup: GameSetup, val positions: List<Che
     /** Big mistakes, by the position after them, with what was better, for both sides. */
     val faults = sortedMapOf<Int, ChessMove>()
     var done = false; private set
+    /** Big mistakes whose better move the player has found, or asked to see: the others are a question first ([SecondTry]). */
+    val known = java.util.concurrent.ConcurrentSkipListSet<Int>()
+    /** The question at mistake [n]. */
+    fun second(n: Int): SecondTry? = synchronized(faults) { faults[n] }?.let { b -> SecondTry(positions[n - 1], moves[n - 1], b, moves.getOrNull(n - 2)?.captureSquare, told[n]?.line ?: listOf(b)) }
     /** What is said at a mistake: the lesson's sentence, why the other move is better ([Why], only what is sure) and how it could go on, that move first. */
     data class Told(val lesson: Msg?, val why: String?, val line: List<ChessMove>)
     val told = java.util.concurrent.ConcurrentHashMap<Int, Told>()
@@ -53,6 +57,8 @@ class Replay(val info: JSONObject, val setup: GameSetup, val positions: List<Che
      * A big mistake is a big drop with a clearly better move, whether or not there are words for it. Where every move was as bad, the one before it is looked at.
      */
     fun work(engine: Engine, rules: Rules, stop: () -> Boolean = { false }, limit: Float = DROP, most: Int = MOST, judge: Judge? = null, step: () -> Unit = {}): Boolean {
+        // Finished work stays as it is: the network must not go over what a [Judge] found.
+        if (done && (judge == null || by == judge.name)) return true
         if (judge != null && !setup.battle) try { return calculated(judge, stop, step) } catch (e: Exception) { broken = e; fresh() }
         val seen = HashMap<String, Analysis>(); fun ask(p: ChessPosition) = seen.getOrPut(p.fen) { engine.analyze(p, rules.evalElo) }
         fun white(p: ChessPosition) = ask(p).expected.let { if (p.sideToMove == PieceColor.WHITE) it else 1 - it }
@@ -120,7 +126,7 @@ class Replay(val info: JSONObject, val setup: GameSetup, val positions: List<Che
     /** What [c] may expect in position [n]. */
     fun side(n: Int, c: PieceColor): Float? = line[n]?.let { if (c == PieceColor.WHITE) it else 1 - it }
 
-    fun save(): JSONObject = JSONObject().put("v", VERSION).put("by", by).put("moves", info.optString("moves")).put("line", JSONArray(line.map { it?.toDouble() ?: JSONObject.NULL })).put("done", done).put("faults", JSONObject(faults.map { (k, v) -> "$k" to v.uci }.toMap())).put("costly", JSONArray(costly.toList()))
+    fun save(): JSONObject = JSONObject().put("v", VERSION).put("by", by).put("moves", info.optString("moves")).put("line", JSONArray(line.map { it?.toDouble() ?: JSONObject.NULL })).put("done", done).put("faults", JSONObject(faults.map { (k, v) -> "$k" to v.uci }.toMap())).put("costly", JSONArray(costly.toList())).put("known", JSONArray(known.toList()))
         .put("told", JSONObject(told.map { (k, v) -> "$k" to JSONObject().put("line", v.line.joinToString(" ") { it.uci }).also { o -> v.lesson?.let { o.put("lesson", it.save()) }; v.why?.let { o.put("why", it) } } }.toMap()))
     /** What an earlier look worked out; only for exactly these moves. */
     fun load(o: JSONObject) {
@@ -129,6 +135,7 @@ class Replay(val info: JSONObject, val setup: GameSetup, val positions: List<Che
         for (i in line.indices) if (!a.isNull(i)) line[i] = a.optDouble(i).toFloat()
         val f = o.optJSONObject("faults") ?: JSONObject(); for (k in f.keys()) { val n = k.toIntOrNull() ?: continue; if (n in 1..last) positions[n - 1].move(f.optString(k))?.let { faults[n] = it } }
         o.optJSONArray("costly")?.let { l -> for (i in 0 until l.length()) l.optInt(i).takeIf { it in faults }?.let { costly += it } }
+        o.optJSONArray("known")?.let { l -> for (i in 0 until l.length()) l.optInt(i).takeIf { it in faults }?.let { known += it } }
         o.optJSONObject("told")?.let { t -> for (k in t.keys()) runCatching { val n = k.toInt(); val x = t.getJSONObject(k); var p = positions[n - 1]
             if (n in faults) told[n] = Told(x.optJSONObject("lesson")?.let(Msg::of), x.optString("why").ifEmpty { null }, x.getString("line").split(' ').map { u -> p.move(u)!!.also { p = p.play(it) } }) } }
         by = o.optString("by"); done = o.optBoolean("done") && line.all { it != null }
@@ -160,15 +167,15 @@ class Replay(val info: JSONObject, val setup: GameSetup, val positions: List<Che
     fun faultsOf(c: PieceColor) = synchronized(faults) { faults.keys.count { mover(it) == c && it !in costly } }
     /** What there is to remember for [c], in the order of the game: for the end screen. After [work] and [explain]. */
     fun mistakes(c: PieceColor): List<Mistake> = synchronized(faults) { faults.toMap() }.filter { mover(it.key) == c }.map { (n, better) ->
-        Mistake(c, moves[n - 1], better, if (reason == Ev.CHECKMATE && n == last - 1) 1f else cost(n), told[n]?.lesson ?: Msg(if (n in costly) "lesson_costly" else "lesson_big", number(n)), positions[n - 1].fen) }
+        Mistake(c, moves[n - 1], better, if (reason == Ev.CHECKMATE && n == last - 1) 1f else cost(n), told[n]?.lesson ?: Msg(if (n in costly) "lesson_costly" else "lesson_big", number(n)), positions[n - 1].fen, n) }
 
     fun points(c: PieceColor) = positions.last().board.sumOf { if (it != ' ' && io.github.excusemi.evo.chesscore.pieceColor(it) == c) Tactics.value(it) else 0 }
 
     companion object {
-        /** 2: every big drop counts, also without words for it. 3: judged by Stockfish, where it runs. */
-        const val VERSION = 3
+        /** 2: every big drop counts, also without words for it. 3: judged by Stockfish, where it runs. 4: the network changed the better moves of 3 when a game was opened again. */
+        const val VERSION = 4
         /** Positions a [Judge] looks at in one go: all of them, and those around a big drop. */
-        private const val QUICK = 20_000; private const val LONG = 120_000
+        private const val QUICK = 20_000; const val LONG = 120_000
         /** Moves of both sides: up to here there is nothing to see. */
         const val SHORT = 4
         /** So much less expected score is a big mistake (220 lost games a level: at 0.08 four to eight a game, at 0.15 two to four). */

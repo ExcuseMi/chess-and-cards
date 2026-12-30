@@ -65,7 +65,11 @@ class PhoneTableTest {
         for (four in listOf(false, true)) assertTrue("${t.high}/${t.top} $four ${t.endBoard(four)}", t.endBoard(four) >= 300) } }
 
     /** The pieces are moved on the screen (owner, 12-29, sketch B): the board as wide as the phone, the cards stick out under it. */
-    private val wide = listOf(PhoneTable(1560, big = true), PhoneTable(1600, big = true), PhoneTable(1560, 60, big = true), PhoneTable(1600, 60, big = true), PhoneTable(1500, big = true), PhoneTable(1680, 70, big = true), PhoneTable(1733, 70, corner = true, big = true))
+    private val wide = listOf(PhoneTable(1560, big = true), PhoneTable(1600, big = true), PhoneTable(1560, 60, big = true), PhoneTable(1600, 60, big = true), PhoneTable(1500, big = true), PhoneTable(1680, 70, big = true), PhoneTable(1733, 70, corner = true, big = true)) + free()
+    /** Without a clock. */
+    private fun free() = listOf(PhoneTable(1560, big = true, clock = false), PhoneTable(1600, 60, big = true, clock = false), PhoneTable(1500, big = true, clock = false), PhoneTable(1680, 70, big = true, clock = false))
+
+    @Test fun `a resting card shows its picture`() { for (t in free()) { assertTrue("${t.high} ${t.cards.h}", t.cards.h >= (if (t.high < 1560) 125 else 150)); assertTrue("${t.high} ${t.restScale}", t.card * t.restScale >= (if (t.high < 1560) 100 else 130) && t.cards.h >= t.card * 1.5f * t.restScale * 0.79f) } }
 
     @Test fun `the wide board has everything in its place`() { for (t in wide) {
         val m = t.always() - "lights" + mapOf("gemsAside" to t.gemsAside, "talk" to t.talk); apart(t, m); apart(t, t.edge())
@@ -75,10 +79,10 @@ class PhoneTableTest {
         assertTrue(t.cards.h >= 110); assertEquals(t.cards.y, t.hand.y + 20 + t.rest); assertTrue(t.hand.y + 20 + t.card * 3 / 2 <= t.high - 24)
         // Whatever comes in the place of the lights takes only what steps aside.
         for (b in listOf(t.gems, t.fire)) assertTrue(!t.lights.hits(b)); for (b in listOf(t.resign, t.draw, t.pile)) assertTrue(b.x >= t.aside.x && b.right <= t.aside.right)
-        if (t.high >= 1560) { assertEquals(712, t.frame.w); assertTrue("the opponent keeps his height", t.frame.y >= 637) } else assertTrue(t.frame.w >= 670) } }
+        if (t.high >= 1560) { assertEquals(712, t.frame.w); assertTrue("the opponent keeps his height", t.frame.y >= 637 - PhoneTable.HIGHER) } else assertTrue(t.frame.w >= 670) } }
 
-    @Test fun `on the wide board a head is free too`() { for (t in wide.filter { it.top <= 60 && it.high in 1560..1600 }) for ((id, h) in PhoneTable.HEAD) {
+    @Test fun `on the wide board a head is free too`() { for (t in wide.filter { it.top <= 60 && it.high in 1560..1600 }) for ((id, h) in PhoneTable.HEAD) { if (t.frame.y < 637 && id in PhoneTable.LOW_HEAD) continue
         val on = h.copy(y = h.y - t.seat(Boss.of(id)).up.toInt())
-        for ((k, x) in mapOf("bar" to t.bar, "lying" to t.lyingAt(id), "gems" to t.gemsAside, "clock" to t.clock, "frame" to t.frame, "keys" to Box(506, t.keys, 200, 104)) + t.edge()) if (id != "bull" || k != "gems" /* under his horn and beside his ear, looked at */) assertTrue("${t.high}: $id $on and $k $x", !on.hits(x))
+        for ((k, x) in mapOf("bar" to t.bar, "lying" to t.lyingAt(id), "gems" to t.gemsAside, "clock" to t.clock, "frame" to t.frame, "keys" to Box(506, t.keys, 200, 104)) + t.edge()) if ((k != "clock" || t.frame.y >= 637) && (id != "bull" || k != "gems" /* under his horn and beside his ear, looked at */)) assertTrue("${t.high}: $id $on and $k $x", !on.hits(x))
         assertTrue("$id", t.lyingAt(id).w >= 76) } }
 }

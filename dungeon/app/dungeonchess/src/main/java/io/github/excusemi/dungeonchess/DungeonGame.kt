@@ -65,7 +65,7 @@ interface Host {
 data class Mark(val from: String?, val to: String, val color: Int)
 
 /** One mistake with a [lesson] a child can read, and the [better] move the board can show on request. */
-data class Mistake(val color: PieceColor, val move: ChessMove, val better: ChessMove, val drop: Float, val lesson: Msg, val fenBefore: String) {
+data class Mistake(val color: PieceColor, val move: ChessMove, val better: ChessMove, val drop: Float, val lesson: Msg, val fenBefore: String, /** Its place in the [Replay], 0: not from there. */ val n: Int = 0) {
     /** Where in the game, also when it was continued in between. */
     val at get() = fenBefore.split(' ').let { (it.getOrNull(5)?.toIntOrNull() ?: 1) * 2 + (if (it[1] == "b") 1 else 0) }
     /** The square the sentence is about, when it is not one of the two moves. */

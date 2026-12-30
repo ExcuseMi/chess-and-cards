@@ -35,6 +35,6 @@ class MoveLineTest {
             assertEquals("measured on another file: $k", b[6], java.security.MessageDigest.getInstance("SHA-256").digest(f.readBytes()).joinToString("") { "%02x".format(it) })
             for (s in listOf(1f, 47f, 81f)) { val (x, y, side) = PieceArt.place(0f, 0f, s, of); val z = side / b[0].toInt(); val gap = minOf(x + b[2].toInt() * z, y + b[3].toInt() * z, s - x - b[4].toInt() * z, s - y - b[5].toInt() * z) / s - inner
                 assertTrue("$k at $s: $gap", gap >= 0.025f) }
-            assertEquals("foot of $k", PieceArt.FOOT, b[5].toInt() / b[1].toFloat(), 0.001f); assertEquals("width of $k", PieceArt.wide(k, of), (b[4].toInt() - b[2].toInt()) / b[0].toFloat(), 0.02f) } }
+            assertEquals("foot of $k", PieceArt.FOOT, b[5].toInt() / b[1].toFloat(), 0.001f); assertEquals("width of $k", PieceArt.wide(k), (b[4].toInt() - b[2].toInt()) / b[0].toFloat(), 0.02f) } }
     }
 }

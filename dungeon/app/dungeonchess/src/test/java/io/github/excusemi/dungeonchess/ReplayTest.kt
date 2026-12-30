@@ -68,6 +68,15 @@ class ReplayTest {
         assertTrue("$n", n > 3)
     }
 
+    /** Opened again, for the cards: the network leaves alone what a program that calculates found (seen 2026-12-30: Review and the end screen named another better move). */
+    @Test fun openedAgainTheAnswersStay() {
+        var n = 0
+        for (q in 3..5) { val d = dir(); played(q, d, 30); val r = Replay.open(d, "g$q")!!; assertTrue(r.work(Counts, Rules(), judge = Deep())); r.explain(Counts, Rules()); Replay.keep(d, "g$q", r)
+            val again = Replay.open(d, "g$q", "deep")!!; assertTrue(again.done); assertTrue(again.work(Counts, Rules())); assertEquals("deep", again.by); n += again.faults.size
+            assertEquals(r.faults.mapValues { it.value.uci }, again.faults.mapValues { it.value.uci }); assertEquals(r.costly.toList(), again.costly.toList()) }
+        assertTrue("$n", n > 3)
+    }
+
     /** The language of Stockfish: options first, the last whole line counts, a mate, a move that is none, and a program that stops. */
     @Test fun whatStockfishSays() {
         fun talk(answers: String) = java.io.StringWriter().let { w -> w to java.io.BufferedReader(java.io.StringReader("Stockfish\nuciok\nreadyok\n$answers")) }

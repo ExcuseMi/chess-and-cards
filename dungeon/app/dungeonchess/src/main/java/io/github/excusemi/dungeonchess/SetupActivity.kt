@@ -98,6 +98,7 @@ class SetupActivity : AppCompatActivity() {
         ABOUT(SETTINGS), LICENCES(ABOUT), BOOK(HOME), OPENING(BOOK), GAMES(HOME), PLAY_ON(null)
     }
 
+    override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); Look.refit(this) }
     override fun onCreate(savedInstanceState: Bundle?) {
         androidx.core.splashscreen.SplashScreen.Companion.run { installSplashScreen() }
         super.onCreate(savedInstanceState)
@@ -535,7 +536,7 @@ class SetupActivity : AppCompatActivity() {
         dragSeats(seats)
         val sr = panel(100, "side_row")
         label(sr, if (ng.two) nameOf(1) + "\n" + getString(R.string.side_plays) else getString(R.string.side_you), 170)
-        at(sr, ChoiceRow(this, listOf(getString(R.string.white), getString(R.string.black), getString(R.string.side_random)), ng.side.ordinal, 30f, Side.entries.map { "side_" + it.name.lowercase() }) { i -> choose(ng.copy(side = Side.entries[i])) }, 192, 8, 476, 86)
+        at(sr, ChoiceRow(this, listOf(getString(R.string.white), getString(R.string.black), "?"), ng.side.ordinal, 30f, Side.entries.map { "side_" + it.name.lowercase() }, byWord = true) { i -> choose(ng.copy(side = Side.entries[i])) }, 192, 8, 476, 86)
         if (ng.battle && ng.dice) {
             // The one handicap of Battle.
             val br = panel(100, "bonus_row"); label(br, getString(R.string.bonus_to), 170)

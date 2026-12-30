@@ -44,7 +44,7 @@ object U {
     /** Pixels per mockup pixel (the mockups are 720 wide). */
     var u = 1f
     lateinit var app: Context; private set
-    fun init(context: Context) { app = context.applicationContext; u = context.resources.displayMetrics.widthPixels / 720f }
+    fun init(context: Context) { app = context.applicationContext; u = io.github.excusemi.dungeonchess.Look.column(context) / 720f }
     fun px(v: Number) = (v.toFloat() * u)
     fun ipx(v: Number) = (v.toFloat() * u).toInt()
 

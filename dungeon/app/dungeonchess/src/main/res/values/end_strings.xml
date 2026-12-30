@@ -109,4 +109,22 @@
     <string name="play_on_this">Start here</string>
     <string name="practice">Practice game</string>
     <string name="rating_not_practice">Practice game: it counts for nothing.</string>
+    <string name="ask_title">Find a better move</string>
+    <string name="ask_touch">Move a piece on the screen.</string>
+    <string name="ask_looking">Looking at your move\u2026</string>
+    <string name="ask_great">Much better</string>
+    <string name="ask_good">Better</string>
+    <string name="ask_nearly">Better, but not enough</string>
+    <string name="ask_no">Not this one</string>
+    <string name="ask_other">There is something better.</string>
+    <string name="ask_yours">Your move:</string>
+    <string name="ask_then">Then:</string>
+    <string name="ask_show">Show me</string>
+    <string name="ask_again">Try again</string>
+    <string name="ask_more">See more</string>
+    <string name="ask_next">Next mistake</string>
+    <string name="msg_bad_mate">[check] That is checkmate.</string>
+    <string name="msg_bad_take">[take] You lose %1$s.</string>
+    <string name="msg_bad_fork">[fork] A fork: two of yours at once.</string>
+    <string name="end_ask">There was a better move here.</string>
 </resources>

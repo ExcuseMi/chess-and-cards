@@ -13,5 +13,6 @@ Chess & Cards is free software under the GNU General Public License, version 3 (
 | chess-openings (the names of the openings) | lichess.org | https://github.com/lichess-org/chess-openings | CC0-1.0 | engine |
 | AndroidX and Material Components | The Android Open Source Project, Google | https://github.com/androidx/androidx | Apache-2.0 | engine |
 | Kotlin | JetBrains | https://github.com/JetBrains/kotlin | Apache-2.0 | engine |
+| Chess pieces (the shapes; painted for this app, dungeon/art/pieces3d/symbol_set.py) | Colin M.L. Burnett | https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces | GPL-2.0-or-later | engine |
 | Cinzel | The Cinzel Project Authors, Natanael Gama | https://github.com/NDISCOVER/Cinzel | OFL-1.1 | fonts |
 | Atkinson Hyperlegible | Braille Institute of America: Elliott Scott, Megan Eiswerth, Linus Boman, Theodore Petrosky | https://www.brailleinstitute.org/freefont/ | OFL-1.1 | fonts |

@@ -5,29 +5,24 @@ import android.graphics.*
 import android.graphics.drawable.Drawable
 
 /**
- * The pictures of the pieces and of their board, from one place, in two sets ([Look]): 320 x 320 each, all on one foot line in their real
- * heights. The set is a choice under Options ([Device.EVO]) and holds for everything drawn from here. [onSquare]: on a board, inside a marked square's frame. [draw]: straight on a plate; the black ones have a bronze edge for that.
+ * The pictures of the pieces and of their board, from one place, in two paints ([Look]): the shapes of chess diagrams (owner 2026-12-30), 320 x 320 each, all on one foot line. The set is a choice under Options ([Device.EVO]) and holds for everything drawn from here. [onSquare]: on a board, inside a marked square's frame. [draw]: straight on a plate; the black ones have a bronze edge for that.
  */
 object PieceArt {
     /** [dir]: its folder in the assets. [size]: how large a picture is on a square, of its side. */
     enum class Look(val dir: String, val size: Float) {
         /** Bone and dark wood on a wooden board (art/look/pieces_flat). */
-        WOOD("pieces", 0.80f),
+        WOOD("pieces", 0.83f),
         /** As the owner's Evo: satin white and black on white and grey (art/look/pieces_evo). */
-        EVO("pieces_evo", 0.815f)
+        EVO("pieces_evo", 0.83f)
     }
     @Volatile var look = Look.WOOD; private set
-    fun choose(c: Context) { look = if (AppPrefs.of(c).getBoolean(Device.EVO, false)) Look.EVO else Look.WOOD }
+    fun choose(c: Context) { look = if (AppPrefs.of(c).getBoolean(Device.EVO, Device.evo(c))) Look.EVO else Look.WOOD }
     private val NAMES = mapOf('p' to "pawn", 'n' to "knight", 'b' to "bishop", 'r' to "rook", 'q' to "queen", 'k' to "king")
     fun file(k: Char) = "piece_" + (if (k.isUpperCase()) "white_" else "black_") + NAMES.getValue(k.lowercaseChar()) + ".webp"
     /** The picture: where the foot stands in it, of its side. */
     const val FOOT = 316f / 320
     /** How wide each really is in it, of its side; all stand in the middle. */
-    fun wide(k: Char, of: Look = look) = when (k.lowercaseChar()) {
-        'p', 'k' -> if (of == Look.WOOD) 0.535f else 0.482f
-        'b' -> if (of == Look.WOOD) 0.59f else 0.544f
-        else -> if (of == Look.WOOD) 0.575f else 0.533f
-    }
+    fun wide(k: Char) = when (k.lowercaseChar()) { 'p' -> 0.613f; 'r' -> 0.71f; 'n' -> 0.831f; 'b' -> 0.85f; 'k' -> 0.856f; else -> 0.95f }
     /** On a square, of its side: the foot above the bottom edge. */
     const val RISE = 0.105f
     /** A marked square, all of its side: the frame in from the edge, its thickness and its corners. */

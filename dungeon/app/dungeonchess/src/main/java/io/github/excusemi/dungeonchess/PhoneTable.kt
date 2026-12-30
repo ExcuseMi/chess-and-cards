@@ -8,7 +8,9 @@ import io.github.excusemi.dungeonchess.fx.table.Boss
  * [top] what a camera takes at the top edge. From top to bottom: opponent, board with the column of what lies on the table beside it, gems, hand.
  */
 class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a corner, where the keys are. */ corner: Boolean = false,
-                 /** The pieces are moved on the screen: the board as wide as the phone, the cards stick out under it and stand up when tapped (owner 2026-12-29, sketch B). */ val big: Boolean = false) {
+                 /** The pieces are moved on the screen: the board as wide as the phone, the cards stick out under it and stand up when tapped (owner 2026-12-29, sketch B). */ val big: Boolean = false,
+                 /** Without a clock the opponent may sit higher, and more of the cards is seen. */ clock: Boolean = true) {
+    private val free = big && !clock
     data class Box(val x: Int, val y: Int, val w: Int, val h: Int) {
         val right get() = x + w; val bottom get() = y + h
         fun hits(o: Box) = x < o.right && o.x < right && y < o.bottom && o.y < bottom
@@ -18,7 +20,7 @@ class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a corner,
     /** One card in the hand, up to three beside each other; higher phones get larger ones. */
     val card = minOf(224, 200 + more * 2 / 3) - less / 6
     /** [big]: where the board begins, and how much of the cards sticks out. */
-    private val far = 638 + more / 3 - less * 36 / 100
+    private val far = 638 + more / 3 - less * 36 / 100 - (if (free) HIGHER else 0)
     private val peek = maxOf(110, high - 712 - 94 - far)
     private val size = if (big) minOf(712, high - peek - 94 - far) else 500 - less * 36 / 100
 
@@ -34,6 +36,8 @@ class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a corner,
     /** The hand with its cards standing whole, and how far it goes down to rest. */
     val hand = Box(0, whole.y - 20, 720, high - whole.y + 20)
     val rest = cards.y - whole.y
+    /** [big]: a card at rest is smaller, so that its picture is in sight and not only its edge (owner 2026-12-30). */
+    val restScale = if (big) ((peek - 6) / (card * 1.5f * SEEN)).coerceIn(0.5f, 1f) else 1f
     /** Between board and hand: gems, lights, fire; or, in its place, what there is to do. */
     val strip = Box(8, cards.y - 90, 704, 84)
     /** The iron plate the board lies in, and the board with its letters. */
@@ -85,26 +89,31 @@ class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a corner,
     fun endBoard(four: Boolean) = endRow(if (four) 3 else 2).y - 10 - (endTop + 556 - 256) - MomentsView.height(0)
 
     /** [b] as he sits here: chin above [talk], ears and horns in the picture and clear of the keys. */
-    fun seat(b: Boss) = b.raised((UP[b.id] ?: b.up) + (639 - frame.y))
+    fun seat(b: Boss) = b.raised(((UP[b.id] ?: b.up) + (639 - frame.y)).let { up -> val h = HEAD[b.id]
+        // Higher without a clock, but horns and ears stay under the keys.
+        if (!free || h == null || h.right <= 506 && h.x >= 110) up else minOf(up, maxOf(up - HIGHER, h.y - keys - 104f)) })
     fun talkOf(id: String) = if (id in LOW_HEAD) talkHigh else talk
 
     companion object {
         const val TALK = 104
+        /** How much higher he sits without a clock; the part of a resting card that is seen: number and picture, not the name. */
+        const val HIGHER = 50; private const val SEEN = 0.8f
         /** Free under the cards: the name stays clear of the edge and of the phone's own stripe there. */
         private const val UNDER = 28
         /** For this screen; null on the Evo and on anything as high as that. */
-        fun of(a: android.app.Activity, big: Boolean = false): PhoneTable? {
+        fun of(a: android.app.Activity, big: Boolean = false, clock: Boolean = true): PhoneTable? {
             val wide: Int; val high: Int; val top: Int; var holes = emptyList<android.graphics.Rect>()
             if (android.os.Build.VERSION.SDK_INT >= 30) { val m = a.windowManager.currentWindowMetrics; wide = m.bounds.width(); high = m.bounds.height(); m.windowInsets.displayCutout.let { top = it?.safeInsetTop ?: 0; holes = it?.boundingRects.orEmpty() } }
             else { val p = android.graphics.Point(); @Suppress("DEPRECATION") a.windowManager.defaultDisplay.getRealSize(p); wide = p.x; high = p.y; top = 0 }
-            val u = wide / 720f; val h = (high / u).toInt()
-            return if (wide >= high || h >= BELOW) null else PhoneTable(h, Math.ceil((top / u).toDouble()).toInt(), holes.any { it.top < 110 * u && (it.left < 114 * u || it.right > 502 * u) }, big)
+            val col = Look.column(wide, high); if (col < wide) holes = emptyList(); val u = col / 720f; val h = (high / u).toInt()
+            return if (h >= BELOW) null else PhoneTable(h, Math.ceil((top / u).toDouble()).toInt(), holes.any { it.top < 110 * u && (it.left < 114 * u || it.right > 502 * u) }, big, clock)
         }
         /** What a page has under the camera, mockup pixels; null: the Evo's page. */
         fun page(a: android.app.Activity) = of(a)?.let { it.high - it.top }
         /** Less high than this (in 1/720 of the width): a phone. The Evo has 1920. */
         const val BELOW = 1800
-        private val LOW_HEAD = setOf("bull")
+        /** Holds his head so low that he cannot sit higher. */
+        val LOW_HEAD = setOf("bull")
         /** How much higher each picture is than it is painted. */
         val UP = mapOf("rat" to 120f, "boar" to 245f, "goat" to 205f, "toad" to 225f, "bull" to 142f, "cats" to 176f, "lion" to 240f, "bear" to 110f, "tiger" to 180f, "dragon" to 82f)
         /** What has to be seen of each: top, chin, left and right of the head with ears and horns, in pixels of the picture; the point of the Toad's hat may go behind the clock. */

@@ -38,7 +38,6 @@
     <string name="new_game_title">New game</string>
     <string name="side_you">You play</string>
     <string name="side_plays">plays</string>
-    <string name="side_random">Random</string>
     <string name="side_drawn">?</string>
     <string name="nobody">Nobody</string>
     <string name="bonus_to">+2 attack for</string>

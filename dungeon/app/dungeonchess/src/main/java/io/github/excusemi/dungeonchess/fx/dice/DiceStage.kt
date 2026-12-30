@@ -228,9 +228,9 @@ abstract class BareTable(context: Context, protected val root: ViewGroup, privat
         if (boss != null) { picture = TableView.load(context, boss.picture); main.postDelayed({ if (!gone) hideTable() }, 200); return }
         w ?: return
         // One frame from the screen, small (it is dark anyway).
-        val b = Bitmap.createBitmap((w.decorView.width / 3).coerceAtLeast(1), (w.decorView.height / 3).coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        val all = w.decorView.width; val col = io.github.excusemi.dungeonchess.Look.column(context).coerceAtMost(all); val b = Bitmap.createBitmap((col / 3).coerceAtLeast(1), (w.decorView.height / 3).coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         runCatching {
-            PixelCopy.request(w, b, { r ->
+            PixelCopy.request(w, android.graphics.Rect((all - col) / 2, 0, (all + col) / 2, w.decorView.height), b, { r ->
                 if (r == PixelCopy.SUCCESS && !gone) { picture = b; invalidate(); main.postDelayed({ if (!gone) hideTable() }, 220) }
             }, main)
         }

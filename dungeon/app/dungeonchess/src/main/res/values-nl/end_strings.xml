@@ -109,4 +109,22 @@
     <string name="play_on_this">Hier beginnen</string>
     <string name="practice">Oefenspel</string>
     <string name="rating_not_practice">Oefenspel: het telt niet mee.</string>
+    <string name="ask_title">Vind een betere zet</string>
+    <string name="ask_touch">Verzet een stuk op het scherm.</string>
+    <string name="ask_looking">Even naar je zet kijken\u2026</string>
+    <string name="ask_great">Veel beter</string>
+    <string name="ask_good">Beter</string>
+    <string name="ask_nearly">Beter, maar niet genoeg</string>
+    <string name="ask_no">Deze niet</string>
+    <string name="ask_other">Er is iets beters.</string>
+    <string name="ask_yours">Jouw zet:</string>
+    <string name="ask_then">Dan:</string>
+    <string name="ask_show">Laat zien</string>
+    <string name="ask_again">Nog eens</string>
+    <string name="ask_more">Bekijk verder</string>
+    <string name="ask_next">Volgende fout</string>
+    <string name="msg_bad_mate">[check] Dat is schaakmat.</string>
+    <string name="msg_bad_take">[take] Je verliest %1$s.</string>
+    <string name="msg_bad_fork">[fork] Een vork: twee stukken van jou tegelijk.</string>
+    <string name="end_ask">Er was hier een betere zet.</string>
 </resources>

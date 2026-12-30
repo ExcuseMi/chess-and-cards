@@ -97,8 +97,8 @@ class TokenTray(context: Context, private val overlay: FrameLayout, private val 
 
     private fun toStage(x: Float, y: Float): PointF {
         val a = Look.toWindow(this, x, y)
-        val o = IntArray(2).also { overlay.getLocationInWindow(it) }
-        return PointF(a.x - o[0], a.y - o[1])
+        val o = Look.toWindow(overlay, 0f, 0f)
+        return PointF(a.x - o.x, a.y - o.y)
     }
 
     private fun inZone(x: Float, y: Float): Boolean {

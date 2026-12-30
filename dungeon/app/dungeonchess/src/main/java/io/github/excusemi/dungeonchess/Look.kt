@@ -42,28 +42,64 @@ object Look {
      * Every activity draws at the scale of the screen's width: 720 dp wide, font scale 1. The real Evo is about 280 dpi,
      * where anything in dp or sp came out 1.75 times too large. For attachBaseContext.
      */
+    /**
+     * How wide the game is on a screen of [wide] x [high] pixels: all of it on the Evo and on a phone; on anything broader, such as a tablet, upright or lying,
+     * a column in the middle with the shape of a phone, between dark walls (owner 2026-12-30).
+     */
+    fun column(wide: Int, high: Int): Int = if (high * 720L >= wide * 1440L) wide else (high * 720L / 1560).toInt().coerceIn(1, wide)
+    /** [column] of the screen, or of the window when it shares the screen. */
+    fun column(c: Context): Int { val m = c.resources.displayMetrics; val p = android.graphics.Point()
+        // The bars of the system are hidden: the real height counts, not what is left beside them.
+        @Suppress("DEPRECATION") runCatching { (c.applicationContext ?: c).getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(android.view.Display.DEFAULT_DISPLAY).getRealSize(p) }
+        val whole = p.x > 0 && m.widthPixels >= p.x * 9 / 10 && m.heightPixels >= p.y * 8 / 10; return column(if (whole) p.x else m.widthPixels, if (whole) p.y else m.heightPixels) }
     fun fixedScale(base: Context): Context {
         val m = base.resources.displayMetrics; val c = base.resources.configuration
+        realDpi = m.densityDpi.coerceAtLeast(1)
         real = "screen ${m.widthPixels}x${m.heightPixels}, ${m.densityDpi} dpi, font scale ${c.fontScale}, Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT}), ${android.os.Build.MODEL}, app ${BuildConfig.VERSION_NAME}"
-        val wide = minOf(m.widthPixels, m.heightPixels)
+        val wide = column(base)
         val o = android.content.res.Configuration(c)
         o.densityDpi = (160f * wide / 720).toInt().coerceAtLeast(1); o.fontScale = 1f
         fun dp(px: Int) = px * 160 / o.densityDpi
         o.screenWidthDp = dp(m.widthPixels); o.screenHeightDp = dp(m.heightPixels); o.smallestScreenWidthDp = dp(wide)
+        // The column stands upright, also on a tablet that lies down.
+        o.orientation = android.content.res.Configuration.ORIENTATION_PORTRAIT
         return base.createConfigurationContext(o)
     }
     /** The device's own numbers, for the diagnostic page. */
     var real = ""; private set
 
     /** Fullscreen immersive: no status bar, gesture bar or clock over the table. */
+    /** A tablet is held either way; a phone and the Evo only upright. */
+    private fun turn(a: Activity) { if (AidlBoard.choice(a) && column(a).let { c -> val p = android.graphics.Point(); @Suppress("DEPRECATION") a.windowManager.defaultDisplay.getRealSize(p); minOf(p.x, p.y) * 160 / realDpi >= 600 && c < maxOf(p.x, p.y) }) a.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER }
+    private var realDpi = 160
     fun immersive(a: Activity) {
+        turn(a)
         WindowCompat.setDecorFitsSystemWindows(a.window, false)
         WindowInsetsControllerCompat(a.window, a.window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
         // Android 15 and later draw under the camera, whatever a page asks: it starts below it.
-        if (android.os.Build.VERSION.SDK_INT >= 28) a.findViewById<View>(android.R.id.content)?.setOnApplyWindowInsetsListener { v, i -> v.setPadding(0, if (a.window.attributes.layoutInDisplayCutoutMode == android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES) 0 else i.displayCutout?.safeInsetTop ?: 0, 0, 0); i }
+        if (android.os.Build.VERSION.SDK_INT >= 28) a.findViewById<View>(android.R.id.content)?.setOnApplyWindowInsetsListener { v, i -> v.setPadding(0, if (a.window.attributes.layoutInDisplayCutoutMode == android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES) 0 else i.displayCutout?.safeInsetTop ?: 0, 0, 0); walls(a); i }
+        walls(a)
+    }
+    /** The place of the game on a broad screen: [column], the rest is wall. */
+    private fun walls(a: Activity) {
+        val v = a.findViewById<android.view.ViewGroup>(android.R.id.content) ?: return; val d = a.window.decorView; val wide = d.width.takeIf { it > 0 } ?: real(a)
+        val side = (wide - column(a)).coerceAtLeast(0) / 2; if (v.paddingLeft != side || v.paddingRight != side) v.setPadding(side, v.paddingTop, side, v.paddingBottom)
+        if (side > 0 && d.tag != "walls") { d.tag = "walls"; a.window.setBackgroundDrawable(Walls(a)) }
+    }
+    private fun real(a: Activity): Int { val p = android.graphics.Point(); @Suppress("DEPRECATION") a.windowManager.defaultDisplay.getRealSize(p); return p.x }
+    /** The screen was turned or made smaller: everything is built again in its new size. */
+    fun refit(a: Activity) { if (kotlin.math.abs(column(a) / 720f - io.github.excusemi.dungeonchess.fx.ui21.U.u) > 0.01f) a.recreate() else walls(a) }
+    /** Dark stone beside the game, darker toward it. */
+    private class Walls(private val c: Context) : Drawable() {
+        private val p = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG); private val stone by lazy { io.github.excusemi.dungeonchess.fx.ui21.U.raw(c, "bg_quiet") }
+        override fun draw(cv: android.graphics.Canvas) { cv.drawColor(0xFF0A0808.toInt()); val b = stone ?: return; val w = bounds.width(); val h = bounds.height(); val k = maxOf(w / b.width.toFloat(), h / b.height.toFloat())
+            cv.save(); cv.translate((w - b.width * k) / 2, (h - b.height * k) / 2); cv.scale(k, k); cv.drawBitmap(b, 0f, 0f, p); cv.restore(); cv.drawColor(0x8C060505.toInt()) }
+        override fun setAlpha(a: Int) {}
+        override fun setColorFilter(f: android.graphics.ColorFilter?) {}
+        @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.OPAQUE
     }
 
     /** A cardstock object: cream, 2 dp ink outline, rounded corners. [accent] outlines it in gold (selected). */
@@ -96,7 +132,7 @@ object Look {
         }
     }
 
-    /** A view-local point in window coordinates (follows view transforms and [RotateLayout]s). */
+    /** A view-local point in window coordinates (on a broad screen: from the left side of [column]) (follows view transforms and [RotateLayout]s). */
     fun toWindow(v: View, x: Float, y: Float): android.graphics.PointF {
         val pt = floatArrayOf(x, y)
         var cur: View? = v
@@ -105,6 +141,8 @@ object Look {
             pt[0] += cur.left - cur.scrollX; pt[1] += cur.top - cur.scrollY
             val p = cur.parent as? View ?: break
             if (p is RotateLayout) p.contentMatrix().mapPoints(pt)
+            // Beside a column there is wall: points count from the game itself.
+            if (p.id == android.R.id.content) pt[0] -= p.paddingLeft
             cur = p
         }
         return android.graphics.PointF(pt[0], pt[1])
