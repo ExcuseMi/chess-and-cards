@@ -1,10 +1,10 @@
 {
-  "versionCode": 43,
-  "versionName": "0.15.16",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.16/chess-and-cards-0.15.16.apk",
-  "sha256": "647b9688decc6e94f48c22e2cefbb9932c8f353e870ff05d00770062cedab357",
+  "versionCode": 44,
+  "versionName": "0.15.17",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.17/chess-and-cards-0.15.17.apk",
+  "sha256": "d8ad4379bbcab2298a086750815796ea47aacd256b2f9c401e46af5e56892935",
   "notes": {
-    "en": "Freestyle chess: the back row in another order every game. Stockfish judges your moves in Review. Share a game.",
-    "nl": "Freestyle: de achterste rij staat elk spel in een andere volgorde. Stockfish beoordeelt je zetten in Review. Deel een spel."
+    "en": "Clear chess pieces. Find a better move yourself in Review. Works on tablets. Fixed: better moves in Review could change.",
+    "nl": "Duidelijke schaakstukken. Zoek zelf een betere zet in Review. Werkt op tablets. Hersteld: betere zetten in Review konden veranderen."
   }
 }
