@@ -1,10 +1,10 @@
 {
-  "versionCode": 46,
-  "versionName": "0.15.19",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.19/chess-and-cards-0.15.19.apk",
-  "sha256": "083d033731dae90a1834a48b1ba144eb05d5c73c652ffac77d4f6e4664d2260e",
+  "versionCode": 47,
+  "versionName": "0.15.20",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.20/chess-and-cards-0.15.20.apk",
+  "sha256": "ebba6016ed1e80066d762c348783b0664beaae150978047d858b77edc5fee994",
   "notes": {
-    "en": "Openings per side with two players. Choosing the Chessnut board checks whether it is there. Pull the main page down to check for an update.",
-    "nl": "Openingen per kant met twee spelers. Kies je het Chessnut-bord, dan kijkt het spel of het er is. Trek het beginscherm omlaag om een update te zoeken."
+    "en": "Second Opinion shows clearly whether your move was good. Send the log with one tap and get a code.",
+    "nl": "Tweede mening laat duidelijk zien of je zet goed was. Verstuur het log met één tik en krijg een code."
   }
 }
