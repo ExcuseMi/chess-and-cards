@@ -85,6 +85,7 @@ class PromotionTest {
     @Test fun tooLateToChangeIt() {
         val s = sim(fen); s.push("a7", "a8"); s.step(12_000); assertTrue(s.dg.expecting); val his = s.dg.carry!!.first
         s.put("a8", 'R'); s.step(6000); assertEquals("a7a8q", s.dg.game.moves.single().move.uci); assertEquals("promo_belongs", s.dg.note?.msg?.key); assertEquals(0, s.count(Ev.ILLEGAL_MOVE)); assertEquals(0, s.count(Ev.WRONG_BOT_MOVE)); assertNull(s.dg.game.illegal); assertEquals(his.uci, s.dg.carry!!.first.uci)
+        s.step(20_000); assertEquals("it stays as long as the wrong piece stands there", "promo_belongs", s.dg.note?.msg?.key)
         // The game goes on, also with the wrong piece there.
         s.board = s.without(s.board, his.from); s.step(600); s.put(his.to, his.piece); s.step(2000); assertEquals(2, s.dg.game.moves.size)
         s.put("a8", 'Q'); s.step(1000); assertNull(s.dg.note?.takeIf { it.msg.key == "promo_belongs" })

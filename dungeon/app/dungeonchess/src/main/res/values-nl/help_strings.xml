@@ -110,13 +110,13 @@
     <string name="msg_bot_burn">{Boss} verbrandt %1$s en krijgt een andere kaart.</string>
     <string name="msg_hand_full_fire">Je hand is vol. Gooi een kaart in het vuur.</string>
     <string name="help_fire">Geen goede kaart?</string>
-    <string name="help_fire_text">Sleep hem in het vuur. Hij verbrandt en je krijgt meteen een andere kaart. Eén kaart per beurt.</string>
+    <string name="help_fire_text">Sleep hem in het vuur. Hij verbrandt en je krijgt meteen een andere kaart. Je mag één kaart per beurt verbranden.</string>
     <string name="card_help_treasure_chest">gem|Je volgende beurt begint met 2 extra edelstenen.\nno|Er moet plek voor zijn.</string>
     <string name="fire_key">Verbrand</string>
     <string name="maia_has_card">Kaart van {boss}</string>
     <string name="tap_again_burn">Tik nog eens: hij verbrandt</string>
     <string name="tap_again_steal">Tik nog eens: jij krijgt hem</string>
-    <string name="msg_fire_one">Eén kaart per beurt.</string>
+    <string name="msg_fire_one">Verbrand één kaart per beurt.</string>
     <string name="msg_fire_answer">Eerst antwoorden.</string>
     <string name="lying_ambush">De vos wacht tot je iets kunt winnen.</string>
     <string name="lying_shield">Waarschuwt voor slechte zetten, nog %1$d beurten.</string>

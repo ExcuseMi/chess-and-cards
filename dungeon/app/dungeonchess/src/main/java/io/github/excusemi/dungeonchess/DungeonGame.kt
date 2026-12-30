@@ -1794,7 +1794,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         val key = (odd ?: swap)?.let { "$it${b[BoardFen.index(it)]}" }; if (key == oddPiece) return; oddPiece = key
         if (swap != null) { say(if (isBot(sideToMove)) sideToMove.opposite else sideToMove, Msg("promo_belongs", "piece_" + game.position.board[BoardFen.index(swap)].lowercaseChar(), swap), -1); return }
         if (odd == null) { if (note?.msg?.key == "promo_belongs") { note = null; detail = null }; return }
-        say(if (isBot(sideToMove)) sideToMove.opposite else sideToMove, Msg("promo_belongs", "piece_" + game.position.board[BoardFen.index(odd)].lowercaseChar(), odd), 10_000)
+        say(if (isBot(sideToMove)) sideToMove.opposite else sideToMove, Msg("promo_belongs", "piece_" + game.position.board[BoardFen.index(odd)].lowercaseChar(), odd), -1)
     }
     private var oddPiece: String? = null
     /** Where his pawn still had to be swapped when the game was put away, until the next move. */
@@ -2967,6 +2967,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     fun task(): Task? {
         ball?.takeIf { trying && ended == null }?.let { return Task(it.side, CardType.CRYSTAL_BALL, status) }
         scales?.takeIf { trying && ended == null }?.let { return Task(it.side, CardType.SECOND_OPINION, status) }
+        weighed?.takeIf { it.ply == pliesPlayed && ended == null && expected == null && question == null && game.liftedPiece == null && game.setupDifferences.isEmpty() && game.illegal == null }?.let { return Task(it.side, CardType.SECOND_OPINION, it.msg) }
         val side = sideToMove
         if (setup.battle || isBot(side) || ended != null || game.phase != OtbPhase.PLAYING || expected != null || question != null || guardSquare != null || pendingTurn || rolling != null || answering || choice != null ||
             fight != null || inPlay != null || game.setupDifferences.isNotEmpty() || game.illegal != null || blocked != null || firstRun?.guided == true) return null
@@ -3285,20 +3286,37 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     /** Played at [ply]: the next move is weighed. */
     class Scales(val side: PieceColor, val ply: Int) { var verdict: Advice.Verdict? = null }
     var scales: Scales? = null; private set
+    /** What the scales said of the move that was just played, for [WEIGHED_MS]. */
+    private class Weighed(val side: PieceColor, val msg: Msg, val ply: Int)
+    private var weighed: Weighed? = null
+    /** The green square then is the answer in the words, not a hint. */
+    val scalesSaid get() = weighed != null
 
     /** The move stands on the board. Good and fine go on at once; "look again" waits: keep it, or take it back once. */
     private fun weigh(s: Scales, pm: PlayedMove) {
         pendingTurn = true; status = Msg("moment")
         val e = epoch; val before = ChessPosition.fromFen(pm.fenBefore)
         host.background {
-            val v = runCatching { advice.weigh(before, pm.move) }.getOrDefault(Advice.Verdict.FINE)
+            // Stockfish, with the limits of True Colors: the two cards never disagree. Without it the network.
+            val v = runCatching { host.worth(before) }.getOrNull()?.takeIf { it.size == before.legalMoves.size }?.let { Shades.of(it)[pm.move.uci] }?.let(Shades::verdict)
+                ?: runCatching { advice.weigh(before, pm.move) }.getOrDefault(Advice.Verdict.FINE)
             host.post(0) {
                 if (epoch != e || game.position.fen != pm.fenAfter || ended != null) return@post
                 pendingTurn = false; s.verdict = v
                 plays.remove(plays.lastOrNull { it.side == s.side && it.card == CardType.SECOND_OPINION })
                 emit("weighed", s.side, "uci" to pm.move.uci, "verdict" to v.name.lowercase())
                 if (v == Advice.Verdict.AGAIN) { guardSquare = pm.move.to; guardLight = pm.move.to; takebacksAllowed = 1; status = Msg("weigh_again"); host.changed() }
-                else { tryMove = null; scales = null; takebacksAllowed = 0; onMove(pm, host.now(), false, kept = true); say(s.side, Msg("weigh_" + v.name.lowercase()), 5000); host.changed() }
+                else {
+                    tryMove = null; scales = null; takebacksAllowed = 0
+                    // The other side waits until it is read.
+                    if (isBot(s.side.opposite)) restUntil = host.now() + WEIGHED_MS
+                    onMove(pm, host.now(), false, kept = true)
+                    if (ended != null) { host.changed(); return@post }
+                    status = Msg("none")
+                    val lit = if (v == Advice.Verdict.GOOD) light(listOf(pm.move.to), Colors.HINT_TO) else emptyList(); if (lit.isNotEmpty()) marks = lit
+                    val w = Weighed(s.side, Msg("weigh_" + v.name.lowercase()), pliesPlayed); weighed = w; host.changed()
+                    host.post(WEIGHED_MS) { if (weighed === w) { weighed = null; if (lit.isNotEmpty() && marks === lit) marks = emptyList(); host.changed() } }
+                }
             }
         }
     }
@@ -4005,6 +4023,8 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         const val PROMO_LIFT_MS = 500L; const val PROMO_READ_MS = 4_000L
         const val PROMO_TURN_MS = 2_200L; const val PROMO_END_MS = 3_200L
         const val REST_MS = 2200L
+        /** Second Opinion: a good or a fine move, long enough to read. */
+        const val WEIGHED_MS = 3500L
         const val ANSWER_MS = 5000L
         /** Lookout with more than one danger: this long for each. */
         const val DANGER_MS = 2500L

@@ -26,6 +26,17 @@ class TrueColorsTest {
     private fun Sim.home() { board = dg.game.position.placement; step(1500) }
     private fun Sim.lit() = dg.frame(time).colors.withIndex().filter { it.value != 0 }.associate { BoardFen.square(it.index) to it.value }
 
+    /** Second Opinion says of a move what True Colors shows of it. */
+    @Test fun secondOpinionAgrees() {
+        for ((sq, said) in listOf("g5" to "good", "e5" to "good", "d4" to "fine", "h4" to "again", "d2" to "again")) {
+            val s = table(); s.dg.hands.getValue(W).restore(listOf(CardType.SECOND_OPINION), 3); s.play()
+            val m = s.dg.game.position.move("f3$sq")!!; s.lift("f3"); s.board = m.placementAfter; s.step(3000)
+            assertEquals(sq, said, s.events.single { it.e.id == "weighed" }.e.data["verdict"]); assertEquals(sq, said == "again", s.dg.guardPrompt)
+            if (said != "again") assertEquals("weigh_$said", s.dg.task()!!.msg.key)
+            assertEquals(sq, if (said == "good") listOf(sq) else emptyList<String>(), s.dg.marks.map { it.to })
+        }
+    }
+
     @Test fun everyPieceShowsItsShades() {
         val s = table(); s.play(); assertEquals(0, s.dg.hands.getValue(W).mana); assertEquals("task_true_colors", s.dg.task()!!.msg.key); assertEquals("none", s.dg.status.key); assertTrue("dark until a piece is lifted", s.dg.shades().isEmpty())
         val knight = mapOf("g5" to Status.SHADE_1, "e5" to Status.SHADE_2, "d4" to Status.SHADE_3, "h4" to Status.SHADE_4, "d2" to Status.SHADE_5)

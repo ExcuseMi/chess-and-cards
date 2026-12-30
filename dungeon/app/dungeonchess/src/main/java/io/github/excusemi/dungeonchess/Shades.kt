@@ -14,4 +14,7 @@ object Shades {
     /** [worth]: what the player may expect after each move, 0 to 1. */
     fun of(worth: Map<String, Float>): Map<String, Int> { val top = worth.values.maxOrNull() ?: return emptyMap()
         return worth.mapValues { (_, w) -> maxOf(LOST.count { top - w >= it }, PAWNS.count { pawns(top) - pawns(w) >= it }) } }
+
+    /** Second Opinion: the same in three words. */
+    fun verdict(shade: Int) = if (shade <= 1) Advice.Verdict.GOOD else if (shade == 2) Advice.Verdict.FINE else Advice.Verdict.AGAIN
 }

@@ -189,6 +189,10 @@
     <string name="licences_full">Full licences</string>
     <string name="licences">Licences</string>
     <string name="about_tech">Technical info</string>
+    <string name="log_send">Send</string>
+    <string name="log_sending">Sending…</string>
+    <string name="log_sent">Sent. Your code: %1$s</string>
+    <string name="log_not_sent">Not sent. Is there internet?</string>
     <string name="log_copy">Copy</string>
     <string name="log_share">Share</string>
     <string name="log_copied">Copied. Paste it where you like.</string>

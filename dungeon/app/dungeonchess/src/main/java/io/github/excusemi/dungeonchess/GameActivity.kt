@@ -2188,10 +2188,12 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
             item(getString(R.string.menu_moves), K[0], "list", 34f) { showMoves(c) }
             if (setup.tutored && !setup.practice) item(getString(R.string.menu_first_again), K[0], "scroll", 34f) { close(); firstForce = true; newGame(setup) }
             if (StartLog.unexpected) {
-                val row = FrameLayout(this); val send = getString(R.string.log_share)
+                val row = FrameLayout(this); val send = getString(R.string.log_send)
                 val said = kitText(U.px(30), U.BONE, true).apply { text = getString(R.string.log_restarted); gravity = Gravity.CENTER_VERTICAL; maxLines = 2; contentDescription = "log_restarted" }
-                val key = io.github.excusemi.dungeonchess.fx.ui21.Key(this, K[0], send, labelSize = 32f).apply { contentDescription = "log_share" }
-                key.setOnClickListener { LogBox.share(this); StartLog.unexpected = false }
+                val key = io.github.excusemi.dungeonchess.fx.ui21.Key(this, K[0], send, labelSize = 32f).apply { contentDescription = "log_send" }
+                var busy = false
+                key.setOnClickListener { if (!busy) { busy = true; said.text = getString(R.string.log_sending)
+                    LogBox.send(this) { k -> busy = false; if (k != null) StartLog.unexpected = false; said.text = if (k == null) getString(R.string.log_not_sent) else getString(R.string.log_sent, k) } } }
                 row.addView(said, FrameLayout.LayoutParams(U.ipx(384), U.ipx(92)).apply { leftMargin = U.ipx(4) })
                 row.addView(key, FrameLayout.LayoutParams(U.ipx(228), U.ipx(88)).apply { leftMargin = U.ipx(394) })
                 add(row, 92, 14)
@@ -2428,7 +2430,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
 
     /** "Active": the statuses now on the board; tap one to highlight its squares here and light it on the board. */
     private fun refreshActive(now: Long) {
-        val list = dg.active(now).filter { it.status != Status.LIFTED && it.status != Status.LEGAL }
+        val list = dg.active(now).filter { it.status != Status.LIFTED && it.status != Status.LEGAL && !(dg.scalesSaid && it.status == Status.HINT_MOVE) }
         val key = list.joinToString { "${it.status}${it.squares}${it.count}${it.turnsLeft}" }
         if (key == activeKey) return
         activeKey = key

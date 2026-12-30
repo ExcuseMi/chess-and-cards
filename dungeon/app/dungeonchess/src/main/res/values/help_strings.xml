@@ -110,13 +110,13 @@
     <string name="msg_bot_burn">{Boss} burns %1$s and gets another card.</string>
     <string name="msg_hand_full_fire">Your hand is full. Throw a card in the fire.</string>
     <string name="help_fire">No good card?</string>
-    <string name="help_fire_text">Drag it into the fire. It burns and you get another card at once. One card a turn.</string>
+    <string name="help_fire_text">Drag it into the fire. It burns and you get another card at once. You may burn one card a turn.</string>
     <string name="card_help_treasure_chest">gem|Your next turn starts with 2 extra gems.\nno|There must be room for them.</string>
     <string name="fire_key">Burn</string>
     <string name="maia_has_card">{Boss}\'s card</string>
     <string name="tap_again_burn">Tap again to burn it</string>
     <string name="tap_again_steal">Tap again to take it</string>
-    <string name="msg_fire_one">One card a turn.</string>
+    <string name="msg_fire_one">Burn one card a turn.</string>
     <string name="msg_fire_answer">Answer first.</string>
     <string name="lying_ambush">The fox is waiting for something to win.</string>
     <string name="lying_shield">Warns you about bad moves, %1$d turns left.</string>

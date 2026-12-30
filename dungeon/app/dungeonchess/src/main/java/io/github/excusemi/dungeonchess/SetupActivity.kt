@@ -909,6 +909,9 @@ class SetupActivity : AppCompatActivity() {
         linkRow(getString(R.string.licences_full), "book", "licences") { show(Page.LICENCES) }
         StartLog.text(this).takeIf { it.isNotEmpty() }?.let { pages.answer(getString(R.string.about_tech), it, "about_tech")
             line(30, U.DIM, getString(R.string.log_game), 14); val said = text(30, U.LIT).apply { gravity = Gravity.CENTER; contentDescription = "log_said" }
+            var busy = false
+            linkRow(getString(R.string.log_send), "scroll", "log_send") { if (!busy) { busy = true; said.text = getString(R.string.log_sending)
+                LogBox.send(this) { k -> busy = false; said.text = if (k == null) getString(R.string.log_not_sent) else getString(R.string.log_sent, k) } } }
             linkRow(getString(R.string.log_copy), "scroll", "log_copy") { said.text = getString(if (LogBox.copy(this)) R.string.log_copied else R.string.log_failed) }
             linkRow(getString(R.string.log_share), "scroll", "log_share") { if (!LogBox.share(this)) said.text = getString(R.string.log_failed) }
             rows.addView(said, LinearLayout.LayoutParams(U.ipx(640), -2).apply { leftMargin = U.ipx(40); topMargin = U.ipx(8) }) }

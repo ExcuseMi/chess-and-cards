@@ -64,7 +64,7 @@ On the Air the lights have one colour, so your phone shows the coloured board.
 - The shapes of the chess pieces are by Colin M.L. Burnett ([Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces), GPL-2.0-or-later), painted for this game.
 - [Stockfish](https://github.com/official-stockfish/Stockfish) judges the moves in Review: version 11 is in the app, the newest one is a download of 100 MB when you ask for it. It never plays against you.
 - The pictures were made with AI, and the app was built with a lot of AI help.
-- The app only goes online to look for a new version here.
+- The app only goes online to look for a new version here, to fetch the newest Stockfish when you ask for it, and to send the technical log to the maker when you tap Send (Options, About). That log holds the moves of your last game and what the app and the board did, no names; you get a code to refer to, and it is deleted after 60 days.
 
 ## Source and licence
 

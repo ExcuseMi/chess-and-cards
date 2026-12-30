@@ -61,6 +61,19 @@ class LearnCardsTest {
         assertEquals("good", s.events.single { it.e.id == "weighed" }.e.data["verdict"]); assertFalse(s.dg.guardPrompt); assertEquals(PieceColor.BLACK, s.dg.sideToMove)
     }
 
+    /** What the scales say stands on the card's own plate, with a green square, and the opponent waits until it is read. */
+    @Test fun goodIsSeen() {
+        val s = Sim(NewGame(two = false, help = HelpChoice.ALLIES, clock = false).build(Rules(), Random(1)), eyes, 5, Rules(), latency = 200)
+        val fen = "4k3/8/8/3q4/8/8/8/3QK3 w - - 0 1"; s.dg.game.newGame(fen); s.board = fen.substringBefore(' '); s.step(3000)
+        s.dg.hands.getValue(W).restore(listOf(CardType.SECOND_OPINION), 5); s.step(400); assertTrue(s.dg.playCard(W, 0)); s.step(5000)
+        val m = s.dg.game.position.move("d1d5")!!; s.board = s.without(s.board, "d1"); s.step(600); s.board = m.placementAfter
+        for (i in 1..60) { if (s.count("weighed") > 0) break; s.step(100) }
+        assertEquals(1, s.count("weighed")); s.step(100); assertEquals("weigh_good", s.dg.task()!!.msg.key); assertEquals(CardType.SECOND_OPINION, s.dg.task()!!.card); assertEquals("nothing else lies over it", "none", s.dg.status.key)
+        assertEquals(listOf("d5" to Colors.HINT_TO), s.dg.marks.map { it.to to it.color })
+        s.step(3000); assertEquals("he waits", "weigh_good", s.dg.task()!!.msg.key); assertEquals(1, s.dg.pliesPlayed); assertNull(s.dg.expecting.takeIf { it })
+        s.step(6000); assertNull(s.dg.task()?.takeIf { it.msg.key == "weigh_good" }); assertTrue("then he moves", s.dg.expecting || s.dg.pliesPlayed > 1)
+    }
+
     private fun Sim.again() = Sim(NewGame(two = true, help = HelpChoice.ALLIES, clock = false).build(Rules(), Random(1)), eyes, 5, Rules(), latency = 200).also { n -> n.dg.game.newGame(dg.saveFen); n.dg.restore(org.json.JSONObject(dg.saveState().toString())); n.board = board; n.step(6000) }
 
     /** Left with the card on the table, and left at "look again": the same moment again, and nothing is weighed twice. */

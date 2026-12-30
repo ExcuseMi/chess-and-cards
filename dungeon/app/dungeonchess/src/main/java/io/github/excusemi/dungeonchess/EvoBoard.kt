@@ -65,7 +65,7 @@ open class AidlBoard(context: Context, val pkg: String, private val onConnected:
             when (pkg) { AIR -> AirWire(c.applicationContext).link; TOUCH -> TouchBoard.link(); else -> AidlWire(c.applicationContext, pkg).link }.also { link = it; it.ours(true) } }
         private var linked: String? = null
         /** A screen of the app is in front, or none any more ([BoardLink.ours]). */
-        fun ours(on: Boolean) { link?.ours(on) }
+        fun ours(on: Boolean) { StartLog.front = on; link?.ours(on) }
 
         fun installed(context: Context, pkg: String) = try { context.packageManager.getPackageInfo(pkg, 0); true } catch (e: PackageManager.NameNotFoundException) { false }
 

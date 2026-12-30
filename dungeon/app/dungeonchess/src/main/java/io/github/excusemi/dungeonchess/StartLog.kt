@@ -50,7 +50,31 @@ object StartLog {
             ends.maxOfOrNull { it.timestamp }?.let { p.edit().putLong("exit", it).apply() }
         }
         runCatching { listen(c) }.onFailure { add(c, "not listening: $it") }
+        watch(c)
     }
+
+    /** The game is on the screen. */
+    @Volatile var front = false
+    /** The owner's Evo, 12-30: board and screen did nothing for a while and came back by themselves. Asks the screen's thread every second for a sign of life; when it is silent, what it is doing is written down, and how long it took. */
+    private fun watch(c: Context) {
+        val main = Handler(Looper.getMainLooper()); fun now() = android.os.SystemClock.uptimeMillis()
+        kotlin.concurrent.thread(name = "watch", isDaemon = true) {
+            while (true) runCatching {
+                val slept = now(); Thread.sleep(1000); val over = now() - slept - 1000
+                if (!front) return@runCatching
+                // This thread stood still as well: not the game, the whole app or the device.
+                if (over > STILL_MS) { add(c, "STILL ${over / 100 / 10f} s: everything, not only the screen; ${load(c)}"); return@runCatching }
+                val asked = now(); val sign = java.util.concurrent.CountDownLatch(1); main.post { sign.countDown() }
+                if (sign.await(STILL_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) return@runCatching
+                val at = Looper.getMainLooper().thread.stackTrace.let { t -> (t.take(3) + t.filter { "excusemi" in it.className }.take(4)).distinct().joinToString(" < ") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" } }
+                val l = load(c); sign.await()
+                add(c, "STILL ${(now() - asked) / 100 / 10f} s: $at; $l")
+            }
+        }
+    }
+    private const val STILL_MS = 2000L
+    private fun load(c: Context): String { val m = ActivityManager.MemoryInfo(); c.getSystemService(ActivityManager::class.java).getMemoryInfo(m)
+        return "${m.availMem shr 20} of ${m.totalMem shr 20} MB free${if (m.lowMemory) ", low" else ""}, ${Power.line(c) ?: ""}" }
 
     /** Listening only: no permission is asked, no device is opened. */
     private fun listen(c: Context) {

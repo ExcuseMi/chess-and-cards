@@ -187,6 +187,10 @@
     <string name="licences_full">Volledige licenties</string>
     <string name="licences">Licenties</string>
     <string name="about_tech">Technische info</string>
+    <string name="log_send">Verstuur</string>
+    <string name="log_sending">Bezig met versturen…</string>
+    <string name="log_sent">Verstuurd. Je code: %1$s</string>
+    <string name="log_not_sent">Niet verstuurd. Is er internet?</string>
     <string name="log_copy">Kopiëren</string>
     <string name="log_share">Delen</string>
     <string name="log_copied">Gekopieerd. Plak het waar je wilt.</string>
