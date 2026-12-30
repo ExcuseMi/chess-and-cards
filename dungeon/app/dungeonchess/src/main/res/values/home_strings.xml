@@ -10,6 +10,15 @@
     <string name="board_screen_now">You play on this screen</string>
     <string name="board_is_connected">%1$s connected</string>
     <string name="board_none">No board found</string>
+    <string name="board_found">%1$s found. Connecting...</string>
+    <string name="board_not_allowed">The game may not use Bluetooth yet.</string>
+    <string name="board_allow">Allow</string>
+    <string name="board_bluetooth_off">Bluetooth is off.</string>
+    <string name="board_turn_on">Turn on</string>
+    <string name="board_location_off">Location is off.</string>
+    <string name="board_tip_location">On this Android version a board can only be found with location on.</string>
+    <string name="board_tip_on">Switch the board on and keep it close.</string>
+    <string name="board_tip_none">Is the board on and charged? Is it still connected to another phone or app? Close that first.</string>
     <string name="menu_board">Board: %1$s</string>
     <string name="menu_board_screen">this screen</string>
     <string name="menu_board_none">not connected</string>

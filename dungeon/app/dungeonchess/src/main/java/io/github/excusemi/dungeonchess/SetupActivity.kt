@@ -223,7 +223,7 @@ class SetupActivity : AppCompatActivity() {
         U.init(this)
         root = FrameLayout(this)
         scene = FrameLayout(this); root.addView(scene, FrameLayout.LayoutParams(-1, -1))
-        content = FrameLayout(this).apply { clipChildren = false }
+        content = PullDown(this, { page == Page.HOME && !inGame && !sheets.open }) { update.check() }.apply { clipChildren = false }
         root.addView(content, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
         // Before the first page: home shows whether there is a newer version.
@@ -282,20 +282,22 @@ class SetupActivity : AppCompatActivity() {
     private fun home() {
         // A phone: the same page, closer together, so that the plate about the board and the newer version still fit.
         val host = content; val ph = PhoneTable.page(this); val less = ph?.let { ((1560 - it).coerceAtLeast(0) + 6) / 7 } ?: 0; val row = if (ph == null) 116 else 100 - less; val gap = if (ph == null) 12 else 8
+        // The line under the name needs its own room; a short phone does without it.
+        val under = getString(R.string.app_line); val drop = if (ph != null && ph >= 1500 && under.isNotEmpty()) 34 else 0
         // The stone floor as dark as the rest.
         at(host, View(this).apply { background = android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(0, 0xB0060810.toInt(), 0xD8060810.toInt())) }, 0, 1480, 720, 440)
         at(host, android.widget.ImageView(this).apply { setImageResource(R.drawable.logo_fan); contentDescription = "logo" }, 50, 90, 620, 388)
         at(host, LogoLetters(this).apply { contentDescription = "title" }, 0, 440, 720, 280)
         // In English it would only say the name again.
-        if (getString(R.string.app_line).isNotEmpty()) at(host, Spaced(this, getString(R.string.app_line).uppercase(), 24f, 0xFFD9A866.toInt(), 420f), 60, 702, 600, 40)
+        if (under.isNotEmpty() && (ph == null || drop > 0)) at(host, Spaced(this, under.uppercase(), 24f, 0xFFD9A866.toInt(), 420f), 60, 702, 600, 40)
         val play = Key(this, Key.Kind.GOLD, getString(R.string.zoom_play), labelSize = 80f).apply {
             contentDescription = "play"; setOnClickListener { asking = true; show(Page.MODE) }
         }
-        at(host, play, 60, if (ph == null) 966 else 862 - less, 600, if (ph == null) 190 else 148 - less)
+        at(host, play, 60, if (ph == null) 966 else 862 - less + drop, 600, if (ph == null) 190 else 148 - less)
         val me = people.of(ng.who1)
         at(host, plate(me, if (me == null && people.list.isEmpty()) getString(R.string.who_plays) else null, if (me == null) getString(if (people.list.isEmpty()) R.string.player_first else R.string.player_change) else levels(me, 1)).apply {
-            contentDescription = "player"; setOnClickListener { askPlayer(1, Page.HOME) } }, 60, if (ph == null) 798 else 714, 600, if (ph == null) 146 else 140 - less)
-        var y = if (ph == null) 1178 else 1020 - 2 * less
+            contentDescription = "player"; setOnClickListener { askPlayer(1, Page.HOME) } }, 60, if (ph == null) 798 else 714 + drop, 600, if (ph == null) 146 else 140 - less)
+        var y = if (ph == null) 1178 else 1020 - 2 * less + drop
         Saved.of(this, ng.who1)?.let { r ->
             at(host, Key(this, Key.Kind.SLATE, getString(R.string.resume_short), labelSize = 36f).apply { contentDescription = "resume"; setOnClickListener { resume(r) } }, 60, y, 600, if (ph == null) 108 else row); y += if (ph == null) 126 else row + gap
         }
@@ -308,7 +310,7 @@ class SetupActivity : AppCompatActivity() {
         at(host, Key(this, Key.Kind.SLATE, getString(R.string.book_short), "book", labelSize = 36f, iconSize = 48f).apply { leftAligned = true; contentDescription = "opening_book"; setOnClickListener { BookPage.forget(); show(Page.BOOK) } }, 338, y, 322, row)
         y += row + gap
         // The board: a key as large as "back" on the other side; only when it is not there a plate says so.
-        val find = { if (AidlBoard.choice(this)) BoardChoice.ask(sheets, root, this, upNow()) { touch -> AidlBoard.touch(this, touch); askedBoard = true; look() } else if (boardUp) { toldUp = android.os.SystemClock.uptimeMillis(); showBoard() } else { askedBoard = true; look() } }
+        val find = { if (AidlBoard.choice(this)) BoardChoice.ask(sheets, root, this, upNow(), back = { findBoard() }) { touch -> AidlBoard.touch(this, touch); askedBoard = true; look() } else if (boardUp) { toldUp = android.os.SystemClock.uptimeMillis(); showBoard() } else { askedBoard = true; look() } }
         boardKey = BoardKey(this).also { k -> k.setOnClickListener { find() }; at(host, k, 720 - BackKey.X - BackKey.W, BackKey.Y, BackKey.W, BackKey.H) }
         boardPlate = FrameLayout(this).also { p -> p.background = io.github.excusemi.dungeonchess.fx.ui21.PanelDrawable(); p.setOnClickListener { find() }; at(host, p, 60, y, 600, if (ph == null) 108 else row) }
         showBoard()
@@ -420,15 +422,17 @@ class SetupActivity : AppCompatActivity() {
 
     /** The key to the board: a small chessboard, and under it a lamp: green when it is there, out when it is not; none while looking. */
     private class BoardKey(context: Context) : FrameLayout(context) {
-        private var there: Boolean? = null
+        private var there: Boolean? = null; private val edge = Paint().apply { color = 0xFF0C0A0A.toInt() }
         fun set(v: Boolean?) { there = v; invalidate() }
         private val key = Key(context, Key.Kind.SLATE).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO; setOnClickListener { this@BoardKey.performClick() } }
         init { addView(key, LayoutParams(-1, -1)) }
         override fun dispatchDraw(c: Canvas) {
             super.dispatchDraw(c)
-            // The lamp stands free below the board.
-            val q = U.px(10); val x = (width - 4 * q) / 2; val y = (height - U.px(4)) / 2 - U.px(32); Enamel.board(c, x, y, q, 4, U.px(3), Enamel.IVORY, Enamel.SLATE)
-            there?.let { Enamel.lamp(c, width / 2f, y + 4 * q + U.px(19), U.px(18), if (it) THERE else null) }
+            // A corner of the real painted board in the chosen set (owner 12-30: the blue squares meant nothing, and it stood too high). With its lamp under it both are in the middle together.
+            val lamp = there != null; val s = U.px(if (lamp) 22 else 27); val all = 2 * s + (if (lamp) U.px(26) else 0f); val x = width / 2f - s; val y = (height - U.px(4) - all) / 2; val e = U.px(3)
+            c.save(); c.translate(x, y); c.drawRect(-e, -e, 2 * s + e, 2 * s + e, edge); c.clipRect(0f, 0f, 2 * s, 2 * s); PieceArt.board(c, context, 8 * s)
+            PieceArt.onSquare(c, context, 'n', s * 1.5f, s * 0.5f, s); PieceArt.onSquare(c, context, 'P', s * 0.5f, s * 1.5f, s); c.restore()
+            there?.let { Enamel.lamp(c, width / 2f, y + 2 * s + U.px(18), U.px(16), if (it) THERE else null) }
         }
         companion object { val THERE = Color.rgb(104, 176, 112); val NONE = Color.rgb(206, 84, 60) }
     }
@@ -550,7 +554,8 @@ class SetupActivity : AppCompatActivity() {
         // Openings belong to the normal start.
         if (!ng.battle && !ng.freestyle) {
             val sp = getSharedPreferences("settings", MODE_PRIVATE); val br = panel(100, "openings_row"); label(br, getString(R.string.book_short), 170)
-            at(br, ChoiceRow(this, listOf(getString(R.string.off), getString(R.string.on)), if (Book.shown(sp, ng.mode)) 1 else 0, 30f, listOf("openings_off", "openings_on")) { i -> sp.edit().putBoolean(Book.key(ng.mode), i == 1).putInt("book_own", 0).apply() }, 192, 8, 476, 86)
+            if (ng.two) at(br, ChoiceRow(this, listOf(getString(R.string.off), getString(R.string.white), getString(R.string.black), getString(R.string.both)), Book.SIDES.indexOf(Book.sides(sp, ng.mode)), 30f, listOf("openings_off", "openings_white", "openings_black", "openings_both"), byWord = true) { i -> Book.choose(sp, ng.mode, true, i) }, 192, 8, 476, 86)
+            else at(br, ChoiceRow(this, listOf(getString(R.string.off), getString(R.string.on)), if (Book.shown(sp, ng.mode)) 1 else 0, 30f, listOf("openings_off", "openings_on")) { i -> Book.choose(sp, ng.mode, false, i) }, 192, 8, 476, 86)
         }
 
         // What else is set under "Meer" is said on its key, so nothing is hidden.
@@ -867,7 +872,9 @@ class SetupActivity : AppCompatActivity() {
             } } }
         rows.addView(key, LinearLayout.LayoutParams(U.ipx(680), -2).apply { leftMargin = U.ipx(20); topMargin = U.ipx(14) })
         fun say() { name.text = title(); sign.invalidate(); bar.visibility = if (BigFish.state == BigFish.State.DOWNLOADING) View.VISIBLE else View.GONE; bar.value = BigFish.percent / 100f; bar.invalidate()
-            line.text = getString(when (BigFish.state) { BigFish.State.DOWNLOADING -> R.string.big_fish_stop; BigFish.State.FAILED -> R.string.big_fish_failed; BigFish.State.NO_ROOM -> R.string.big_fish_room; BigFish.State.READY -> R.string.big_fish_uses; else -> R.string.big_fish_line }) }
+            // Ready: the green check mark says it, no words (owner 2026-12-30).
+            line.visibility = if (BigFish.state == BigFish.State.READY) View.GONE else View.VISIBLE
+            line.text = getString(when (BigFish.state) { BigFish.State.DOWNLOADING -> R.string.big_fish_stop; BigFish.State.FAILED -> R.string.big_fish_failed; BigFish.State.NO_ROOM -> R.string.big_fish_room; else -> R.string.big_fish_line }) }
         say(); BigFish.listener = { runOnUiThread { if (!isDestroyed && key.isAttachedToWindow) say() } }
     }
 

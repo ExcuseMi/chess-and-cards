@@ -196,15 +196,17 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
             AidlBoard.touch(this, touch)
             // Another page, with another size of board: the game goes on from its save, as after a change of language.
             if (canChoose && ::dg.isInitialized) { savedPly = -1; saveProgress(); StartLog.asked = true; recreate(); return }
-            switched = !touch; board.setPlacementListener(null); board.close(); connected = null; boardView.fingers = null; dg.game.sure = false
-            makeBoard(); board.setPlacementListener(onBoard); board.open()
+            switched = !touch; newBoard()
         }
         if (!touch) findBoard()
         refresh()
     }
+    private fun newBoard() { board.setPlacementListener(null); board.close(); connected = null; boardView.fingers = null; dg.game.sure = false; makeBoard(); board.setPlacementListener(onBoard); board.open() }
+    /** [BoardCheck] had the connection for a moment: this game has its own board again. */
+    private fun ownBoard() { if (isDestroyed || isFinishing || away) return; if (AidlBoard.touch(this)) newBoard() else { board.leave(); board.open() } }
     /** A phone, with one player or with two: the pieces can be moved on the screen or on a real board. */
     private val canChoose get() = AidlBoard.choice(this) && (phone != null || setup.twoHumans && phoneTable() != null)
-    private fun askBoard(c: PieceColor = PieceColor.WHITE) { if (AidlBoard.choice(this) && (!setup.twoHumans || canChoose)) BoardChoice.ask(sheets, stage, this, connected, seatOf(c), ::playOn) else findBoard() }
+    private fun askBoard(c: PieceColor = PieceColor.WHITE) { if (AidlBoard.choice(this) && (!setup.twoHumans || canChoose)) BoardChoice.ask(sheets, stage, this, connected, seatOf(c), ::ownBoard, ::playOn) else findBoard() }
 
     // Lost: one soft tone, only when it lasts. Back: one, only when the loss was heard. A loose plug: one of each in 30 s (V062).
     private var toldLost = false; private var lostToneAt = -TONE_MS; private var backToneAt = -TONE_MS
@@ -264,7 +266,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         }
         activeKey = ""
         dg = DungeonGame(s, rules(), EngineProxy(), this, rnd)
-        dg.missionPool = Mission.load(Texts.get(this)); dg.bookOn = bookShown()
+        dg.missionPool = Mission.load(Texts.get(this)); dg.bookFor = bookShown()
         // A practice game counts for nothing here either: not the opening somebody wants to play next, not the openings met.
         if (!s.practice) {
             dg.onBook = ::booked
@@ -1287,7 +1289,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         val was = settingsWas ?: return; settingsWas = null
         menuClose?.invoke()
         board.brightness = getSharedPreferences("settings", MODE_PRIVATE).getFloat(Bright.KEY, Bright.DEFAULT).toDouble()
-        if (::dg.isInitialized) dg.bookOn = bookShown()
+        if (::dg.isInitialized) dg.bookFor = bookShown()
         val now = NewGame.load(this); val next = setup.live(was, now, rules())
         if (now != was) later = now.build(rules())
         if (next != setup) {
@@ -1308,7 +1310,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
             board.setPlacementListener(onBoard)
             SystemClock.uptimeMillis().let { dg.skipTime(it, it - awaySince); used = it }
         }
-        settingsClosed(); if (::dg.isInitialized) { prefs().getString("book_want", null)?.let { dg.bookWant = it }; dg.bookOn = bookShown() }
+        settingsClosed(); if (::dg.isInitialized) { prefs().getString("book_want", null)?.let { dg.bookWant = it }; dg.bookFor = bookShown() }
         main.removeCallbacks(ticker)
         if (asleep) wakeUp() else main.post(ticker)
     }
@@ -1611,14 +1613,14 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         startActivity(android.content.Intent(this, SetupActivity::class.java).putExtra("in_game", true).putExtra("page", "book").putExtra("book_side", side.name).putExtra("book_who", setup[side == PieceColor.WHITE].who))
     }
     private fun bookSet() = getSharedPreferences("settings", MODE_PRIVATE)
-    private fun bookShown() = Book.shown(bookSet(), dg.setup.mode)
+    private fun bookShown() = if (dg.setup.twoHumans) Book.sides(bookSet(), dg.setup.mode) else if (Book.shown(bookSet(), dg.setup.mode)) PieceColor.entries.toSet() else emptySet()
     /** Which game the first question of the book was answered in: only that one counts. */
     private var bookGame = ""
     private fun booked(byBook: Boolean) { if (bookGame == gameId) return; bookGame = gameId; bookSet().let { it.edit().putInt("book_own", if (byBook) 0 else it.getInt("book_own", 0) + 1).apply() } }
     /** The first game of Card Chess asks whether to show openings, and so does every next one until it is chosen (owner, 12-29). Later, after three games in a row an own way: once whether the book may stay. */
     private fun askBook() {
         val sp = bookSet()
-        if (!sp.contains("book") && setup.mode == Mode.ALLIES && dg.ended == null && dg.pliesPlayed == 0 && !sheets.open) {
+        if (!Book.chosen(sp, Mode.ALLIES, setup.twoHumans) && setup.mode == Mode.ALLIES && dg.ended == null && dg.pliesPlayed == 0 && !sheets.open) {
             fun set(on: Boolean) { sp.edit().putBoolean("book", on).apply(); dg.bookOn = on; refresh() }
             dg.paused = true
             sheets.dialog(stage, getString(R.string.book_want_title), getString(R.string.book_want_line), listOf(
@@ -1631,7 +1633,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         sp.edit().putBoolean("book_asked", true).apply(); dg.paused = true
         sheets.dialog(stage, getString(R.string.book_title), getString(R.string.book_ask), listOf(
             Sheets.Choice(getString(R.string.book_keep), "book_keep", io.github.excusemi.dungeonchess.fx.ui21.Key.Kind.GOLD) {},
-            Sheets.Choice(getString(R.string.book_stop), "book_stop") { sp.edit().putBoolean("book", false).apply(); dg.bookOn = false }), onClose = { dg.paused = false; refresh() })
+            Sheets.Choice(getString(R.string.book_stop), "book_stop") { Book.choose(sp, setup.mode, setup.twoHumans, 0); dg.bookOn = false }), onClose = { dg.paused = false; refresh() })
     }
     private fun doorText(m: io.github.excusemi.evo.chesscore.ChessMove) = str("piece_" + m.piece.lowercaseChar()).let { piece -> if (m.castle) getString(R.string.door_castle) else getString(if (m.captured != null) R.string.door_takes else R.string.door_to, piece, Squares.show(m.to)) }
 

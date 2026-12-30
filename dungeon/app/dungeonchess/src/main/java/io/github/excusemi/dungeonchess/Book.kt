@@ -42,6 +42,13 @@ class Book private constructor(private val at: Map<String, Map<String, String>>,
         /** The openings are shown or not, each kind of game for itself: in Classic only when asked for (owner, 12-30). */
         fun key(m: Mode) = if (m == Mode.CLASSIC) "book_classic" else "book"
         fun shown(p: android.content.SharedPreferences, m: Mode) = p.getBoolean(key(m), m != Mode.CLASSIC)
+        /** With two players each side for itself (owner, 12-30): nobody, White, Black, both. Until it is chosen: both or nobody, as in a game alone. */
+        val SIDES = listOf(emptySet(), setOf(PieceColor.WHITE), setOf(PieceColor.BLACK), PieceColor.entries.toSet())
+        private fun keyTwo(m: Mode) = key(m) + "_two"
+        fun sides(p: android.content.SharedPreferences, m: Mode) = SIDES[p.getInt(keyTwo(m), if (shown(p, m)) 3 else 0).coerceIn(0, 3)]
+        /** Somebody said yes or no already: the first game does not ask again. */
+        fun chosen(p: android.content.SharedPreferences, m: Mode, two: Boolean) = p.contains(key(m)) || two && p.contains(keyTwo(m))
+        fun choose(p: android.content.SharedPreferences, m: Mode, two: Boolean, i: Int) = p.edit().apply { if (two) putInt(keyTwo(m), i) else putBoolean(key(m), i > 0) }.putInt("book_own", 0).apply()
         const val FILE = "book.txt"
         /** Openings of Black that are his own choice, as the list of names calls them. */
         val OWN = mapOf("caro" to "Caro-Kann Defence", "scandinavian" to "Scandinavian Defence", "kings_indian" to "King's Indian Defence")

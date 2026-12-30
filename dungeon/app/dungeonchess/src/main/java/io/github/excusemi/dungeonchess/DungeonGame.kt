@@ -580,7 +580,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     }
     /** One line about the opening, when nothing else asks for a look: that the book ends here, or the name of what stands on the board, each once for each player. Battle, and Classic without the openings: only after the game. */
     private fun tellOpening(side: PieceColor) {
-        if (setup.mode == Mode.BATTLE || setup.mode == Mode.CLASSIC && !bookOn || isBot(side) || firstHidesHand) return
+        if (setup.mode == Mode.BATTLE || setup.mode == Mode.CLASSIC && side !in bookFor || isBot(side) || firstHidesHand) return
         if (dangers.isNotEmpty() || game.position.inCheck || question != null || note?.let { it.side == side && host.now() < it.until } == true) return
         if (bookOver(side) && bookEnded.add(side)) { say(side, Msg("book_over"), 7000); return }
         val o = openingOf(side) ?: return
@@ -592,7 +592,9 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
 
     // The opening book (OPENINGS.md)
     /** The setting: Card Chess and Classic have their own (Classic: off unless asked for, owner 12-30). */
-    var bookOn = true
+    var bookOn: Boolean get() = bookFor.isNotEmpty(); set(v) { bookFor = if (v) PieceColor.entries.toSet() else emptySet() }
+    /** With two players each side has its own choice (owner 12-30); who sees openings now. */
+    var bookFor: Set<PieceColor> = PieceColor.entries.toSet()
     /** Chosen in the opening book before the game, or at the first move. */
     var bookWant: String? = null; set(v) { if (v != field) { field = v; pageFor = "" } }
     /** The chosen opening is on the board: the choice is done. */
@@ -604,9 +606,9 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     /** Where each player stood in the book when this game was continued; null: a new game. */
     private var bookBefore: Map<PieceColor, Book.Place>? = null
     private val bookEnded = HashSet<PieceColor>()
-    private fun hasBook(side: PieceColor, on: Boolean = bookOn) = on && setup.mode != Mode.BATTLE && !isBot(side) && (setup.mode == Mode.CLASSIC || player(side).help.cards)
+    private fun hasBook(side: PieceColor, on: Boolean = side in bookFor) = on && setup.mode != Mode.BATTLE && !isBot(side) && (setup.mode == Mode.CLASSIC || player(side).help.cards)
     /** From the moves themselves, so a move that is taken back is taken back here too. Another start position has no book. */
-    private fun bookPlace(side: PieceColor, moves: List<PlayedMove> = game.moves, on: Boolean = bookOn): Book.Place? {
+    private fun bookPlace(side: PieceColor, moves: List<PlayedMove> = game.moves, on: Boolean = side in bookFor): Book.Place? {
         val book = Book.book ?: return null; if (!hasBook(side, on)) return null
         val first = moves.firstOrNull()?.fenBefore ?: game.position.fen
         if (lineOf(side) != null) return null

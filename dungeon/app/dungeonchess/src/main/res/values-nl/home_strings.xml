@@ -10,6 +10,15 @@
     <string name="board_screen_now">Je speelt op dit scherm</string>
     <string name="board_is_connected">%1$s verbonden</string>
     <string name="board_none">Geen bord gevonden</string>
+    <string name="board_found">%1$s gevonden. Verbinden...</string>
+    <string name="board_not_allowed">Het spel mag Bluetooth nog niet gebruiken.</string>
+    <string name="board_allow">Toestaan</string>
+    <string name="board_bluetooth_off">Bluetooth staat uit.</string>
+    <string name="board_turn_on">Zet aan</string>
+    <string name="board_location_off">Locatie staat uit.</string>
+    <string name="board_tip_location">Op deze Android-versie is een bord alleen te vinden met locatie aan.</string>
+    <string name="board_tip_on">Zet het bord aan en houd het dichtbij.</string>
+    <string name="board_tip_none">Staat het bord aan en is het opgeladen? Is het nog verbonden met een andere telefoon of app? Sluit die dan eerst.</string>
     <string name="menu_board">Bord: %1$s</string>
     <string name="menu_board_screen">dit scherm</string>
     <string name="menu_board_none">niet verbonden</string>

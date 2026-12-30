@@ -15,10 +15,10 @@ class MoveLine(private val context: Context) {
     fun long(r: Row): Float = listOfNotNull(r.piece, r.gone, r.becomes, r.with, r.check).let { l -> l.sumOf { (HIGH * PieceArt.wide(it)).toDouble() }.toFloat() + GAP * (l.size - 1) } +
         (r.from?.let { GAP + words.measureText(it.uppercase()) } ?: 0f) + (if (r.to.isEmpty()) 0f else 2 * GAP + ARROW + words.measureText(r.to.uppercase()))
     /** From [x0], around [y], in view pixels; [k]: view pixels for one of [long]. */
-    fun draw(c: Canvas, r: Row, x0: Float, y: Float, k: Float) {
+    fun draw(c: Canvas, r: Row, x0: Float, y: Float, k: Float, /** Of the squares. */ ink: Int = U.BONE) {
         var x = x0
         fun piece(q: Char, taken: Boolean = false, check: Boolean = false) { val s = HIGH * PieceArt.wide(q) * k; PieceArt.draw(c, context, q, x + s / 2, y, HIGH * k, taken, check); x += s + GAP * k }
-        fun say(t: String) { val w = words.measureText(t) * k; U.display(c, context, t, x + w / 2, y, LETTERS * k, U.BONE); x += w + GAP * k }
+        fun say(t: String) { val w = words.measureText(t) * k; U.display(c, context, t, x + w / 2, y, LETTERS * k, ink); x += w + GAP * k }
         piece(r.piece); if (r.to.isEmpty()) r.with?.let { piece(it) }
         r.from?.let { say(it.uppercase()) }
         if (r.to.isNotEmpty()) {
@@ -46,6 +46,8 @@ class MoveLineView(context: Context, private val size: Float, lead: String = "",
     private val t = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = U.atk(context, bold = true); textSize = U.px(letters); color = ink }
     /** Smaller where the words would not fit. */
     var lead = lead; set(v) { field = v; invalidate() }
+    /** The squares in another colour: dark on bronze. */
+    var squares = U.BONE; set(v) { if (v != field) { field = v; invalidate() } }
     fun set(r: MoveLine.Row, says: String) { contentDescription = says; if (r != row) { row = r; invalidate() } }
     override fun onDraw(c: Canvas) {
         val r = row ?: return; val w = (width - paddingLeft - paddingRight).toFloat(); val h = (height - paddingTop - paddingBottom).toFloat(); val x0 = paddingLeft.toFloat(); val y0 = paddingTop.toFloat()
@@ -59,6 +61,6 @@ class MoveLineView(context: Context, private val size: Float, lead: String = "",
             // As a marked square on the board looks.
             if (dot > 0f) { val m = base - t.textSize * 0.34f; box.set(lx, m - dot / 2, lx + dot, m + dot / 2); q.style = Paint.Style.FILL; q.color = sign; q.alpha = 77; c.drawRoundRect(box, dot * 0.15f, dot * 0.15f, q)
                 q.style = Paint.Style.STROKE; q.strokeWidth = dot * 0.16f; q.alpha = 255; c.drawRoundRect(box, dot * 0.15f, dot * 0.15f, q) } }
-        line.draw(c, r, x + beside, y, k)
+        line.draw(c, r, x + beside, y, k, squares)
     }
 }

@@ -6,14 +6,14 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.view.Gravity
 import android.widget.LinearLayout
-import io.github.excusemi.dungeonchess.Meaning
 import io.github.excusemi.dungeonchess.fx.ui21.MoveLine
 import io.github.excusemi.dungeonchess.fx.ui21.MoveLineView
+import io.github.excusemi.dungeonchess.fx.ui21.Painted
 import io.github.excusemi.dungeonchess.fx.ui21.PanelDrawable
 import io.github.excusemi.dungeonchess.fx.ui21.U
 import io.github.excusemi.dungeonchess.fx.ui21.kitText
 
-/** What the opening book shows: at most three answers under each other, or the next move alone. The one that is lit on the board has a white edge. */
+/** What the opening book shows: at most three answers under each other, or the next move alone. The one that is lit on the board is bronze, as everything that is chosen. */
 class BookRow(context: Context, /** Mockup pixels. */ private val wide: Int, /** On a phone: signs beside each other, the move and the name; why is told by whoever shows it ([onPick]). */ private val signs: Boolean = false) : LinearLayout(context) {
     private val moveWide = moveWide(wide)
     /** As large as fits in [lines] lines. */
@@ -26,8 +26,14 @@ class BookRow(context: Context, /** Mockup pixels. */ private val wide: Int, /**
     init { orientation = if (signs) HORIZONTAL else VERTICAL; contentDescription = "book_row" }
 
     private inner class Plate(l: Line, i: Int, high: Int) : LinearLayout(context) {
-        var lit = false; set(v) { if (v != field) { field = v; invalidate() } }
-        private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = U.px(5); color = Meaning.YOURS.screen }; private val box = RectF()
+        /** Turns to bronze and back in a moment, as softly as the light on the board goes to the next one. */
+        var lit = false; set(v) { if (v != field) { field = v; if (isLaidOut) android.animation.ValueAnimator.ofFloat(gold, if (v) 1f else 0f).run { fade?.cancel(); fade = this; duration = 220; addUpdateListener { gold = it.animatedValue as Float }; start() } else gold = if (v) 1f else 0f } }
+        private var fade: android.animation.ValueAnimator? = null
+        private var gold = 0f; set(v) { field = v; for ((t, c) in inks) { t.setTextColor(mix(c, Painted.DARK, v)); t.setShadowLayer(if (v > 0.5f) 0f else U.px(4), 0f, U.px(2), 0xCC000000.toInt()) }; moves.forEach { it.squares = mix(U.BONE, Painted.DARK, v) }; invalidate() }
+        private fun mix(a: Int, b: Int, k: Float) = android.animation.ArgbEvaluator().evaluate(k, a, b) as Int
+        private val inks = ArrayList<Pair<android.widget.TextView, Int>>(); private val moves = ArrayList<MoveLineView>()
+        private fun find(v: android.view.View) { if (v is MoveLineView) moves += v; if (v is android.widget.TextView) inks += v to v.currentTextColor; if (v is android.view.ViewGroup) for (i in 0 until v.childCount) find(v.getChildAt(i)) }
+        private val box = RectF()
         init {
             // Two beside each other and a long name: the move at the left, the name in up to three lines beside it. Never cut off ([full]).
             if (signs && lines.size > 1 && !oneLine(context, l.name, wide)) { orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; contentDescription = "book_$i"; background = PanelDrawable(); setPadding(U.ipx(8), U.ipx(2), U.ipx(8), U.ipx(6))
@@ -43,8 +49,13 @@ class BookRow(context: Context, /** Mockup pixels. */ private val wide: Int, /**
                 val two = l.one.isEmpty() && l.why.isEmpty() && words(l.name, 26..26, U.LIT, true, 1, "").paint.measureText(l.name) > U.ipx(room(wide))
                 addView(words(l.name, NAME downTo 22, U.LIT, true, if (two) 2 else 1, "book_name")); val one = l.one.firstNotNullOfOrNull { t -> words(t, WHY downTo 24, U.BONE, false, 1, "book_why").takeIf { it.paint.measureText(t) <= U.ipx(room(wide)) } }
                 if (one != null) addView(one) else if (l.why.isNotEmpty()) addView(words(l.why, WHY downTo 22, U.BONE, false, 2, "book_why")) }, LayoutParams(0, -2, 1f).apply { marginStart = U.ipx(14) }) }
+            find(this)
         }
-        override fun dispatchDraw(c: Canvas) { super.dispatchDraw(c); if (lit) { val d = U.px(5); box.set(d, d, width - d, height - d * 1.6f); c.drawRoundRect(box, U.px(10), U.px(10), edge) } }
+        override fun dispatchDraw(c: Canvas) {
+            if (gold > 0f) { box.set(0f, 0f, width.toFloat(), height.toFloat()); val e = U.px(6); val n = if (gold < 1f) c.saveLayerAlpha(box, (255 * gold).toInt()) else c.save()
+                box.inset(e, e); io.github.excusemi.dungeonchess.fx.ui21.chosenPlate(c, context, box); c.restoreToCount(n) }
+            super.dispatchDraw(c)
+        }
     }
 
     /** [turn]: lit on the board now. [pick]: touched, the others step back. [below]: under the answers. */

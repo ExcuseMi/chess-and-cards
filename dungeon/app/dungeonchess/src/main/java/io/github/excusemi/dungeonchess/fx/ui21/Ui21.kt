@@ -256,15 +256,21 @@ class ChoiceRow(context: Context, words: List<String>, sel: Int, private val siz
         val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         // A thin cut between two that are not chosen.
         for (i in 1 until labels.size) if (kotlin.math.abs(i - 0.5f - at) > 0.6f) { val cx = e[i]; p.color = 0xFF0A0909.toInt(); cv.drawRect(cx - U.px(1), y + U.px(6), cx + U.px(1), h - y - U.px(6), p); p.color = 0xFF5C5042.toInt(); cv.drawRect(cx + U.px(1), y + U.px(6), cx + U.px(2), h - y - U.px(6), p) }
-        // The dark seam, the painted bronze and its worn edge.
-        p.color = 0xFF090706.toInt(); cv.drawRoundRect(r.left - U.px(3), r.top - U.px(3), r.right + U.px(3), r.bottom + U.px(3), U.px(9), U.px(9), p)
-        U.raw(context, "ui_plate_bronze")?.let { b -> cv.save(); cv.clipPath(Path().apply { addRoundRect(r, U.px(7), U.px(7), Path.Direction.CW) })
-            val sw = (r.width() / U.u * 1.9f).toInt().coerceAtMost(b.width - 60); val sx = minOf(300, b.width - 30 - sw).coerceAtLeast(30); val sh = (r.height() / U.u * 2.3f).toInt().coerceAtMost(b.height - 52)
-            p.color = -1; cv.drawBitmap(b, Rect(sx, 26, sx + sw, 26 + sh), r, p); p.color = 0x70C89C58; cv.drawRect(r, p); cv.restore() }
-        p.style = Paint.Style.STROKE; p.strokeWidth = U.px(2); p.color = 0x90FFE2A0.toInt(); cv.drawRoundRect(r.left + U.px(1), r.top + U.px(1), r.right - U.px(1), r.bottom - U.px(1), U.px(6), U.px(6), p)
+        chosenPlate(cv, context, r)
         // Always the same letters, also where the carved capitals would fit (owner, 2026-12-30): these rows stand under each other.
         labels.forEachIndexed { i, l -> val on = kotlin.math.abs(at - i) < 0.5f; U.label(cv, context, l, (e[i] + e[i + 1]) / 2, h / 2 - U.px(1), U.px(size), e[i + 1] - e[i] - U.px(12), if (on) Painted.DARK else 0xFFE8D8B8.toInt(), plain = true) }
     }
+}
+
+/** The bright bronze of what is chosen, over [r]: calm enough for dark letters up to its edge. */
+fun chosenPlate(cv: Canvas, c: Context, r: RectF) {
+    val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    // The dark seam, the painted bronze and its worn edge.
+    p.color = 0xFF090706.toInt(); cv.drawRoundRect(r.left - U.px(3), r.top - U.px(3), r.right + U.px(3), r.bottom + U.px(3), U.px(9), U.px(9), p)
+    U.raw(c, "ui_plate_bronze")?.let { b -> cv.save(); cv.clipPath(Path().apply { addRoundRect(r, U.px(7), U.px(7), Path.Direction.CW) })
+        val sw = (r.width() / U.u * 1.9f).toInt().coerceAtMost(b.width - 60); val sx = minOf(300, b.width - 30 - sw).coerceAtLeast(30); val sh = (r.height() / U.u * 2.3f).toInt().coerceAtMost(b.height - 52)
+        p.color = -1; cv.drawBitmap(b, Rect(sx, 26, sx + sw, 26 + sh), r, p); p.color = 0x70C89C58; cv.drawRect(r, p); cv.restore() }
+    p.style = Paint.Style.STROKE; p.strokeWidth = U.px(2); p.color = 0x90FFE2A0.toInt(); cv.drawRoundRect(r.left + U.px(1), r.top + U.px(1), r.right - U.px(1), r.bottom - U.px(1), U.px(6), U.px(6), p)
 }
 
 /**

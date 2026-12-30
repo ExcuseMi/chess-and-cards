@@ -135,6 +135,15 @@ class BookTest {
         y.dg.bookOn = true; assertTrue("continued with it off", y.answers().isNotEmpty())
     }
 
+    /** With two players White and Black choose for themselves (owner, 12-30). */
+    @Test fun eachSideForItself() {
+        for (on in listOf(PieceColor.WHITE, PieceColor.BLACK)) for (m in listOf(Mode.ALLIES, Mode.CLASSIC)) { val x = sim(mode = m); x.dg.bookFor = setOf(on)
+            for (u in listOf("", "e2e4", "e7e5", "g1f3")) { if (u.isNotEmpty()) x.go(u); assertEquals("$m $on after $u", x.dg.sideToMove == on, x.answers().isNotEmpty()) } }
+        // Turned on for the other side later: its place in the book was kept.
+        val y = sim(); y.dg.bookFor = setOf(PieceColor.WHITE); y.go("e2e4", "e7e5", "g1f3"); assertEquals(emptyList<String>(), y.answers()); y.dg.bookFor = Book.SIDES[3]; assertTrue(y.answers().isNotEmpty())
+        assertEquals(listOf(emptySet(), setOf(PieceColor.WHITE), setOf(PieceColor.BLACK), setOf(PieceColor.WHITE, PieceColor.BLACK)), Book.SIDES)
+    }
+
     @Test fun aGambitIsAChoice() { val x = sim(); x.go("d2d4", "d7d5", "c2c4"); assertEquals(listOf("d5c4", "e7e6"), x.answers()); val y = sim(); y.go("e2e4", "e7e5", "f2f4"); assertEquals(listOf("e5f4", "f8c5"), y.answers()) }
 
     @Test fun takenBack() {
