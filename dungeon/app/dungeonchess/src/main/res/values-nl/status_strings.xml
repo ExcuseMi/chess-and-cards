@@ -116,6 +116,8 @@
     <string name="status_loose_trade_info">Losse stukken: beschermd, maar bij een ruil verlies je meer.</string>
     <string name="status_loose_his">Kun je slaan</string>
     <string name="status_loose_his_info">Losse stukken: dit stuk kun je slaan en dan win je iets.</string>
+    <string name="status_true_colors">Hoe goed de zet is</string>
+    <string name="status_true_colors_info">Kleur bekennen: van groen, de beste, via geel naar rood, een blunder.</string>
     <string name="about_colours">Van links naar rechts: rood, groen, blauw, wit, roze, paars, lichtblauw, geel. Daaronder: paars naast blauw.</string>
     <string name="light_test">Lichttest</string>
     <string name="light_ask">Licht %1$d van %2$d: %3$s.\nIs het rustig en blijft de ring heel?</string>

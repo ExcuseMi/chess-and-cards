@@ -19,6 +19,9 @@ class HandSteadyTest {
             plays += s.events.filter { it.e.id == Ev.CARD_SWAP }.map { it.e.data["card"].toString() }
             // Fire Dragon: a card of the other burns or changes hands.
             plays += s.events.filter { it.e.id == "dragon_burn" || it.e.id == "dragon_steal" }.map { it.e.data["card"].toString() }
+            // A move taken back returns Pick a Card, and what it fetched goes back to the pile.
+            val picked = HashMap<Any?, String>()
+            for (x in s.events) if (x.e.id == "card_picked") picked[x.e.side] = x.e.data["card"].toString() else if (x.e.id == "card_back" && x.e.data["card"].toString() == CardType.PICK_A_CARD.id) picked.remove(x.e.side)?.let { plays += it }
             for (k in gone.toSet()) assertTrue("seed $seed two=$two: $k gone ${gone.count { it == k }}, played $plays", gone.count { it == k } <= plays.count { it.equals(k.id, true) || it.equals(k.name, true) })
             played += plays.size; flips += s.greyFlips; calm += s.greyCalm; odd += s.greyOdd; moves += s.dg.game.moves.size
         }

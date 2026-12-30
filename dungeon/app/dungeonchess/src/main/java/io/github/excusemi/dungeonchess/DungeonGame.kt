@@ -45,6 +45,8 @@ interface Host {
     fun background(block: () -> Unit)
     /** Short work off the screen's thread that must not wait for Maia: what the cards can say. */
     fun check(block: () -> Unit) = background(block)
+    /** What the side to move may expect after each of its moves, by a program that calculates; not on the screen's thread. Null: there is none here. */
+    fun worth(p: ChessPosition): Map<String, Float>? = null
     fun changed()
     fun fx(): GameFx
     /** Maia's move is on the LEDs (the automation hook moves the emulator's pieces). */
@@ -751,6 +753,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             o.put("prey", org.json.JSONObject().put("side", c.name).put("ply", f.ply).put("uci", k.move.uci).put("kind", k.kind.name).put("at", org.json.JSONArray(k.targets)).put("gain", k.gain)) }
         hintNow?.let { if (it.ply == pliesPlayed) it.keep(marks, note?.msg) }
         o.put("hints", org.json.JSONArray(hintsNow().filter { it.lit != null }.map { h -> org.json.JSONObject().put("card", h.card.id).put("side", h.side.name).put("marks", org.json.JSONArray(h.lit!!.map { it.save() })).apply { h.line?.let { put("line", it.save()) } } }))
+        colored()?.let { c -> o.put("colors", org.json.JSONObject(c.of as Map<*, *>)) }
         question?.let { o.put("question", it.side.name) }
     }
 
@@ -784,6 +787,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         if (expected != null) return
         val side = sideToMove
         o.optJSONObject("doors")?.let { d -> val l = d.getJSONArray("moves").let { a -> (0 until a.length()).mapNotNull { game.option(a.getString(it)) } }; if (l.size == 3) doors = Doors(l, d.optInt("best"), pliesPlayed) }
+        o.optJSONObject("colors")?.let { c -> colors = Colored(side, pliesPlayed, c.keys().asSequence().associateWith { c.getInt(it) }) }
         o.optJSONArray("hints")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).let { h ->
             val card = CardType.entries.firstOrNull { it.id == h.optString("card") } ?: return@let; if (card == CardType.AMBUSH || h.optString("side") != side.name) return@let
             if (card == CardType.THREE_DOORS) { doors?.let { openDoors(side, it) }; return@let }
@@ -2618,7 +2622,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             CardType.SEER -> now.any { it.card == CardType.SEER || it.card == CardType.ADVISOR }
             CardType.ADVISOR -> now.any { it.card == CardType.ADVISOR }
             CardType.THREE_DOORS -> move != null || now.any { it.card == card }
-            CardType.SPY, CardType.DOUBLE_OR_NOTHING, CardType.CRYSTAL_BALL, CardType.TRACKER, CardType.SECOND_OPINION, CardType.LOOSE_PIECES -> now.any { it.card == card }
+            CardType.SPY, CardType.DOUBLE_OR_NOTHING, CardType.CRYSTAL_BALL, CardType.TRACKER, CardType.SECOND_OPINION, CardType.LOOSE_PIECES, CardType.TRUE_COLORS -> now.any { it.card == card }
             CardType.FREE_LUNCH -> now.any { it.card == card } || move != null && move == known(side)?.lunch?.uci
             CardType.PITCHFORK -> now.any { it.card == card } || move != null && move == known(side)?.fork?.move?.uci
             CardType.DANGER_SENSE, CardType.STABLE_BOY, CardType.MOAT -> now.any { it.card == card }
@@ -2646,7 +2650,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             CardType.MARCHING_ORDERS -> if (marchLeft.getValue(side) > 0) return Msg("no_use_marching_orders_on") else if (marchers(side).isEmpty()) return Msg("no_use_marching_orders")
             CardType.PAYDAY -> return if (payLeft.getValue(side) > 0) Msg("no_use_payday") else null
             CardType.TREASURE_CHEST -> return chestWhy(side)
-            CardType.LOOSE_PIECES -> return null
+            CardType.LOOSE_PIECES, CardType.TRUE_COLORS -> return null
             CardType.PICK_A_CARD -> return if (pickable(side, hands.getValue(side).let { it.mana - it.price(card) }).size < PICKS) Msg("no_use_pick_a_card") else null
             CardType.BIGGER_POUCH -> return if (hands.getValue(side).manaMax >= rules.gemsMost) Msg("no_use_bigger_pouch", rules.gemsMost) else null
             CardType.ARMOUR, CardType.HASTE, CardType.RESURRECT, CardType.LUCKY_THROW, CardType.SECOND_CHANCE, CardType.DUEL, CardType.WOLVERINE, CardType.RAM, CardType.HAWK, CardType.TELEPORT, CardType.BUNNY_HOP, CardType.FREEZE,
@@ -2764,6 +2768,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             CardType.MARCHING_ORDERS -> { marchLeft[side] = rules.marchTurns; land(side, card) {} }
             CardType.PAYDAY -> { payLeft[side] = rules.payTurns; payGot[side] = 0; land(side, card) {} }
             CardType.LOOSE_PIECES -> { answering = true; land(side, card) { answering = false; showLoose(side) } }
+            CardType.TRUE_COLORS -> { answering = true; val e = epoch; val pos = game.position; land(side, card) { trueColors(side, pos, e) } }
             CardType.PICK_A_CARD -> { answering = true; val e = epoch; val pos = game.position; land(side, card) { withCards(side) { if (!moved(pos, side, card, e)) layPick(side) } } }
             CardType.BIGGER_POUCH -> { val own = ownMoves(side); land(side, card) { growPouch(side, own) } }
             CardType.AMBUSH -> throwDice(side, card) { r -> fox(side, r).let { f -> say(side, f.turns?.let { Msg("res_ambush", it) } ?: Msg("res_ambush_all"), 5000) }; if (side == sideToMove) hunt(side) }
@@ -2978,6 +2983,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             CardType.ADVISOR -> Msg(if (play?.whole == true || plays.lastOrNull { it.card == card }?.whole == true) "task_advisor" else "task_advisor_piece")
             CardType.TREASURE_CHEST -> Msg("task_treasure", rules.chestGems)
             CardType.LOOSE_PIECES -> looseNow(side)
+            CardType.TRUE_COLORS -> Msg(if (shades().isEmpty()) "task_true_colors" else "true_colors_up").takeIf { colored() != null }
             CardType.BIGGER_POUCH -> Msg("task_bigger_pouch", hands.getValue(side).manaMax)
             CardType.FIRE_DRAGON, CardType.DOUBLE_OR_NOTHING -> Msg("task_move")
             else -> null
@@ -3336,6 +3342,27 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         val (yours, his) = loose(side); emit("hint_shown", side, "card" to CardType.LOOSE_PIECES.id, "yours" to yours.size, "his" to his.size)
         hint(side, CardType.LOOSE_PIECES) { marks = light(yours.filter { !it.trade }.map { it.square }, Status.LOOSE_YOURS.color) + light(yours.filter { it.trade }.map { it.square }, Status.LOOSE_TRADE.color) + light(his.map { it.square }, Status.LOOSE_HIS.color) }
     }
+
+    // True Colors
+    /** The shade of every move of [side] at [ply]. */
+    private class Colored(val side: PieceColor, val ply: Int, val of: Map<String, Int>)
+    private var colors: Colored? = null
+    private fun colored() = colors?.takeIf { it.side == sideToMove && it.ply == pliesPlayed && hintsNow().any { h -> h.card == CardType.TRUE_COLORS } }
+    private fun trueColors(side: PieceColor, pos: ChessPosition, e: Int) {
+        status = Msg("moment"); host.changed()
+        host.background {
+            // Without Stockfish: the network's idea of the board after each move.
+            val w = runCatching { host.worth(pos) }.getOrNull()?.takeIf { it.size == pos.legalMoves.size } ?: pos.legalMoves.associate { m -> val p = pos.play(m)
+                m.uci to if (p.isCheckmate) 1f else if (p.legalMoves.isEmpty()) .5f else 1 - analyzeSafe(p, rules.evalElo).expected }
+            host.post(0) { if (epoch != e || !answering) return@post
+                answering = false; status = Msg("none")
+                if (game.position.fen == pos.fen && ended == null) { colors = Colored(side, pliesPlayed, Shades.of(w)); hint(side, CardType.TRUE_COLORS) { marks = emptyList() }; emit("hint_shown", side, "card" to CardType.TRUE_COLORS.id) }
+                showHands(); host.changed() }
+        }
+    }
+    /** The squares of the piece in the hand in their colours; empty without the card. Of several moves to one square (a promotion) the best. */
+    fun shades(): Map<String, Int> { val c = colored() ?: return emptyMap(); val l = game.liftedPiece ?: return emptyMap()
+        return l.targetSquares.mapNotNull { sq -> game.options.filter { it.from == l.sourceSquare && (it.to == sq || it.rook == sq) }.mapNotNull { c.of[it.uci] }.minOrNull()?.let { sq to Shades.STATUS[it].color } }.toMap() }
 
     // Pick a Card
     /** The cards that may lie there for [side] with [gems] left: not in the hand, and good for something now. */
@@ -3884,6 +3911,8 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         if (game.phase == OtbPhase.SETUP || game.setupDifferences.isNotEmpty() || game.liftedPiece != null || game.illegal != null) {
             // Lifting Maia's piece (or a hinted one) keeps its "put here" square on top of the lift layer (code review 2).
             game.liftedPiece?.let { l -> shieldTargets(l.sourceSquare, l.targetSquares).forEach { base[BoardFen.index(it)] = Colors.HANGING } }
+            // True Colors knows more than the shield.
+            if (game.illegal == null) for ((sq, c) in shades()) base[BoardFen.index(sq)] = c
             game.liftedPiece?.let { l ->
                 marks.firstOrNull { it.from == l.sourceSquare }?.let { m ->
                     base[BoardFen.index(m.to)] = if (m.color == Colors.BOT) Status.BOT_TO.color else m.color

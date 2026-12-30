@@ -52,10 +52,10 @@ On the Air the lights have one colour, so your phone shows the coloured board.
 <a href="CARDS.md"><img src="pictures/cards/shield.webp" width="150" alt="Shield"></a>
 <a href="CARDS.md"><img src="pictures/cards/three_choices.webp" width="150" alt="Three Choices"></a>
 <a href="CARDS.md"><img src="pictures/cards/ambush.webp" width="150" alt="Ambush"></a>
-<a href="CARDS.md"><img src="pictures/cards/bigger_pouch.webp" width="150" alt="Bigger Pouch"></a>
+<a href="CARDS.md"><img src="pictures/cards/true_colors.webp" width="150" alt="True Colors"></a>
 </p>
 
-**[See all fifteen cards and what they do](CARDS.md)**
+**[See all sixteen cards and what they do](CARDS.md)**
 
 ## Good to know
 

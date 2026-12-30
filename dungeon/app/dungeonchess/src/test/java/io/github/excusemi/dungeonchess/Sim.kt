@@ -77,6 +77,9 @@ class Sim(val setup: GameSetup, val engine: Engine, seed: Int, val rules: Rules 
     /** Whether this runs off the screen's thread. */
     var inBack = false; private set
     private fun back(block: () -> Unit): () -> Unit = { inBack = true; try { block() } finally { inBack = false } }
+    /** What a calculating program would say (tests); null: the engine does it. */
+    var calc: ((io.github.excusemi.evo.chesscore.ChessPosition) -> Map<String, Float>)? = null
+    override fun worth(p: io.github.excusemi.evo.chesscore.ChessPosition) = calc?.invoke(p)
     override fun background(block: () -> Unit) { workerFree = maxOf(time, workerFree) + latency; jobs += Job(workerFree, n++, back(block)) }
     var checkMs = 100L
     override fun check(block: () -> Unit) { jobs += Job(time + checkMs, n++, back(block)) }

@@ -184,7 +184,7 @@ data class Rules(
     val cardCosts: Map<CardType, Int> = mapOf(CardType.SEER to 2, CardType.DANGER_SENSE to 1, CardType.HOURGLASS to 2,
         CardType.ADVISOR to 4, CardType.SHIELD to 2, CardType.TIME_TRAVELLER to 5,
         CardType.AMBUSH to 3, CardType.SPY to 2, CardType.THREE_DOORS to 2, CardType.MARCHING_ORDERS to 1, CardType.CRYSTAL_BALL to 2, CardType.FIRE_DRAGON to 1, CardType.DOUBLE_OR_NOTHING to 0, CardType.TRACKER to 1, CardType.SECOND_OPINION to 2, CardType.PAYDAY to 1,
-        CardType.LOOSE_PIECES to 1, CardType.PICK_A_CARD to 1, /** In a hand: a full pouch ([Hand.price]). */ CardType.BIGGER_POUCH to 5,
+        CardType.LOOSE_PIECES to 1, CardType.PICK_A_CARD to 1, /** In a hand: a full pouch ([Hand.price]). */ CardType.BIGGER_POUCH to 5, CardType.TRUE_COLORS to 3,
         CardType.FREE_LUNCH to 2, CardType.STABLE_BOY to 1, CardType.PITCHFORK to 3, CardType.MOAT to 2,
         CardType.ARMOUR to 2, CardType.HASTE to 2, /** At least: a pawn. [raisePrice] */ CardType.RESURRECT to 1,
         CardType.DUEL to 2, CardType.WOLVERINE to 4, CardType.RAM to 2, CardType.HAWK to 3, CardType.TELEPORT to 3, CardType.BUNNY_HOP to 2, CardType.FREEZE to 3, CardType.SPEAR to 1, CardType.BODYGUARD to 4,
@@ -206,7 +206,7 @@ data class Rules(
     /** In Learner Maia starts with fewer cards than her pupil and gets a new one less often (own moves); this is said beside her cards. */
     val learnerBotStart: Int = 2, val learnerBotDraw: Int = 8, val learnerBotEarns: Boolean = false,
     /** Cards that can do nothing for Maia are not in her deck: taking a move back would only undo the player's own. */
-    val botNever: List<CardType> = listOf(CardType.TIME_TRAVELLER, CardType.SPY, CardType.CRYSTAL_BALL, CardType.TRACKER, CardType.SECOND_OPINION, CardType.LOOSE_PIECES, CardType.PICK_A_CARD, CardType.BIGGER_POUCH),
+    val botNever: List<CardType> = listOf(CardType.TIME_TRAVELLER, CardType.SPY, CardType.CRYSTAL_BALL, CardType.TRACKER, CardType.SECOND_OPINION, CardType.LOOSE_PIECES, CardType.PICK_A_CARD, CardType.BIGGER_POUCH, CardType.TRUE_COLORS),
     /** No pouch gets bigger than this. */
     val gemsMost: Int = 10,
     /** So many draws the two cards that were not chosen stay away ([CardType.PICK_A_CARD]). */
@@ -240,7 +240,7 @@ data class Rules(
         CardType.ADVISOR to 20, CardType.SHIELD to 16, CardType.HOURGLASS to 8, CardType.TREASURE_CHEST to 12,
         CardType.AMBUSH to 22, CardType.SPY to 18, CardType.THREE_DOORS to 18, CardType.MARCHING_ORDERS to 14, CardType.CRYSTAL_BALL to 12, CardType.FIRE_DRAGON to 12, CardType.DOUBLE_OR_NOTHING to 10,
         CardType.SECOND_OPINION to 14, CardType.PAYDAY to 14,
-        CardType.LOOSE_PIECES to 14, CardType.PICK_A_CARD to 14, CardType.BIGGER_POUCH to 14,
+        CardType.LOOSE_PIECES to 14, CardType.PICK_A_CARD to 14, CardType.BIGGER_POUCH to 14, CardType.TRUE_COLORS to 12,
         // Measured, and left out (LEARN-WHY).
         CardType.TRACKER to 0,
         // The seven they replaced (0.6.2) come in no deck any more.

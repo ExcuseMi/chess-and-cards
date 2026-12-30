@@ -26,7 +26,7 @@ object CardInfo {
     val IDS = arrayOf("seer", "danger_sense", "advisor", "shield", "hourglass", "time_traveller", "free_lunch", "stable_boy", "pitchfork", "moat",
         "armour", "haste", "resurrect", "lucky_throw", "second_chance", "treasure_chest",
         "ambush", "spy", "three_doors", "marching_orders", "crystal_ball", "fire_dragon", "double_or_nothing",
-        "duel", "wolverine", "ram", "hawk", "teleport", "bunny_hop", "freeze", "spear", "bodyguard", "rescue", "pegasus", "nine_lives", "porcupine", "tracker", "second_opinion", "payday", "loose_pieces", "pick_a_card", "bigger_pouch")
+        "duel", "wolverine", "ram", "hawk", "teleport", "bunny_hop", "freeze", "spear", "bodyguard", "rescue", "pegasus", "nine_lives", "porcupine", "tracker", "second_opinion", "payday", "loose_pieces", "pick_a_card", "bigger_pouch", "true_colors")
     // As printed on the serious card art (cards_serious.py FACES): advisor and shield rare, hourglass common.
     val TIERS = arrayOf(Tier.COMMON, Tier.COMMON, Tier.RARE, Tier.RARE, Tier.COMMON, Tier.EPIC, Tier.COMMON, Tier.COMMON, Tier.RARE, Tier.RARE,
         Tier.COMMON, Tier.RARE, Tier.EPIC, Tier.COMMON, Tier.RARE, Tier.COMMON,
@@ -48,7 +48,7 @@ enum class Metal(vararg val ramp: Int) {
             CardType.AMBUSH, CardType.THREE_DOORS, CardType.DOUBLE_OR_NOTHING, CardType.HASTE, CardType.RAM, CardType.BUNNY_HOP, CardType.SPEAR, CardType.PEGASUS -> COPPER
             CardType.SHIELD, CardType.LUCKY_THROW, CardType.BODYGUARD, CardType.RESCUE, CardType.NINE_LIVES, CardType.PORCUPINE -> JADE
             CardType.FIRE_DRAGON, CardType.RESURRECT, CardType.WOLVERINE, CardType.DUEL -> EMBER
-            CardType.SPY, CardType.CRYSTAL_BALL, CardType.ARMOUR, CardType.FREEZE, CardType.HAWK, CardType.TELEPORT, CardType.LOOSE_PIECES -> IRON
+            CardType.SPY, CardType.CRYSTAL_BALL, CardType.ARMOUR, CardType.FREEZE, CardType.HAWK, CardType.TELEPORT, CardType.LOOSE_PIECES, CardType.TRUE_COLORS -> IRON
             CardType.TREASURE_CHEST, CardType.MARCHING_ORDERS, CardType.PAYDAY, CardType.BIGGER_POUCH -> GOLD
             else -> IVORY
         }

@@ -125,7 +125,7 @@ class CardAnswers(private val at: ChessPosition, val side: PieceColor, /** Battl
     /** Whether [card] can say or do something. */
     fun useful(card: CardType): Boolean = when (card) {
         CardType.SEER, CardType.ADVISOR, CardType.HOURGLASS, CardType.SHIELD, CardType.TIME_TRAVELLER, CardType.TREASURE_CHEST,
-        CardType.AMBUSH, CardType.CRYSTAL_BALL, CardType.FIRE_DRAGON, CardType.DOUBLE_OR_NOTHING, CardType.SECOND_OPINION, CardType.PAYDAY, CardType.LOOSE_PIECES, CardType.PICK_A_CARD, CardType.BIGGER_POUCH -> true
+        CardType.AMBUSH, CardType.CRYSTAL_BALL, CardType.FIRE_DRAGON, CardType.DOUBLE_OR_NOTHING, CardType.SECOND_OPINION, CardType.PAYDAY, CardType.LOOSE_PIECES, CardType.PICK_A_CARD, CardType.BIGGER_POUCH, CardType.TRUE_COLORS -> true
         CardType.TRACKER -> scent
         // In check there is no "if you do nothing".
         CardType.SPY -> !(at.inCheck && at.sideToMove == side)

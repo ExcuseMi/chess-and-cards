@@ -194,6 +194,7 @@
     <string name="card_loose_pieces">Losse stukken</string>
     <string name="card_pick_a_card">Kies een kaart</string>
     <string name="card_bigger_pouch">Grotere buidel</string>
+    <string name="card_true_colors">Kleur bekennen</string>
     <string name="card_crystal_ball">Glazen bol</string>
     <string name="card_second_opinion">Tweede mening</string>
     <string name="card_fire_dragon">Vuurdraak</string>
@@ -208,6 +209,7 @@
     <string name="card_help_loose_pieces">light|[red] Jouw stukken die niemand beschermt.\nlight|[orange] Beschermd, maar je verliest de ruil.\nlight|[green] Stukken die jij kunt slaan.</string>
     <string name="card_help_pick_a_card">light|Er liggen drie kaarten op tafel.\ncheck|Kies er een. Die komt in je hand.</string>
     <string name="card_help_bigger_pouch">gem|Betaal al je edelstenen.\nplus|Er past 1 edelsteen meer in je buidel, tot 10.\nnext|Elke tweede beurt krijg je er 1 extra.</string>
+    <string name="card_help_true_colors">knight|Pak een stuk op, welk je maar wilt.\nlight|De velden lopen van [green] goed naar [red] slecht.\nundo|Zet het terug en probeer een ander. Na je zet is het voorbij.</string>
     <string name="card_help_crystal_ball">knight|Probeer een zet.\nlight|Je ziet wat {boss} dan doet.\nundo|Til het stuk op. Zelfde veld: speel hem. Oude veld: neem terug.</string>
     <string name="card_help_second_opinion">knight|Doe je zet.\nlight|De weegschaal zegt: goed, prima, of kijk nog eens.\nundo|Kijk nog eens? Dan mag je hem één keer terugnemen.</string>
     <string name="card_help_fire_dragon">fire|Een kaart van de ander verbrandt.\ndie|Welke kaart brandt, is geluk.</string>
@@ -219,6 +221,7 @@
     <string name="bot_help_loose_pieces">{Boss} gebruikt deze kaart niet.</string>
     <string name="bot_help_pick_a_card">{Boss} gebruikt deze kaart niet.</string>
     <string name="bot_help_bigger_pouch">{Boss} gebruikt deze kaart niet.</string>
+    <string name="bot_help_true_colors">{Boss} gebruikt deze kaart niet.</string>
     <string name="bot_help_three_doors">{Boss} ziet drie zetten en kiest er één. Eén ervan is de beste.</string>
     <string name="bot_help_marching_orders">{Boss} krijgt 3 beurten lang een edelsteen voor elk stuk dat hij naar buiten brengt.</string>
     <string name="bot_help_payday">{Boss} krijgt 3 beurten lang edelstenen voor elk stuk dat hij slaat.</string>
@@ -251,6 +254,8 @@
     <string name="msg_res_marching_orders">Mars! %1$d beurten: een edelsteen voor elk stuk dat je naar buiten brengt.</string>
     <string name="msg_res_payday">Betaaldag! %1$d beurten: elk stuk dat je slaat geeft edelstenen.</string>
     <string name="msg_loose_none">Er staat niets los.</string>
+    <string name="msg_task_true_colors">[green] beste [lime] goed [yellow] matig [orange] fout [red] blunder. Pak een stuk op.</string>
+    <string name="msg_true_colors_up">[green] beste [lime] goed [yellow] matig [orange] fout [red] blunder</string>
     <string name="msg_loose_both">%1$s. %2$s.</string>
     <string name="msg_loose_yours">[red] Jouw %1$s</string>
     <string name="msg_loose_all">%1$s. %2$s. %3$s.</string>
@@ -339,6 +344,7 @@
     <string name="card_face_loose_pieces">Toont elk los stuk</string>
     <string name="card_face_pick_a_card">Kies een van drie kaarten</string>
     <string name="card_face_bigger_pouch">Plek voor een edelsteen meer</string>
+    <string name="card_face_true_colors">Toont hoe goed elke zet is</string>
     <string name="card_face_crystal_ball">Probeer een zet, zie het antwoord</string>
     <string name="card_face_second_opinion">Doe je zet en hoor hoe goed hij is</string>
     <string name="card_face_fire_dragon">Verbrandt een kaart van de ander</string>

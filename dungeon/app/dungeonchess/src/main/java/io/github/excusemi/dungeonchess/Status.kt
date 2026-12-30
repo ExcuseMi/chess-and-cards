@@ -80,15 +80,21 @@ enum class Status(val id: String, val color: Int, val pattern: Pattern, val onLe
     /** Yours, protected, but the trade costs you. */
     LOOSE_TRADE("loose_trade", Meaning.WARN.led, Pattern.STEADY, icon = "status_threat_undefended"),
     LOOSE_HIS("loose_his", Meaning.GOOD.nuance(6), Pattern.STEADY, icon = "status_hint"),
+    /** True Colors: where the piece in the hand may go, from the best to the worst ([Shades]). */
+    SHADE_1("true_colors", Meaning.GOOD.nuance(9), Pattern.STEADY, icon = "status_hint"),
+    SHADE_2("true_colors", Meaning.LIME.led, Pattern.STEADY, icon = "status_hint"),
+    SHADE_3("true_colors", Meaning.C.nuance(8), Pattern.STEADY, icon = "status_hint"),
+    SHADE_4("true_colors", Meaning.WARN.nuance(4), Pattern.STEADY, icon = "status_hint"),
+    SHADE_5("true_colors", Meaning.DANGER.nuance(11), Pattern.STEADY, icon = "status_hint"),
     ;
 
     /** The status this one is only another colour of: one chip and one line of explanation for all. */
-    val same: Status get() = when (this) { ATTACKER_2, ATTACKER_3 -> ATTACKER; AREA_2, AREA_3 -> DANGER_AREA; BACK_BLACK -> BACK_WHITE; SLEEPER_2, SLEEPER_3, WAKE, WAKE_2, WAKE_3 -> SLEEPER; DOOR_2, DOOR_3 -> DOOR; else -> this }
+    val same: Status get() = when (this) { ATTACKER_2, ATTACKER_3 -> ATTACKER; AREA_2, AREA_3 -> DANGER_AREA; BACK_BLACK -> BACK_WHITE; SLEEPER_2, SLEEPER_3, WAKE, WAKE_2, WAKE_3 -> SLEEPER; DOOR_2, DOOR_3 -> DOOR; SHADE_2, SHADE_3, SHADE_4, SHADE_5 -> SHADE_1; else -> this }
 
     /** Only in Battle. */
     val battle get() = this in setOf(FIGHT_GOOD, FIGHT_FAIR, FIGHT_POOR, FIGHT_LAND, BACK_WHITE, BACK_BLACK, ARMOUR, RAISE, NINE_LIVES, PORCUPINE, FREEZE)
     /** The help that is off in Battle, so its help page leaves them out. */
-    val help get() = this in setOf(THREAT_RED, THREAT_LOWER, DANGER_ROW, GUARD, HINT_PIECE, HINT_MOVE, DANGER_AREA, SLEEPER, MARCH, LOOSE_YOURS, LOOSE_TRADE, LOOSE_HIS)
+    val help get() = this in setOf(THREAT_RED, THREAT_LOWER, DANGER_ROW, GUARD, HINT_PIECE, HINT_MOVE, DANGER_AREA, SLEEPER, MARCH, LOOSE_YOURS, LOOSE_TRADE, LOOSE_HIS, SHADE_1, SHADE_2, SHADE_3, SHADE_4, SHADE_5)
 
     /** Dimmer than its piece: on the drawn board too. */
     val soft get() = same == DANGER_AREA || this in setOf(LEGAL, WAKE, WAKE_2, WAKE_3)

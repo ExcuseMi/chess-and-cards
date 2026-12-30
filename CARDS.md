@@ -1,6 +1,6 @@
 # The cards
 
-Fifteen cards for Card Chess. None of them changes the rules of chess. You pay with gems, which you earn while you play. The blue stone on a card shows its price.
+Sixteen cards for Card Chess. None of them changes the rules of chess. You pay with gems, which you earn while you play. The blue stone on a card shows its price.
 
 [Back to the front page](README.md)
 
@@ -23,6 +23,7 @@ The card helps, you decide.
 | <img src="pictures/cards/advisor.webp" width="150" alt="Advisor"> | **Advisor** | 4 | Roll the die. 1 to 9: you see which piece to move. 10 or more: you see the whole move. 20: you also get the card and its gems back. |
 | <img src="pictures/cards/three_choices.webp" width="150" alt="Three Choices"> | **Three Choices** | 2 | Three frogs each show a move. Play one of them, or your own move. Then you see which one was the best. |
 | <img src="pictures/cards/second_opinion.webp" width="150" alt="Second Opinion"> | **Second Opinion** | 2 | Make your move and hear how good it is: good, fine, or look again. Then you may take it back once. |
+| <img src="pictures/cards/true_colors.webp" width="150" alt="True Colors"> | **True Colors** | 3 | For this turn, every piece you pick up shows its squares from green (good) over yellow to red (a blunder). Put it back and try another. |
 
 ## Cards that stay on the table
 

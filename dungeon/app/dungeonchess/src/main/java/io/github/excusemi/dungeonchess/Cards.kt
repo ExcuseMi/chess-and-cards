@@ -67,7 +67,10 @@ enum class CardType(val id: String, val rarity: Rarity, val clockOnly: Boolean =
     /** Three cards on the table: the chosen one takes the place of this one in the hand. */
     PICK_A_CARD("pick_a_card", Rarity.COMMON),
     /** A full pouch buys one place more, up to [Rules.gemsMost], and an extra gem every second own turn. */
-    BIGGER_POUCH("bigger_pouch", Rarity.RARE);
+    BIGGER_POUCH("bigger_pouch", Rarity.RARE),
+    // 0.15.18.
+    /** This turn every piece you pick up shows how good each of its squares is ([Shades]). */
+    TRUE_COLORS("true_colors", Rarity.RARE);
 
     /** Only Maia's next move can be known: never dealt when two people play. */
     val botOnly get() = this == SPY || this == CRYSTAL_BALL

@@ -61,7 +61,7 @@ class RulesTest {
 
     @Test fun cardCosts() {
         val r = Rules()
-        assertEquals(listOf(4, 2, 2, 1, 3, 2, 2, 1, 2, 0, 2, 1, 1, 1, 5), r.deck(false, true).map { r.cost(it) })
+        assertEquals(listOf(4, 2, 2, 1, 3, 2, 2, 1, 2, 0, 2, 1, 1, 1, 5, 3), r.deck(false, true).map { r.cost(it) })
         val h = Hand(Help(manaStart = 3, manaMax = 5), r)
         h.add(CardType.ADVISOR); h.add(CardType.HOURGLASS)
         assertNull("advisor costs 4", h.play(0)); assertEquals(Msg("gems_short", "card_advisor", 2, 2), h.short(CardType.ADVISOR)); assertEquals("on his turn the next gem is nearer", Msg("gems_short_soon", "card_advisor", 2), h.short(CardType.ADVISOR, mine = false)); assertNull(h.short(CardType.SEER))

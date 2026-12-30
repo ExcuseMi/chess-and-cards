@@ -15,6 +15,7 @@
 | card_loose_pieces | played: two pecks on a wooden piece, it rocks and stands still; the owner has not heard it yet | made for this app (`src/sound_cards3.py`), no recording |
 | card_pick_a_card | played: three cards turn over; not heard yet | same |
 | card_bigger_pouch | played: leather stretches, a gem falls in; not heard yet | same |
+| card_true_colors | played: feathers rustle open like a fan; not heard yet | made for this app (`src/sound_colors.py`), no recording |
 | card_shield | played, and at every warning it gives | Freesound 370203 nekoninja, CC0 |
 | card_fire_dragon | a card burns | Freesound 323496 Spennnyyy, CC0 |
 | card_crystal_ball | the answer appears (chime at 0.56 s) | VCSL glockenspiel, CC0 |

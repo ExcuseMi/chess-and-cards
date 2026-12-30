@@ -34,7 +34,7 @@ class NewCardsTest {
 
     @Test fun theDecks() {
         val r = Rules(); val solo = r.deck(false, false); val people = r.deck(false, false, true)
-        assertEquals(setOf(CardType.ADVISOR, CardType.SHIELD, CardType.TREASURE_CHEST, CardType.AMBUSH, CardType.SPY, CardType.THREE_DOORS, CardType.MARCHING_ORDERS, CardType.CRYSTAL_BALL, CardType.DOUBLE_OR_NOTHING, CardType.SECOND_OPINION, CardType.PAYDAY, CardType.LOOSE_PIECES, CardType.PICK_A_CARD, CardType.BIGGER_POUCH), solo.toSet())
+        assertEquals(setOf(CardType.ADVISOR, CardType.SHIELD, CardType.TREASURE_CHEST, CardType.AMBUSH, CardType.SPY, CardType.THREE_DOORS, CardType.MARCHING_ORDERS, CardType.CRYSTAL_BALL, CardType.DOUBLE_OR_NOTHING, CardType.SECOND_OPINION, CardType.PAYDAY, CardType.LOOSE_PIECES, CardType.PICK_A_CARD, CardType.BIGGER_POUCH, CardType.TRUE_COLORS), solo.toSet())
         assertEquals(solo.toSet() - CardType.SPY - CardType.CRYSTAL_BALL, people.toSet())
         assertEquals(Rules.parse(java.io.File("src/main/assets/rules.json").readText()).cardWeights, r.cardWeights)
         for (c in solo) assertEquals(Rules.parse(java.io.File("src/main/assets/rules.json").readText()).cost(c), r.cost(c))

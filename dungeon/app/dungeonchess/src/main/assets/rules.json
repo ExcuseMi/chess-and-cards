@@ -1,6 +1,6 @@
 {
   "_comment": "Every help number of Dungeon Chess. Missing keys use the defaults in Rules.kt (BUILD-SPEC.md with the balance sim's deviations, sim/RESULTS.md).",
-  "cardWeights": {"advisor": 20, "shield": 16, "hourglass": 8, "treasure_chest": 12, "ambush": 22, "spy": 18, "three_doors": 18, "marching_orders": 14, "crystal_ball": 12, "fire_dragon": 12, "double_or_nothing": 10, "second_opinion": 14, "payday": 14, "loose_pieces": 14, "pick_a_card": 14, "bigger_pouch": 14},
+  "cardWeights": {"advisor": 20, "shield": 16, "hourglass": 8, "treasure_chest": 12, "ambush": 22, "spy": 18, "three_doors": 18, "marching_orders": 14, "crystal_ball": 12, "fire_dragon": 12, "double_or_nothing": 10, "second_opinion": 14, "payday": 14, "loose_pieces": 14, "pick_a_card": 14, "bigger_pouch": 14, "true_colors": 12},
   "foundCardsMax": 2,
   "emptyDrawAfter": 2,
   "drawPayable": true,
@@ -40,7 +40,7 @@
   "favourPawns": 2.0,
   "favourMax": 2,
   "presets": {"learner": {"helped": {"threats": "guard", "guardMax": 6, "cards": true, "startCards": 3, "cap": 4, "manaStart": 2, "manaMax": 5, "earning": true, "eval": "after_move", "favour": true, "drawEvery": 3}, "other": {"threats": "off", "guardMax": 0, "cards": false, "eval": "after_move", "favour": false}}, "equal": {"helped": {"threats": "guard", "guardMax": 5, "cards": true, "startCards": 3, "cap": 4, "manaStart": 1, "manaMax": 5, "earning": true, "eval": "always", "favour": true, "drawEvery": 3}}, "tough": {"helped": {"threats": "sense", "guardMax": 0, "cards": true, "startCards": 1, "cap": 3, "manaStart": 1, "manaMax": 5, "earning": true, "eval": "off", "favour": false, "drawEvery": 6}, "other": {"threats": "off", "guardMax": 0, "cards": false, "eval": "off", "favour": false}}},
-  "cardCosts": {"advisor": 4, "shield": 2, "hourglass": 2, "treasure_chest": 1, "ambush": 3, "spy": 2, "three_doors": 2, "marching_orders": 1, "crystal_ball": 2, "fire_dragon": 1, "double_or_nothing": 0, "payday": 1, "loose_pieces": 1, "pick_a_card": 1, "bigger_pouch": 5},
+  "cardCosts": {"advisor": 4, "shield": 2, "hourglass": 2, "treasure_chest": 1, "ambush": 3, "spy": 2, "three_doors": 2, "marching_orders": 1, "crystal_ball": 2, "fire_dragon": 1, "double_or_nothing": 0, "payday": 1, "loose_pieces": 1, "pick_a_card": 1, "bigger_pouch": 5, "true_colors": 3},
   "guardNeedsSafeMove": true,
   "guardFloor": 1,
   "guardCeil": 6,

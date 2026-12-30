@@ -1477,6 +1477,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         if (worker.isShutdown) return
         worker.execute { runCatching(block).onFailure { Log.e("Dungeon", "worker", it) } }
     }
+    override fun worth(p: io.github.excusemi.evo.chesscore.ChessPosition): Map<String, Float>? = Stockfish.quick(applicationContext)?.use { j -> runCatching { j.each(p, 400_000) }.onFailure { Log.w("Dungeon", "true colors", it) }.getOrNull() }
     override fun fx() = fx
     override fun keep() { if (::dg.isInitialized) saveProgress() }
     override fun prompting() = offer != null || dg.paused
@@ -1832,7 +1833,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
             val g = dg.game
             boardView.placement = if (g.phase == OtbPhase.SETUP) (g.boardPlacement?.let { BoardFen.expand(it) } ?: CharArray(64) { ' ' }) else g.position.board
             boardView.marks = dg.marks + dg.screenThreats() + dg.blockedMarks() +
-                (g.liftedPiece?.let { l -> l.targetSquares.map { Mark(null, it, Status.LEGAL.color) } + Mark(null, l.sourceSquare, Status.LIFTED.color) } ?: emptyList())
+                (g.liftedPiece?.let { l -> dg.shades().let { sh -> l.targetSquares.map { Mark(null, it, sh[it] ?: Status.LEGAL.color) } } + Mark(null, l.sourceSquare, Status.LIFTED.color) } ?: emptyList())
             boardView.check = if (g.position.inCheck) g.position.kingSquare(g.sideToMove) else null
             boardView.lastMove = g.lastMove?.let { it.takeUnless { m -> m.missed }?.let { m -> m.move.from to m.move.to } }
         }
@@ -2388,7 +2389,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         liftCardBlack?.visibility = View.GONE
         if (l == null || info == null || dg.ended != null || dg.chance != null) { liftCard.visibility = View.GONE; return }
         // The plates of the openings say more, and stay in its place.
-        if (dg.bookLift != null || dg.liftSoon || dg.pageNow() != null) { liftCard.visibility = View.GONE; return }
+        if (dg.bookLift != null || dg.liftSoon || dg.pageNow() != null || dg.shades().isNotEmpty()) { liftCard.visibility = View.GONE; return }
         val card = if (liftCardBlack != null && io.github.excusemi.evo.chesscore.pieceColor(info.first) == PieceColor.BLACK) liftCardBlack!!.also { liftCard.visibility = View.GONE } else liftCard
         val (p, att, def) = info
         val lines = mutableListOf(getString(R.string.lift_title, pieceName(p), l.sourceSquare.uppercase()), getString(R.string.lift_targets, l.targetSquares.size))

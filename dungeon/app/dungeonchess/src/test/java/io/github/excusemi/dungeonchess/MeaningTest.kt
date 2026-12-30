@@ -10,11 +10,11 @@ class MeaningTest {
         assertEquals(Status.entries.size, Status.entries.map { it.color }.toSet().size)
         for (s in Status.entries) { assertEquals(s, Status.of(s.color)); if (!s.battle) assertNotNull(s.name, Meaning.of(s.color)) }
         fun all(m: Meaning) = Status.entries.filter { !it.battle && it.onLeds && Meaning.of(it.color) == m }.map { it.same }.toSet()
-        assertEquals(setOf(Status.CHECK, Status.THREAT_RED, Status.THREAT_LOWER, Status.DANGER_ROW, Status.GUARD, Status.ILLEGAL, Status.SETUP_WRONG, Status.OWN_KING, Status.LOOSE_YOURS), all(Meaning.DANGER))
-        assertEquals(setOf(Status.HINT_PIECE, Status.HINT_MOVE, Status.START, Status.REVIEW_BETTER, Status.LOOSE_HIS), all(Meaning.GOOD))
+        assertEquals(setOf(Status.CHECK, Status.THREAT_RED, Status.THREAT_LOWER, Status.DANGER_ROW, Status.GUARD, Status.ILLEGAL, Status.SETUP_WRONG, Status.OWN_KING, Status.LOOSE_YOURS, Status.SHADE_1), all(Meaning.DANGER))
+        assertEquals(setOf(Status.HINT_PIECE, Status.HINT_MOVE, Status.START, Status.REVIEW_BETTER, Status.LOOSE_HIS, Status.SHADE_1), all(Meaning.GOOD))
         assertEquals(setOf(Status.BOT_MOVE, Status.BOT_TO, Status.SETUP_MISSING), all(Meaning.HIS_MOVE))
-        assertEquals(setOf(Status.LIFTED, Status.TAKE, Status.LEGAL, Status.DRAW_KING), all(Meaning.YOURS)); assertEquals(setOf(Status.MARCH), all(Meaning.GEM)); assertEquals(setOf(Status.LOOSE_TRADE), all(Meaning.WARN))
-        for (m in listOf(Meaning.A, Meaning.B, Meaning.C)) assertEquals(setOf(Status.ATTACKER, Status.DANGER_AREA, Status.SLEEPER, Status.DOOR), all(m))
+        assertEquals(setOf(Status.LIFTED, Status.TAKE, Status.LEGAL, Status.DRAW_KING), all(Meaning.YOURS)); assertEquals(setOf(Status.MARCH), all(Meaning.GEM)); assertEquals(setOf(Status.LOOSE_TRADE, Status.SHADE_1), all(Meaning.WARN)); assertEquals(setOf(Status.SHADE_1), all(Meaning.LIME))
+        for (m in listOf(Meaning.A, Meaning.B, Meaning.C)) assertEquals(setOf(Status.ATTACKER, Status.DANGER_AREA, Status.SLEEPER, Status.DOOR), all(m) - Status.SHADE_1)
     }
 
     /** Dimmed lights keep their meaning; what is not in the table has none. */
@@ -23,7 +23,7 @@ class MeaningTest {
         for (c in listOf(0xFF9A00, 0xFFA000, 0xFFAA10, 0xFFC27A, 0x3060FF, 0)) assertNull("%06X".format(c), Meaning.of(c))
         assertEquals(0x505050, Status.LEGAL.color); assertEquals(0x003C00, SetupGuide.RIGHT)
         for (n in 0..6) for (t in 0L..6000 step 50) for (c in LightTest.frame(n, t).colors) assertTrue("test light $n %06X".format(c), c == 0 || Meaning.of(c) != null)
-        assertEquals(Meaning.entries.toList() - Meaning.WARN, (0..7).map { Meaning.of(Meaning.picture[8 + it]) })
+        assertEquals(Meaning.entries.toList() - Meaning.WARN - Meaning.LIME, (0..7).map { Meaning.of(Meaning.picture[8 + it]) })
     }
 
     /** Pictures of things, not signs: fire, gems, metal, the dice, and Battle. */

@@ -194,6 +194,7 @@
     <string name="card_loose_pieces">Loose Pieces</string>
     <string name="card_pick_a_card">Pick a Card</string>
     <string name="card_bigger_pouch">Bigger Pouch</string>
+    <string name="card_true_colors">True Colors</string>
     <string name="card_crystal_ball">Crystal Ball</string>
     <string name="card_second_opinion">Second Opinion</string>
     <string name="card_fire_dragon">Fire Dragon</string>
@@ -208,6 +209,7 @@
     <string name="card_help_loose_pieces">light|[red] Your pieces that nobody protects.\nlight|[orange] Protected, but you lose the trade.\nlight|[green] Pieces that you can take.</string>
     <string name="card_help_pick_a_card">light|Three cards lie on the table.\ncheck|Choose one. It comes into your hand.</string>
     <string name="card_help_bigger_pouch">gem|Pay all your gems.\nplus|Your pouch holds 1 gem more, up to 10.\nnext|Every second turn you get an extra gem.</string>
+    <string name="card_help_true_colors">knight|Pick up a piece, any piece.\nlight|Its squares run from [green] good to [red] bad.\nundo|Put it back and try another. Your move ends it.</string>
     <string name="card_help_crystal_ball">knight|Try a move.\nlight|You see what {boss} does then.\nundo|Lift the piece. Same square: play it. Old square: take it back.</string>
     <string name="card_help_second_opinion">knight|Make your move.\nlight|The scales say: good, fine, or look again.\nundo|Look again? You may take it back once.</string>
     <string name="card_help_fire_dragon">fire|One card of the other player burns.\ndie|Which card burns is luck.</string>
@@ -219,6 +221,7 @@
     <string name="bot_help_loose_pieces">{Boss} does not use this card.</string>
     <string name="bot_help_pick_a_card">{Boss} does not use this card.</string>
     <string name="bot_help_bigger_pouch">{Boss} does not use this card.</string>
+    <string name="bot_help_true_colors">{Boss} does not use this card.</string>
     <string name="bot_help_three_doors">{Boss} sees three moves and picks one. One of them is the best.</string>
     <string name="bot_help_marching_orders">{Boss} gets a gem for every piece he brings out in 3 turns.</string>
     <string name="bot_help_payday">{Boss} gets gems for every piece he takes in 3 turns.</string>
@@ -251,6 +254,8 @@
     <string name="msg_res_marching_orders">March! %1$d turns: a gem for every piece you bring out.</string>
     <string name="msg_res_payday">Payday! %1$d turns: every piece you take gives gems.</string>
     <string name="msg_loose_none">Nothing is loose.</string>
+    <string name="msg_task_true_colors">[green] best [lime] good [yellow] fair [orange] mistake [red] blunder. Pick up a piece.</string>
+    <string name="msg_true_colors_up">[green] best [lime] good [yellow] fair [orange] mistake [red] blunder</string>
     <string name="msg_loose_both">%1$s. %2$s.</string>
     <string name="msg_loose_yours">[red] Your %1$s</string>
     <string name="msg_loose_all">%1$s. %2$s. %3$s.</string>
@@ -339,6 +344,7 @@
     <string name="card_face_loose_pieces">Shows every loose piece</string>
     <string name="card_face_pick_a_card">Choose one of three cards</string>
     <string name="card_face_bigger_pouch">Room for one more gem</string>
+    <string name="card_face_true_colors">Shows how good every move is</string>
     <string name="card_face_crystal_ball">Try a move, see the answer</string>
     <string name="card_face_second_opinion">Make your move and hear how good it is</string>
     <string name="card_face_fire_dragon">Burns one of the other player\'s cards</string>

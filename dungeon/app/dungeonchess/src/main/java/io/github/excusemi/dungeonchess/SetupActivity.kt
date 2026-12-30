@@ -845,19 +845,29 @@ class SetupActivity : AppCompatActivity() {
     /** The newest Stockfish for Review: its large file comes only when somebody asks, once. */
     private fun bigFish() {
         BigFish.look(this)
-        fun words() = when (BigFish.state) {
+        fun title() = when (BigFish.state) {
             BigFish.State.DOWNLOADING -> getString(R.string.big_fish_busy, BigFish.percent); BigFish.State.READY -> getString(R.string.big_fish_ready)
             else -> getString(R.string.big_fish) }
-        val key = Key(this, Key.Kind.SLATE, words(), "download", labelSize = 32f).apply { leftAligned = true; contentDescription = "big_fish"; setOnClickListener {
+        // One painted plate for all of it: the sign, the name, the bar while it comes in and the line (owner 2026-12-30: no loose text under a key).
+        val sign = object : View(this) { override fun onDraw(c: android.graphics.Canvas) { val s = U.px(64); val x = width / 2f; val y = height / 2f
+            if (BigFish.state == BigFish.State.READY) Enamel.sign(c, x, y, s, Meaning.GOOD.calm, cut = Enamel.Cut.CHECK) else U.bmp(context, "ic_download")?.let { b -> val z = U.px(48); U.draw(c, b, x - z / 2, y - z / 2, scale = z / b.width) } } }
+        val name = text(32, bold = true).apply { gravity = Gravity.CENTER_VERTICAL; contentDescription = "big_fish_name" }
+        val line = text(28, U.BONE).apply { contentDescription = "big_fish_line" }
+        val bar = io.github.excusemi.dungeonchess.fx.ui21.Slider(this, 0f, knob = false) {}.apply { isEnabled = false }
+        val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL
+            addView(name, LinearLayout.LayoutParams(-1, -2)); addView(bar, LinearLayout.LayoutParams(-1, U.ipx(80))); addView(line, LinearLayout.LayoutParams(-1, -2).apply { topMargin = U.ipx(4) }) }
+        val key = object : FrameLayout(this) { override fun onInterceptTouchEvent(e: MotionEvent) = true }.apply { background = PanelDrawable(); contentDescription = "big_fish"; isClickable = true
+            addView(sign, FrameLayout.LayoutParams(U.ipx(80), U.ipx(80), Gravity.CENTER_VERTICAL).apply { leftMargin = U.ipx(22) })
+            addView(words, FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL).apply { leftMargin = U.ipx(120); rightMargin = U.ipx(26); topMargin = U.ipx(16); bottomMargin = U.ipx(18) }); minimumHeight = U.ipx(124)
+            setOnClickListener {
             when (BigFish.state) {
                 BigFish.State.DOWNLOADING -> BigFish.stop()
                 BigFish.State.READY -> sheets.dialog(root, getString(R.string.big_fish_ready), getString(R.string.big_fish_remove_line), listOf(Sheets.Choice(getString(R.string.big_fish_remove), "big_fish_remove", Key.Kind.RED) { BigFish.remove(this@SetupActivity) }))
                 else -> BigFish.fetch(this@SetupActivity)
             } } }
-        rows.addView(key, LinearLayout.LayoutParams(U.ipx(680), U.ipx(104)).apply { leftMargin = U.ipx(20); topMargin = U.ipx(14) })
-        val line = text(28, U.BONE).apply { contentDescription = "big_fish_line"; setPadding(U.ipx(12), U.ipx(6), U.ipx(12), U.ipx(8)); background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = U.px(8); setColor(0xA6100C0A.toInt()) } }
-        rows.addView(line, LinearLayout.LayoutParams(U.ipx(640), -2).apply { leftMargin = U.ipx(40); topMargin = U.ipx(8) })
-        fun say() { key.label = words(); key.invalidate(); line.text = getString(when (BigFish.state) { BigFish.State.DOWNLOADING -> R.string.big_fish_stop; BigFish.State.FAILED -> R.string.big_fish_failed; BigFish.State.NO_ROOM -> R.string.big_fish_room; BigFish.State.READY -> R.string.big_fish_uses; else -> R.string.big_fish_line }) }
+        rows.addView(key, LinearLayout.LayoutParams(U.ipx(680), -2).apply { leftMargin = U.ipx(20); topMargin = U.ipx(14) })
+        fun say() { name.text = title(); sign.invalidate(); bar.visibility = if (BigFish.state == BigFish.State.DOWNLOADING) View.VISIBLE else View.GONE; bar.value = BigFish.percent / 100f; bar.invalidate()
+            line.text = getString(when (BigFish.state) { BigFish.State.DOWNLOADING -> R.string.big_fish_stop; BigFish.State.FAILED -> R.string.big_fish_failed; BigFish.State.NO_ROOM -> R.string.big_fish_room; BigFish.State.READY -> R.string.big_fish_uses; else -> R.string.big_fish_line }) }
         say(); BigFish.listener = { runOnUiThread { if (!isDestroyed && key.isAttachedToWindow) say() } }
     }
 
