@@ -291,4 +291,11 @@
     <string name="promo_draw_half">Met een %1$s is het remise. Toch een ander stuk?</string>
     <string name="promo_draw_or">Tik op %1$s om het zo te laten, of neem een ander stuk.</string>
     <string name="promo_on">Verder</string>
+    <string name="use_warned">Het Schild waarschuwde je hier.</string>
+    <string name="use_saved">Het Schild hield hier een fout tegen.</string>
+    <string name="use_shield">Het Schild in je hand had je gewaarschuwd.</string>
+    <string name="use_loose_pieces">Losse stukken in je hand had dit laten zien.</string>
+    <string name="use_second_opinion">Tweede mening in je hand had je gewaarschuwd.</string>
+    <string name="use_advisor">De Raadgever in je hand had je kunnen helpen.</string>
+    <plurals name="use_stopped"><item quantity="one">Het Schild hield %1$d fout tegen</item><item quantity="other">Het Schild hield %1$d fouten tegen</item></plurals>
 </resources>

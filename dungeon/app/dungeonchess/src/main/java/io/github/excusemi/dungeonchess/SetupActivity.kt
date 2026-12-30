@@ -110,10 +110,8 @@ class SetupActivity : AppCompatActivity() {
         intent.getStringExtra("setup64")?.let { intent.putExtra(EXTRA_SETUP, String(android.util.Base64.decode(it, 0))) }
         val given = intent.takeIf { savedInstanceState == null }?.getStringExtra(EXTRA_SETUP)?.let { GameSetup.parse(it).let { s -> s.preset?.let { p -> rules.apply(p, s) } ?: rules.quick(it, s) } }
         if (given != null) { ng = NewGame.from(given, ng).modern().let { if (BuildConfig.DEBUG) it else it.offered(rules) }; save() }
-        // Automation and Settings: straight to the Proefrit.
-        if (savedInstanceState == null && intent.getBooleanExtra("proefrit", false)) startActivity(Intent(this, ProefritActivity::class.java))
         if (given != null && intent.getBooleanExtra("start", false)) start(intent.getBooleanExtra(EXTRA_AUTOPLAY, false), given)
-        else if (firstEver && given == null && !intent.getBooleanExtra("proefrit", false) && savedInstanceState == null) {
+        else if (firstEver && given == null && savedInstanceState == null) {
             // First run is "Eerste avontuur" (BUILD-SPEC 1.2): no questions, she is White, with lots of cards, against Maia 600.
             ng = NewGame.FIRST; save()
             startActivity(Intent(this, GameActivity::class.java).putExtra(EXTRA_SETUP, ng.build(rules).toJson().toString()).putExtra("first_adventure", true))
@@ -796,7 +794,6 @@ class SetupActivity : AppCompatActivity() {
                 k.setOnClickListener { sp.edit().putBoolean(Device.EVO, k.of == PieceArt.Look.EVO).apply(); PieceArt.choose(context); for (x in keys) x.on = x === k } }
         }, LinearLayout.LayoutParams(U.ipx(680), U.ipx(242)).apply { leftMargin = U.ipx(20); topMargin = U.ipx(14) })
         choiceRow(getString(R.string.row_dice_auto), listOf(getString(R.string.music_off), getString(R.string.pictures_on)), if (sp.getBoolean(Device.DICE, false)) 1 else 0, 110) { i -> sp.edit().putBoolean(Device.DICE, i == 1).apply() }
-        if (!inGame) linkRow(getString(R.string.proef_title), "play", "proefrit") { startActivity(Intent(this, ProefritActivity::class.java)) }
         if (inGame) hint(getString(R.string.update_later)) else linkRow(getString(R.string.check_update), "download", "check_update") { update.check() }
         linkRow(getString(R.string.about), "book", "about") { show(Page.ABOUT) }
         rows.addView(text(28, U.DIM).apply { text = getString(R.string.app_name) + " " + BuildConfig.VERSION_NAME; gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = U.ipx(24) })

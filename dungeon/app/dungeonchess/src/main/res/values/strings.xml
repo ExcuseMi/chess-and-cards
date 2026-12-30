@@ -293,4 +293,11 @@
     <string name="promo_draw_half">With a %1$s it is a draw. Choose another piece?</string>
     <string name="promo_draw_or">Tap %1$s to keep it, or take another piece.</string>
     <string name="promo_on">Go on</string>
+    <string name="use_warned">The Shield warned you here.</string>
+    <string name="use_saved">The Shield stopped a mistake here.</string>
+    <string name="use_shield">The Shield in your hand would have warned you.</string>
+    <string name="use_loose_pieces">Loose Pieces in your hand would have shown this.</string>
+    <string name="use_second_opinion">Second Opinion in your hand would have warned you.</string>
+    <string name="use_advisor">The Advisor in your hand could have helped you.</string>
+    <plurals name="use_stopped"><item quantity="one">The Shield stopped %1$d mistake</item><item quantity="other">The Shield stopped %1$d mistakes</item></plurals>
 </resources>

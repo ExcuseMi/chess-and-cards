@@ -60,6 +60,11 @@ class FitTest {
             assertTrue("$t: $size", '$' !in t && size >= 26 && width(bold, size.toFloat(), t) <= 160) }
     }
 
+    /** Review: what a card did or could have done, on one line. */
+    @Test fun cardLinesFitTheReview() {
+        for (l in listOf("en", "nl")) { val t = res(l).filterKeys { it.startsWith("use_") }; assertTrue("$l ${t.size}", t.size == 6); for ((k, v) in t) assertTrue("$l $k: ${width(bold, 23f, v)}", width(bold, 23f, v) <= 604) }
+    }
+
     @Test fun messagesFitTheMiddleOfTheTray() {
         for (lang in listOf("en", "nl")) for ((k, v) in res(lang)) if (k.startsWith("msg_") && !k.startsWith("msg_res_") && !k.startsWith("msg_roll_") && !k.startsWith("msg_throw_")) {
             val s = filled(v, lang)

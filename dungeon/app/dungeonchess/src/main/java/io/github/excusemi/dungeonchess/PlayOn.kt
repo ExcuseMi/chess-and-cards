@@ -92,7 +92,7 @@ class PlayOn(val old: GameSetup, val fen: String, val plies: Int, val state: JSO
         fun again(dir: File, id: String): PlayOn? { val r = Replay.open(dir, id) ?: return null; val me = if (r.setup.white.kind == PlayerKind.HUMAN && (!r.setup.twoHumans || r.setup.white.slot == 1)) PieceColor.WHITE else PieceColor.BLACK; return open(dir, r, 0, me) }
 
         /** What was kept of position [n] the last time the game was there, before a card was played in it. */
-        private fun moment(r: Replay, lines: List<JSONObject>, n: Int): JSONObject? {
+        internal fun moment(r: Replay, lines: List<JSONObject>, n: Int): JSONObject? {
             val ply = r.from + n; var found: JSONObject? = null; var here = false; var played = false; var near: Pair<Int, JSONObject>? = null
             for (l in lines) when (l.optString("k")) {
                 "state" -> { val s = l.optJSONObject("state") ?: continue; if (s.has("tail")) continue; val k = s.optInt("plies"); val fen = r.positions.getOrNull(k - r.from)?.fen
