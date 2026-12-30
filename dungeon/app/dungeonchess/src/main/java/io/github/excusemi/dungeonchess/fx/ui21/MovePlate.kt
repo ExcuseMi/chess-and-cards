@@ -28,10 +28,10 @@ class MovePlate(context: Context) : View(context) {
         /** [board]: before the move, for the second piece of a castle, a push or a swap. */
         fun rows(m: ChessMove, board: CharArray, check: Char? = null): List<MoveLine.Row> {
             fun at(sq: String) = board[io.github.excusemi.evo.chesscore.BoardFen.index(sq)]
-            if (m.from == m.to || m.card == "resurrect") return listOf(MoveLine.Row(m.piece, null, m.to, check = check))
+            if (m.from == m.to && !m.castle || m.card == "resurrect") return listOf(MoveLine.Row(m.piece, null, m.to, check = check))
             val first = MoveLine.Row(m.piece, m.from, m.to, m.captured, m.promotion, check = check)
             return listOfNotNull(first, when {
-                m.castle -> { val r = m.from[1]; val short = m.to[0] == 'g'; MoveLine.Row(if (m.piece.isUpperCase()) 'R' else 'r', (if (short) "h" else "a") + r, (if (short) "f" else "d") + r) }
+                m.castle -> MoveLine.Row(if (m.piece.isUpperCase()) 'R' else 'r', m.rookFrom, m.rookTo!!)
                 m.card == BattleCards.RAM -> m.via?.let { MoveLine.Row(at(m.to), m.to, it) }
                 m.card == BattleCards.BODYGUARD -> MoveLine.Row(at(m.to), m.to, m.from)
                 else -> null

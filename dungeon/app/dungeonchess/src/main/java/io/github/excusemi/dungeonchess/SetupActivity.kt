@@ -183,7 +183,7 @@ class SetupActivity : AppCompatActivity() {
         if (colours && page == Page.ABOUT) { board?.setLeds(io.github.excusemi.evo.chesscore.LedFrame(Meaning.picture)); return }
         openingPage?.takeIf { !inGame }?.let { board?.setLeds(it.lights(now)); return }
         if (now - brightAt < 4000) { board?.setLeds(sample); return }
-        val here = page == Page.SETUP && !inGame && boardUp; val c = setUp.lights(now)
+        val here = page == Page.SETUP && !inGame && boardUp && !ng.freestyle; val c = setUp.lights(now)
         val s = setUp.step?.takeIf { here }
         val on = s != null && !s.done
         guideBox?.let { b -> b.visibility = if (on) View.VISIBLE else View.GONE; if (on) (b.getChildAt(0) as SetPiecesView).show(s!!, setUp.on) }
@@ -357,7 +357,7 @@ class SetupActivity : AppCompatActivity() {
             lateinit var view: CourseView
             view = CourseView(this, c) { k -> said.text = view.said(); fill(k?.games?.map { it.id }?.toSet()) }
             row(view, if (c.columns.any { it.level != null }) 470 else 270, 14); said.text = view.said(); row(said, 52, 8)
-            if (now != null) row(text(26, U.BONE).apply { text = getString(if (m == Mode.CLASSIC) R.string.level_classic else R.string.level_cards); gravity = Gravity.CENTER; contentDescription = "course_note"; setPadding(U.ipx(12), U.ipx(4), U.ipx(12), U.ipx(6)); background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = U.px(8); setColor(0xA6100C0A.toInt()) } }, -2, 6)
+            if (now != null) row(text(26, U.BONE).apply { text = getString(if (m == Mode.CLASSIC) R.string.level_classic else if (m == Mode.FREESTYLE) R.string.level_freestyle else R.string.level_cards); gravity = Gravity.CENTER; contentDescription = "course_note"; setPadding(U.ipx(12), U.ipx(4), U.ipx(12), U.ipx(6)); background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = U.px(8); setColor(0xA6100C0A.toInt()) } }, -2, 6)
             // With a handful of games there is nothing to look at from further away.
             if (mine.size >= 5) row(ChoiceRow(this, listOf(R.string.games_short, R.string.course_weeks, R.string.course_months).map(::getString), zoom.ordinal, 30f, listOf("zoom_games", "zoom_weeks", "zoom_months")) { zoom = Course.Zoom.entries[it]; fill(null); chart() }, 92, 8)
         }
@@ -376,7 +376,7 @@ class SetupActivity : AppCompatActivity() {
         val date = day(o.optLong("started"))
         val n = (Tape.own(o) + 1) / 2; val opening = o.optString("opening").ifEmpty { null }?.let { Openings.word(this, it.substringBefore(":")) }
         val boss = s.boss(!white); val row = Choose(this, boss?.medal, boss?.let { it.label(this) + " " + other.elo } ?: s.nameOf(this, !white, true),
-            "$date \u00B7 " + resources.getQuantityString(R.plurals.game_moves, n, n) + "\n" + listOfNotNull(modeName(s.mode), if (s.practice) getString(R.string.practice) else opening).joinToString("\n"), size = 134, letters = 40, small = 28).apply {
+            "$date \u00B7 " + resources.getQuantityString(R.plurals.game_moves, n, n) + "\n" + listOfNotNull(modeName(s.mode) + (if (s.freestyle) " \u00B7 " + getString(R.string.freestyle) else ""), if (s.practice) getString(R.string.practice) else opening).joinToString("\n"), size = 134, letters = 40, small = 28).apply {
             margin = 158; if (other.kind != PlayerKind.MAIA) pic = PlayerPics.of(context, people.of(other.who)?.pic); setOnClickListener { ReplayActivity.open(this@SetupActivity, o.optString("id"), who) } }
         return FrameLayout(this).apply { addView(row, FrameLayout.LayoutParams(-1, -1)); addView(ResultMark(this@SetupActivity, how), FrameLayout.LayoutParams(U.ipx(150), -1, Gravity.END)) }
     }
@@ -450,7 +450,7 @@ class SetupActivity : AppCompatActivity() {
     private fun opponentPage() {
         question(getString(R.string.choose_opponent), 36)
         // Who plays, with the number for this kind of game; without any players there is nothing to say yet.
-        val mine = Ratings.load(this).told(ng.who1, ng.mode); val top = if (people.list.isEmpty()) 150 else 268
+        val mine = Ratings.load(this).told(ng.who1, ng.kind); val top = if (people.list.isEmpty()) 150 else 268
         if (people.list.isNotEmpty()) at(content, PlayerPlate(this, PlayerPics.of(this, people.of(ng.who1)?.pic), people.of(ng.who1)?.name ?: getString(R.string.guest),
             mine?.let { if (it.games == 0) getString(R.string.rating_no_games) else getString(R.string.rating_seat, it.value) }.orEmpty(), pencil = !inGame).apply {
             contentDescription = "player"; if (!inGame) setOnClickListener { askPlayer(1, Page.OPPONENT) } }, 130, 134, 460, 112)
@@ -486,7 +486,7 @@ class SetupActivity : AppCompatActivity() {
 
     /** The opponent on the page of a new game: a tap asks for another one, minus and plus are a level less and more, past the edge of his levels the next animal. */
     private fun opponent(y: Int) {
-        val b = foe(); val best = Ratings.fits(Ratings.load(this).told(ng.who1, ng.mode)) == ng.level
+        val b = foe(); val best = Ratings.fits(Ratings.load(this).told(ng.who1, ng.kind)) == ng.level
         at(content, Choose(this, b.medal, b.label(this), getString(R.string.rating_seat, ng.level) + (if (best) "\n" + getString(R.string.recommended_short) else ""), size = 134, letters = 42, small = 31).apply {
             margin = 220; glow = best; contentDescription = "change_opponent"; setOnClickListener { asking = false; show(Page.OPPONENT) } }, 20, y, 680, 160)
         for ((i, by) in listOf(-1, 1).withIndex()) { val to = MaiaLevel.step(ng.level, by)
@@ -524,7 +524,7 @@ class SetupActivity : AppCompatActivity() {
                 // Against an animal the other seat is his: his level, not the number of who was player 2 the last time.
                 val who = if (player == 1) ng.who1 else if (ng.two) ng.who2 else ""
                 if (player == 2 && !ng.two) rating = getString(R.string.rating_seat, ng.level)
-                else if (who.isNotEmpty()) rating = getString(R.string.rating_seat, (Ratings.load(context).of(who)?.get(ng.mode) ?: Ratings.Rating()).value)
+                else if (who.isNotEmpty()) rating = getString(R.string.rating_seat, (Ratings.load(context).of(who)?.get(ng.kind) ?: Ratings.Rating()).value)
                 contentDescription = if (white) "seat_white" else "seat_black"
                 if (!inGame && (player == 1 || ng.two)) setOnClickListener { askPlayer(player, Page.SETUP) }
             }, if (white) 20 else 404, 0, 296, 150)
@@ -544,7 +544,10 @@ class SetupActivity : AppCompatActivity() {
         }
 
         // Good first moves shown or not, for this kind of game (owner, 12-30: chosen with the game, not in the options).
-        if (!ng.battle) {
+        if (!ng.battle && !inGame) { val fr = panel(100, "start_row"); label(fr, getString(R.string.start_row), 170)
+            at(fr, ChoiceRow(this, listOf(getString(R.string.start_normal), getString(R.string.freestyle)), if (ng.freestyle) 1 else 0, 30f, listOf("start_normal", "start_freestyle")) { i -> choose(ng.copy(freestyle = i == 1)) }, 192, 8, 476, 86) }
+        // Openings belong to the normal start.
+        if (!ng.battle && !ng.freestyle) {
             val sp = getSharedPreferences("settings", MODE_PRIVATE); val br = panel(100, "openings_row"); label(br, getString(R.string.book_short), 170)
             at(br, ChoiceRow(this, listOf(getString(R.string.off), getString(R.string.on)), if (Book.shown(sp, ng.mode)) 1 else 0, 30f, listOf("openings_off", "openings_on")) { i -> sp.edit().putBoolean(Book.key(ng.mode), i == 1).putInt("book_own", 0).apply() }, 192, 8, 476, 86)
         }
@@ -794,6 +797,7 @@ class SetupActivity : AppCompatActivity() {
                 k.setOnClickListener { sp.edit().putBoolean(Device.EVO, k.of == PieceArt.Look.EVO).apply(); PieceArt.choose(context); for (x in keys) x.on = x === k } }
         }, LinearLayout.LayoutParams(U.ipx(680), U.ipx(242)).apply { leftMargin = U.ipx(20); topMargin = U.ipx(14) })
         choiceRow(getString(R.string.row_dice_auto), listOf(getString(R.string.music_off), getString(R.string.pictures_on)), if (sp.getBoolean(Device.DICE, false)) 1 else 0, 110) { i -> sp.edit().putBoolean(Device.DICE, i == 1).apply() }
+        if (!inGame && BigFish.fits()) bigFish()
         if (inGame) hint(getString(R.string.update_later)) else linkRow(getString(R.string.check_update), "download", "check_update") { update.check() }
         linkRow(getString(R.string.about), "book", "about") { show(Page.ABOUT) }
         rows.addView(text(28, U.DIM).apply { text = getString(R.string.app_name) + " " + BuildConfig.VERSION_NAME; gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = U.ipx(24) })
@@ -837,6 +841,25 @@ class SetupActivity : AppCompatActivity() {
     private fun asset(path: String) = runCatching { assets.open(path).use { it.readBytes().decodeToString() } }.getOrDefault("")
 
     /** About: what the game is, a newer version, and who made what is in it (from the LICENSES files). */
+    /** The newest Stockfish for Review: its large file comes only when somebody asks, once. */
+    private fun bigFish() {
+        BigFish.look(this)
+        fun words() = when (BigFish.state) {
+            BigFish.State.DOWNLOADING -> getString(R.string.big_fish_busy, BigFish.percent); BigFish.State.READY -> getString(R.string.big_fish_ready)
+            else -> getString(R.string.big_fish) }
+        val key = Key(this, Key.Kind.SLATE, words(), "download", labelSize = 32f).apply { leftAligned = true; contentDescription = "big_fish"; setOnClickListener {
+            when (BigFish.state) {
+                BigFish.State.DOWNLOADING -> BigFish.stop()
+                BigFish.State.READY -> sheets.dialog(root, getString(R.string.big_fish_ready), getString(R.string.big_fish_remove_line), listOf(Sheets.Choice(getString(R.string.big_fish_remove), "big_fish_remove", Key.Kind.RED) { BigFish.remove(this@SetupActivity) }))
+                else -> BigFish.fetch(this@SetupActivity)
+            } } }
+        rows.addView(key, LinearLayout.LayoutParams(U.ipx(680), U.ipx(104)).apply { leftMargin = U.ipx(20); topMargin = U.ipx(14) })
+        val line = text(28, U.BONE).apply { contentDescription = "big_fish_line"; setPadding(U.ipx(12), U.ipx(6), U.ipx(12), U.ipx(8)); background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = U.px(8); setColor(0xA6100C0A.toInt()) } }
+        rows.addView(line, LinearLayout.LayoutParams(U.ipx(640), -2).apply { leftMargin = U.ipx(40); topMargin = U.ipx(8) })
+        fun say() { key.label = words(); key.invalidate(); line.text = getString(when (BigFish.state) { BigFish.State.DOWNLOADING -> R.string.big_fish_stop; BigFish.State.FAILED -> R.string.big_fish_failed; BigFish.State.NO_ROOM -> R.string.big_fish_room; BigFish.State.READY -> R.string.big_fish_uses; else -> R.string.big_fish_line }) }
+        say(); BigFish.listener = { runOnUiThread { if (!isDestroyed && key.isAttachedToWindow) say() } }
+    }
+
     private fun aboutPage() {
         pageFrame(getString(R.string.about), null)
         fun line(size: Int, color: Int, t: String, top: Int, desc: String? = null) = text(size, color).apply { text = t; gravity = Gravity.CENTER; contentDescription = desc }.also { rows.addView(it, LinearLayout.LayoutParams(U.ipx(640), -2).apply { leftMargin = U.ipx(40); topMargin = U.ipx(top) }) }
@@ -881,7 +904,7 @@ class SetupActivity : AppCompatActivity() {
     private fun number(m: Mode, r: Ratings.Rating) = modeName(m) + " " + r.value
     /** "Kaartschaak 640", "Klassiek 598" under each other, the first [most] of them (two lines fit on a plate). */
     private fun levels(p: Person, most: Int): String {
-        val r = Ratings.load(this).of(p.id); val played = (listOf(ng.mode) + rules.modes).distinct().filter { (r?.get(it)?.games ?: 0) > 0 }
+        val r = Ratings.load(this).of(p.id); val played = (listOf(ng.kind) + rules.modes + Mode.FREESTYLE).distinct().filter { (r?.get(it)?.games ?: 0) > 0 }
         return if (played.isEmpty()) getString(R.string.rating_no_games) else played.take(most).joinToString("\n") { number(it, r!!.get(it)) }
     }
     private fun old() = Ratings.load(this).of(Ratings.OLD)?.takeIf { it.games > 0 }

@@ -56,7 +56,7 @@ class TouchHand(private val say: (String) -> Unit) {
     /** Somebody may touch the pieces now: it is a person's turn and the board stands right. */
     fun may(dg: DungeonGame) = dg.ended == null && !dg.paused && dg.game.phase == OtbPhase.PLAYING && !dg.isBot(dg.sideToMove) && dg.carry == null && same(dg)
 
-    private fun move(dg: DungeonGame, to: String): List<ChessMove> = up?.let { u -> val from = BoardFen.square(u); dg.game.options.filter { it.from == from && it.to == to } }.orEmpty()
+    private fun move(dg: DungeonGame, to: String): List<ChessMove> = up?.let { u -> val from = BoardFen.square(u); dg.game.options.filter { it.from == from && (it.to == to || it.rook == to) }.sortedBy { it.rook != null } }.orEmpty()
 
     /** A finger comes down on [sq]. True: it has a piece now, or had one. */
     fun down(sq: String, dg: DungeonGame): Boolean {
@@ -98,8 +98,7 @@ class TouchHand(private val say: (String) -> Unit) {
         if (want == null || now - goalAt < (if (m != null) SEE_MS else SOON_MS)) return null
         set(want); goal = null
         if (m == null) return emptyList()
-        val r = m.from[1]
-        return listOf(m.from to m.to) + if (!m.castle) emptyList() else listOf(if (m.to[0] == 'g') "h$r" to "f$r" else "a$r" to "d$r")
+        return listOfNotNull(m.from to m.to, m.rookFrom?.let { it to m.rookTo!! }).filter { it.first != it.second }
     }
 
     companion object { const val SEE_MS = 700L; const val SOON_MS = 250L }

@@ -5,6 +5,7 @@ Chess & Cards is free software under the GNU General Public License, version 3 (
 | Source | Author | Page | Licence | Used in |
 |---|---|---|---|---|
 | Maia 3 (the computer opponent, models Maia3-5M and Maia3-23M, converted to ONNX for this app) | CSSLab, University of Toronto | https://github.com/CSSLab/maia3 | AGPL-3.0 | maia |
+| Stockfish 11 and 19 (judge the moves in Review; unchanged, built with dungeon/app/dungeonchess/stockfish/build.sh) | The Stockfish developers | https://github.com/official-stockfish/Stockfish | GPL-3.0 | engine |
 | ChessnutNext (parts of the board logic were ported to Kotlin and changed) | Chessnut (chessnutech) | https://github.com/chessnutech/ChessnutNext | GPL-3.0 | engine |
 | chesslib (the rules of chess) | Ben-Hur Carlos Langoni | https://github.com/bhlangonijr/chesslib | Apache-2.0 | engine |
 | ONNX Runtime (runs Maia) | Microsoft Corporation | https://github.com/microsoft/onnxruntime | MIT | engine |

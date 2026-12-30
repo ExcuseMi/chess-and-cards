@@ -33,7 +33,7 @@ class MoveLine(private val context: Context) {
         /** In one line. [secret]: only the piece, where it goes and what it takes, as Three Choices tells it. */
         fun of(m: ChessMove, secret: Boolean = false): Row {
             val rook = if (!m.castle) null else if (m.piece.isUpperCase()) 'R' else 'r'
-            if (secret && m.castle) return Row(m.piece, null, "", with = rook)
+            if (m.castle && (secret || m.from == m.to)) return Row(m.piece, null, "", with = rook)
             return Row(m.piece, if (secret || m.from == m.to) null else m.from, m.to, m.captured, m.promotion?.takeIf { !secret }, rook)
         }
     }

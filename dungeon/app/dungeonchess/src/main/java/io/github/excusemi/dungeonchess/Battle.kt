@@ -54,7 +54,7 @@ object Battle {
         // These two stay where they are.
         v.card == BattleCards.DUEL || v.card == BattleCards.HAWK -> sq
         v.from == sq -> v.to
-        v.castle && sq[1] == v.from[1] && sq[0] == (if (v.to[0] == 'g') 'h' else 'a') -> (if (v.to[0] == 'g') "f" else "d") + sq[1]
+        sq == v.rookFrom -> v.rookTo
         else -> sq
     } }
 

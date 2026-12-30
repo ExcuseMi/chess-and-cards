@@ -10,7 +10,7 @@ import io.github.excusemi.evo.chesscore.ChessMove
  */
 class LiftAnswer(val move: ChessMove, private val after: CharArray) {
     private val to = BoardFen.index(move.to)
-    private val rook = if (!move.castle) -1 else BoardFen.index((if (move.to[0] == 'g') "f" else "d") + move.to[1])
+    private val rook = move.rookTo?.let(BoardFen::index) ?: -1
     private var stood = false; private var liftedAt = -1L; private var backAt = -1L; private var spoiled = false
     /** The piece is in the hand, and may say something. */
     var held = false; private set

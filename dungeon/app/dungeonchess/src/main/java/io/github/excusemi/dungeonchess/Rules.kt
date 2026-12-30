@@ -96,14 +96,17 @@ data class GameSetup(
     val foe: String = "",
     /** Played on from a moment of another game ([PlayOn]): it counts for nothing. */
     val practice: Boolean = false,
+    /** Freestyle chess (owner, 2026-12-30): which of the 960 starts, drawn for every game; -1: the normal one. */
+    val row: Int = -1,
 ) {
+    val freestyle get() = row >= 0
     /** Who sits on this side; null for a person. */
     fun boss(white: Boolean): Boss? = this[white].let { if (it.kind != PlayerKind.MAIA) null else Boss.byId(foe)?.takeIf { b -> !b.pair || first >= 0 } ?: Boss.old(it.elo, first >= 0) }
     val boss get() = boss(true) ?: boss(false)
     /** Which of the two plays after [plies] half moves ([Turns]); null when no pair sits there. */
     fun turn(plies: Int): Int? = boss?.takeIf { it.pair }?.let { Turns.at(first, plies, white.kind == PlayerKind.MAIA) }
     /** A new game: the opponent of today for this level, and of two who begins. */
-    fun drawn(rnd: kotlin.random.Random) = listOf(white, black).firstOrNull { it.kind == PlayerKind.MAIA }?.let { Boss.of(it.elo) }.let { b -> copy(first = if (b?.pair == true) rnd.nextInt(2) else -1, foe = b?.id.orEmpty()) }
+    fun drawn(rnd: kotlin.random.Random) = listOf(white, black).firstOrNull { it.kind == PlayerKind.MAIA }?.let { Boss.of(it.elo) }.let { b -> copy(first = if (b?.pair == true) rnd.nextInt(2) else -1, foe = b?.id.orEmpty(), row = if (freestyle) io.github.excusemi.evo.chesscore.Freestyle.draw(rnd) else -1) }
     fun withBar(m: EvalMode) = copy(white = white.copy(help = white.help.copy(eval = m)), black = black.copy(help = black.help.copy(eval = m)))
     /** The human plays Black against Maia and sits at Black's end: the whole screen turns to that side. */
     val flipScreen get() = white.kind == PlayerKind.MAIA && black.kind == PlayerKind.HUMAN && blackSeat == 180
@@ -113,6 +116,8 @@ data class GameSetup(
     /** The same choices again. */
     fun rematch(rnd: kotlin.random.Random) = if (random && rnd.nextBoolean()) copy(white = black, black = white) else this
     val mode get() = if (battle) Mode.BATTLE else if (!white.help.cards && !black.help.cards) Mode.CLASSIC else Mode.ALLIES
+    /** Which of the player's levels it counts for. */
+    val kind get() = if (freestyle) Mode.FREESTYLE else mode
     /** Allies as it is since 0.6.3: cards, and no warning or guard beside them. */
     val allies get() = mode == Mode.ALLIES && preset == null && listOf(white, black).all { it.help.threats == ThreatHelp.OFF && it.help.guardMax == 0 }
     /** One of the two plays with cards and the other without. */
@@ -124,7 +129,7 @@ data class GameSetup(
     fun toJson(): JSONObject = JSONObject().apply {
         put("white", player(white)); put("black", player(black))
         put("preset", preset?.name ?: ""); put("clock", clock); put("clockMinutes", clockMinutes)
-        put("whiteSeat", whiteSeat); put("blackSeat", blackSeat); put("board", board); put("botSpeed", botSpeed); put("battle", battle); put("battleDice", dice); put("random", random); if (first >= 0) put("first", first); if (foe.isNotEmpty()) put("foe", foe); if (practice) put("practice", true)
+        put("whiteSeat", whiteSeat); put("blackSeat", blackSeat); put("board", board); put("botSpeed", botSpeed); put("battle", battle); put("battleDice", dice); put("random", random); if (first >= 0) put("first", first); if (foe.isNotEmpty()) put("foe", foe); if (practice) put("practice", true); if (freestyle) put("row", row)
     }
 
     companion object {
@@ -165,7 +170,7 @@ data class GameSetup(
                 player(o.optJSONObject("white"), d.white), player(o.optJSONObject("black"), d.black),
                 o.optString("preset").takeIf { it.isNotEmpty() }?.let { runCatching { Preset.valueOf(it) }.getOrNull() },
                 o.optBoolean("clock", d.clock), o.optInt("clockMinutes", d.clockMinutes).coerceIn(1, 90),
-                o.optInt("whiteSeat", d.whiteSeat).let { (it / 90 % 4) * 90 }, o.optInt("blackSeat", d.blackSeat).let { (it / 90 % 4) * 90 }, o.optString("board", d.board), o.optString("botSpeed", d.botSpeed), o.optBoolean("battle"), o.optBoolean("battleDice"), o.optBoolean("random"), o.optInt("first", -1).coerceIn(-1, 1), o.optString("foe"), o.optBoolean("practice"),
+                o.optInt("whiteSeat", d.whiteSeat).let { (it / 90 % 4) * 90 }, o.optInt("blackSeat", d.blackSeat).let { (it / 90 % 4) * 90 }, o.optString("board", d.board), o.optString("botSpeed", d.botSpeed), o.optBoolean("battle"), o.optBoolean("battleDice"), o.optBoolean("random"), o.optInt("first", -1).coerceIn(-1, 1), o.optString("foe"), o.optBoolean("practice"), row = o.optInt("row", -1).coerceIn(-1, io.github.excusemi.evo.chesscore.Freestyle.COUNT - 1)
             ).capped()
         }
     }
@@ -445,7 +450,7 @@ data class Rules(
     /** Tests and the QA driver: {"mode": "ALLIES", "amounts": ["ON", "NONE"]} (White, Black) instead of every value. */
     fun quick(text: String, s: GameSetup): GameSetup {
         val o = runCatching { JSONObject(text) }.getOrNull() ?: return s; val m = runCatching { Mode.valueOf(o.optString("mode")) }.getOrNull() ?: return s; val a = o.optJSONArray("amounts")
-        fun one(p: PlayerSetup, i: Int) = p.copy(help = when (m) { Mode.CLASSIC -> NewGame.NONE
+        fun one(p: PlayerSetup, i: Int) = p.copy(help = when (m) { Mode.CLASSIC, Mode.FREESTYLE -> NewGame.NONE
             Mode.ALLIES -> if (p.kind == PlayerKind.MAIA) NewGame.NONE else allies(Amount.of(a?.optString(i), Amount.ON))
             Mode.BATTLE -> if (p.kind == PlayerKind.MAIA && p.elo <= battleBotLowElo) battleBotHelp else battleHelp }.copy(eval = p.help.eval))
         return s.copy(white = one(s.white, 0), black = one(s.black, 1), battle = m == Mode.BATTLE, preset = null).capped()

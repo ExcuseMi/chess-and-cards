@@ -32,7 +32,7 @@ class PagesTest {
     /** Another player on the page of the opponents: his own choices come along, the kind of game just chosen stays. */
     @Test fun theOpponentPageNamesThePlayer() {
         val src = File("src/main/java/io/github/excusemi/dungeonchess/SetupActivity.kt").readText(); val page = src.substringAfter("private fun opponentPage()").substringBefore("private fun cardsPage()")
-        assertTrue("told(ng.who1, ng.mode)" in page && "Ratings.fits(mine)" in page && "if (!inGame) setOnClickListener { askPlayer(1, Page.OPPONENT) }" in page)
+        assertTrue("told(ng.who1, ng.kind)" in page && "Ratings.fits(mine)" in page && "if (!inGame) setOnClickListener { askPlayer(1, Page.OPPONENT) }" in page)
         assertTrue("if (playersBack == Page.OPPONENT) it.with(mode)" in src)
         for (m in listOf(Mode.CLASSIC, Mode.ALLIES)) { val his = NewGame().with(if (m == Mode.CLASSIC) Mode.ALLIES else Mode.CLASSIC).copy(level = 1400).own(); val g = NewGame().with(m).own(his).with(m); assertEquals(m, g.mode); assertEquals(1400, g.level) }
     }

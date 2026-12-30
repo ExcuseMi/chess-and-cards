@@ -38,7 +38,7 @@ data class Past(val id: String, /** When it ended. */ val time: Long, val mode: 
             // A practice game is in the list by its tape only: it is no part of anybody's record.
             PieceColor.entries.filter { c -> !s.practice && s[c == PieceColor.WHITE].let { it.kind == PlayerKind.HUMAN && it.who.isNotEmpty() } }.associate { c ->
                 val o = s[c != PieceColor.WHITE]; val x = did[c]
-                s[c == PieceColor.WHITE].who to Past(id, time, s.mode, if (o.kind == PlayerKind.MAIA) null else o.who, level(c.opposite), if (winner == null) 0 else if (winner == c) 1 else -1, plies, reason == Ev.CHECKMATE, x?.value, x?.by, if (x == null) why else "", s.boss(c != PieceColor.WHITE)?.id.orEmpty()) }
+                s[c == PieceColor.WHITE].who to Past(id, time, s.kind, if (o.kind == PlayerKind.MAIA) null else o.who, level(c.opposite), if (winner == null) 0 else if (winner == c) 1 else -1, plies, reason == Ev.CHECKMATE, x?.value, x?.by, if (x == null) why else "", s.boss(c != PieceColor.WHITE)?.id.orEmpty()) }
     }
 }
 

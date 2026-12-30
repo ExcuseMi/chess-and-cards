@@ -35,7 +35,8 @@ class Replay(val info: JSONObject, val setup: GameSetup, val positions: List<Che
     fun explain(engine: Engine, rules: Rules, stop: () -> Boolean = { false }, step: () -> Unit = {}) {
         for ((n, better) in synchronized(faults) { faults.toMap() }) { if (stop()) return; if (n in told.keys) continue
             val before = positions[n - 1]; val line = arrayListOf(better); var p = before.play(better)
-            runCatching { while (line.size <= MORE && !p.isCheckmate && p.legalMoves.isNotEmpty()) { val m = engine.analyze(p, rules.evalElo).best ?: break; line += m; p = p.play(m) } }
+            // Its own idea, as far as it goes: another program would go on differently.
+            lines[n]?.takeIf { it.first().uci == better.uci }?.let { l -> line.clear(); line += l; for (m in l.drop(1)) p = p.play(m) } ?: runCatching { while (line.size <= MORE && !p.isCheckmate && p.legalMoves.isNotEmpty()) { val m = engine.analyze(p, rules.evalElo).best ?: break; line += m; p = p.play(m) } }
             val lesson = runCatching { DungeonGame.lessonOf(number(n), before, moves[n - 1], better) }.getOrNull(); val why = Why.of(before, better, moves.getOrNull(n - 2)?.captureSquare)
             told[n] = Told(lesson, why.takeIf { lesson?.key !in SAME }, line); step() }
     }
@@ -51,7 +52,8 @@ class Replay(val info: JSONObject, val setup: GameSetup, val positions: List<Che
      * Works out what is missing, one position at a time; [step] after each. Never on the screen's thread. False: stopped by [stop].
      * A big mistake is a big drop with a clearly better move, whether or not there are words for it. Where every move was as bad, the one before it is looked at.
      */
-    fun work(engine: Engine, rules: Rules, stop: () -> Boolean = { false }, limit: Float = DROP, most: Int = MOST, step: () -> Unit = {}): Boolean {
+    fun work(engine: Engine, rules: Rules, stop: () -> Boolean = { false }, limit: Float = DROP, most: Int = MOST, judge: Judge? = null, step: () -> Unit = {}): Boolean {
+        if (judge != null && !setup.battle) try { return calculated(judge, stop, step) } catch (e: Exception) { broken = e; fresh() }
         val seen = HashMap<String, Analysis>(); fun ask(p: ChessPosition) = seen.getOrPut(p.fen) { engine.analyze(p, rules.evalElo) }
         fun white(p: ChessPosition) = ask(p).expected.let { if (p.sideToMove == PieceColor.WHITE) it else 1 - it }
         for (i in positions.indices) { if (stop()) return false; if (line[i] == null) { line[i] = white(positions[i]); step() } }
@@ -83,10 +85,42 @@ class Replay(val info: JSONObject, val setup: GameSetup, val positions: List<Che
             synchronized(faults) { for ((n, b) in pick) { costly += n; faults[n] = b.first } }; step() }
         done = true; return true
     }
+    /** Who worked it out: the name of a [Judge], or empty for the network alone. */
+    var by = ""; private set
+    /** Why the [Judge] gave up (log, tests). */
+    var broken: Exception? = null; private set
+    private fun fresh() { line.fill(null); synchronized(faults) { faults.clear() }; costly.clear(); told.clear(); lines.clear(); by = ""; done = false }
+    /** How the better move goes on, as the [Judge] saw it. */
+    private val lines = java.util.concurrent.ConcurrentHashMap<Int, List<ChessMove>>()
+
+    /**
+     * [work] with a program that calculates (Stockfish, owner 2026-12-30): every position quickly, and where a move seems to cost much both sides of it longer.
+     * Against the newest Stockfish on 40 games of players of 800 to 1400: it finds 206 of 233 big mistakes, the network 91.
+     */
+    private fun calculated(judge: Judge, stop: () -> Boolean, step: () -> Unit): Boolean {
+        if (by != judge.name) fresh(); by = judge.name
+        fun put(i: Int, s: Float) { line[i] = if (positions[i].sideToMove == PieceColor.WHITE) s else 1 - s }
+        for (i in positions.indices) { if (stop()) return false; if (line[i] == null) { put(i, judge.look(positions[i], QUICK).score); step() } }
+        fun drop(n: Int) = mover(n).let { side(n - 1, it)!! - side(n, it)!! }
+        val better = HashMap<Int, ChessMove>(); val cost = HashMap<Int, Float>()
+        /** Longer, on both sides of move [n]; what it cost then, 0 when it was the best move after all. */
+        fun sure(n: Int): Float = cost.getOrPut(n) { val b = judge.look(positions[n - 1], LONG); put(n - 1, b.score); put(n, judge.look(positions[n], LONG).score)
+            if (b.line.first().uci == moves[n - 1].uci) 0f else { better[n] = b.line.first(); lines[n] = b.line.take(MORE + 1); drop(n) } }
+        fun fault(n: Int) = synchronized(faults) { faults[n] = better.getValue(n) }
+        for (n in 1..last) { if (stop()) return false; if (drop(n) >= DROP * 0.6f && sure(n) >= DROP) { fault(n); step() } }
+        for (c in PieceColor.entries) synchronized(faults) { faults.keys.filter { mover(it) == c }.sortedByDescending { cost.getValue(it) }.drop(MOST).forEach { faults.remove(it) } }
+        // Nobody loses by nothing at all: then the moves that cost most.
+        val c = winner?.opposite
+        if (c != null && faultsOf(c) == 0) {
+            val l = (1..last).filter { mover(it) == c }.sortedByDescending(::drop).take(2 * COSTLY).map { if (stop()) return false; it to sure(it) }.filter { it.first in better && it.second > 0 }.sortedByDescending { it.second }
+            for ((n, _) in l.filter { it.second >= 2 * SMALL }.take(COSTLY).ifEmpty { l.take(1) }) { costly += n; fault(n) }; step() }
+        done = true; return true
+    }
+
     /** What [c] may expect in position [n]. */
     fun side(n: Int, c: PieceColor): Float? = line[n]?.let { if (c == PieceColor.WHITE) it else 1 - it }
 
-    fun save(): JSONObject = JSONObject().put("v", VERSION).put("moves", info.optString("moves")).put("line", JSONArray(line.map { it?.toDouble() ?: JSONObject.NULL })).put("done", done).put("faults", JSONObject(faults.map { (k, v) -> "$k" to v.uci }.toMap())).put("costly", JSONArray(costly.toList()))
+    fun save(): JSONObject = JSONObject().put("v", VERSION).put("by", by).put("moves", info.optString("moves")).put("line", JSONArray(line.map { it?.toDouble() ?: JSONObject.NULL })).put("done", done).put("faults", JSONObject(faults.map { (k, v) -> "$k" to v.uci }.toMap())).put("costly", JSONArray(costly.toList()))
         .put("told", JSONObject(told.map { (k, v) -> "$k" to JSONObject().put("line", v.line.joinToString(" ") { it.uci }).also { o -> v.lesson?.let { o.put("lesson", it.save()) }; v.why?.let { o.put("why", it) } } }.toMap()))
     /** What an earlier look worked out; only for exactly these moves. */
     fun load(o: JSONObject) {
@@ -97,7 +131,7 @@ class Replay(val info: JSONObject, val setup: GameSetup, val positions: List<Che
         o.optJSONArray("costly")?.let { l -> for (i in 0 until l.length()) l.optInt(i).takeIf { it in faults }?.let { costly += it } }
         o.optJSONObject("told")?.let { t -> for (k in t.keys()) runCatching { val n = k.toInt(); val x = t.getJSONObject(k); var p = positions[n - 1]
             if (n in faults) told[n] = Told(x.optJSONObject("lesson")?.let(Msg::of), x.optString("why").ifEmpty { null }, x.getString("line").split(' ').map { u -> p.move(u)!!.also { p = p.play(it) } }) } }
-        done = o.optBoolean("done") && line.all { it != null }
+        by = o.optString("by"); done = o.optBoolean("done") && line.all { it != null }
     }
 
     /** One plain fact about how the game went. */
@@ -131,8 +165,10 @@ class Replay(val info: JSONObject, val setup: GameSetup, val positions: List<Che
     fun points(c: PieceColor) = positions.last().board.sumOf { if (it != ' ' && io.github.excusemi.evo.chesscore.pieceColor(it) == c) Tactics.value(it) else 0 }
 
     companion object {
-        /** 2: every big drop counts, also without words for it. */
-        const val VERSION = 2
+        /** 2: every big drop counts, also without words for it. 3: judged by Stockfish, where it runs. */
+        const val VERSION = 3
+        /** Positions a [Judge] looks at in one go: all of them, and those around a big drop. */
+        private const val QUICK = 20_000; private const val LONG = 120_000
         /** Moves of both sides: up to here there is nothing to see. */
         const val SHORT = 4
         /** So much less expected score is a big mistake (220 lost games a level: at 0.08 four to eight a game, at 0.15 two to four). */
@@ -152,13 +188,13 @@ class Replay(val info: JSONObject, val setup: GameSetup, val positions: List<Che
 
         fun evals(dir: File, id: String) = File(dir, "$id.eval")
         /** Right after a game: looks at it with the scores already [known] by FEN and keeps that for Look back. Null: stopped, or no such game. */
-        fun judge(dir: File, id: String, engine: Engine, rules: Rules, known: Map<String, Float>, stop: () -> Boolean): Replay? = open(dir, id)?.takeIf { r ->
-            for (i in r.positions.indices) if (r.line[i] == null) r.line[i] = known[r.positions[i].fen]
-            r.work(engine, rules, stop) && run { r.explain(engine, rules, stop); !stop() } }
+        fun judge(dir: File, id: String, engine: Engine, rules: Rules, known: Map<String, Float>, judge: Judge? = null, stop: () -> Boolean): Replay? = open(dir, id)?.takeIf { r ->
+            if (judge == null) for (i in r.positions.indices) if (r.line[i] == null) r.line[i] = known[r.positions[i].fen]
+            r.work(engine, rules, stop, judge = judge) && run { r.explain(engine, rules, stop); !stop() } }
         /** Not on the screen's thread. */
         fun keep(dir: File, id: String, r: Replay) { runCatching { val f = evals(dir, id); val n = File(f.path + ".new"); n.writeText(r.save().toString()); n.renameTo(f) } }
-        /** Game [id] of [dir], or null when it cannot be read. */
-        fun open(dir: File, id: String): Replay? = runCatching {
+        /** Game [id] of [dir], or null when it cannot be read; what was worked out before only when [by] did it. */
+        fun open(dir: File, id: String, by: String? = null): Replay? = runCatching {
             val info = JSONObject(File(dir, "$id.json").readText()); val setup = GameSetup.parse(info.getJSONObject("setup").toString())
             val lines = runCatching { Tape.read(dir, id) }.getOrDefault(emptyList())
             val pos = ArrayList<ChessPosition>().apply { add(ChessPosition.fromFen(info.getString("fen"))) }; val moves = ArrayList<ChessMove>()
@@ -172,14 +208,14 @@ class Replay(val info: JSONObject, val setup: GameSetup, val positions: List<Che
                     if (l.optString("id") == Ev.CARD_PLAY && c != null) (n - from + 1).coerceIn(1, maxOf(1, moves.size)).let { at -> cards[at] = cards[at].orEmpty() + (c to l.optString("card")) }
                     else if (l.optString("id") in PRAISE) good += (n - from).coerceIn(0, moves.size) }
             }
-            Replay(info, setup, pos, moves, cards, good - 0).also { r -> runCatching { evals(dir, id).takeIf { it.exists() }?.let { r.load(JSONObject(it.readText())) } } }
+            Replay(info, setup, pos, moves, cards, good - 0).also { r -> runCatching { evals(dir, id).takeIf { it.exists() }?.let { f -> JSONObject(f.readText()).let { o -> if (by == null || o.optString("by") == by) r.load(o) } } } }
         }.getOrNull()
         /** The last finished game for the technical log: its moves and how it was judged, by nobody's name. Only what is listed here goes along. */
         fun record(dir: File): String = runCatching {
             val o = Tape.list(dir).filter { it.optString("reason").isNotEmpty() }.maxByOrNull { it.optLong("started") } ?: return@runCatching ""
             val out = JSONObject(); for (k in listOf("app", "plies", "from", "fen", "moves", "result", "reason", "winner", "ms")) if (o.has(k)) out.put(k, o.get(k))
             for (c in listOf("white", "black")) o.optJSONObject("setup")?.optJSONObject(c)?.let { p -> out.put(c, "${p.optString("kind")} ${p.optInt("elo")}") }
-            evals(dir, o.optString("id")).takeIf { it.exists() }?.let { e -> JSONObject(e.readText()).let { x -> for (k in listOf("v", "line", "faults", "costly")) if (x.has(k)) out.put("look_$k", x.get(k)) } }
+            evals(dir, o.optString("id")).takeIf { it.exists() }?.let { e -> JSONObject(e.readText()).let { x -> for (k in listOf("v", "by", "ms", "line", "faults", "costly")) if (x.has(k)) out.put("look_$k", x.get(k)) } }
             "the last finished game\n$out\n\n"
         }.getOrDefault("")
         private val PRAISE = setOf(Ev.GOOD_MOVE, Ev.GOOD_TRADE, Ev.GOOD_SACRIFICE)

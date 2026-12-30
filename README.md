@@ -39,7 +39,8 @@ On the Evo, switch off Chessnut Vision while you play. Vision reads the screen a
 - **Classic:** the same opponents, without cards.
 - **Two players** on one board, with or without cards.
 - **Openings:** lift a piece and see which openings start there.
-- **Review:** your biggest mistakes, what was better, and play on from any moment.
+- **Review:** your biggest mistakes as Stockfish sees them, what was better, and play on from any moment. Share a game with Lichess or another chess app.
+- **Freestyle (Chess960):** the back row in another order every game, with a level of its own.
 - English and Dutch. No account, no advertising, nothing to buy.
 
 On the Air the lights have one colour, so your phone shows the coloured board.
@@ -60,6 +61,7 @@ On the Air the lights have one colour, so your phone shows the coloured board.
 
 - Not made by, or connected to, Chessnut.
 - The opponents think with [Maia 3](https://github.com/CSSLab/maia3) (University of Toronto), a network that learned to play like people. It runs on your device.
+- [Stockfish](https://github.com/official-stockfish/Stockfish) judges the moves in Review: version 11 is in the app, the newest one is a download of 100 MB when you ask for it. It never plays against you.
 - The pictures were made with AI, and the app was built with a lot of AI help.
 - The app only goes online to look for a new version here.
 

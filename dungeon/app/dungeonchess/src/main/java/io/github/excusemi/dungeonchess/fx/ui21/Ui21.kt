@@ -228,10 +228,11 @@ class Key(context: Context, var kind: Kind = Kind.SLATE, var label: String? = nu
  * A choice: one iron plate for the whole row, the chosen option a worn bronze inlay sunk into it that slides to the
  * next one (choice() in art/src/look_menu.py). Every option is a view of its own with [tags] as its description.
  */
-class ChoiceRow(context: Context, private val labels: List<String>, sel: Int, private val size: Float = 32f, private val tags: List<String> = labels, /** Each as wide as its word needs, not all the same. */ private val byWord: Boolean = false, private val pick: (Int) -> Unit) : FrameLayout(context) {
+class ChoiceRow(context: Context, words: List<String>, sel: Int, private val size: Float = 32f, private val tags: List<String> = words, /** Each as wide as its word needs, not all the same. */ private val byWord: Boolean = false, private val pick: (Int) -> Unit) : FrameLayout(context) {
+    /** Each begins with a capital, however the word is written elsewhere. */
+    private val labels = words.map { it.replaceFirstChar(Char::titlecase) }
     var chosen = sel; private set
     private var at = sel.toFloat(); private var move: android.animation.ValueAnimator? = null
-    private var plain = false; private var text = 0f
     private val pad get() = U.px(12)
     init {
         setWillNotDraw(false)
@@ -246,8 +247,7 @@ class ChoiceRow(context: Context, private val labels: List<String>, sel: Int, pr
     private fun edges(): FloatArray { val all = width - 2 * pad; val n = labels.size
         val w = if (byWord) labels.map { U.plain(context, it, U.px(size)) }.let { l -> val more = (all - l.sum()) / n; l.map { it + more } } else labels.map { all / n }
         return w.runningFold(pad) { a, b -> a + b }.toFloatArray() }
-    override fun onLayout(ch: Boolean, l: Int, t: Int, r: Int, b: Int) { val e = edges(); val w = (width - 2 * pad) / labels.size; for (i in 0 until childCount) getChildAt(i).layout(e[i].toInt(), 0, e[i + 1].toInt(), b - t)
-        plain = byWord || U.needsPlain(context, labels, w - U.px(16)); text = labels.minOfOrNull { U.fit(context, it.uppercase(), U.px(size), w - U.px(16)) } ?: U.px(size) }
+    override fun onLayout(ch: Boolean, l: Int, t: Int, r: Int, b: Int) { val e = edges(); for (i in 0 until childCount) getChildAt(i).layout(e[i].toInt(), 0, e[i + 1].toInt(), b - t) }
     /** Where the lit plate is while it slides from one choice to the next. */
     private fun slide(e: FloatArray, by: Int): Float { val i = at.toInt().coerceIn(0, labels.size - 1); val j = minOf(i + 1, labels.size - 1); return e[i + by] + (at - i) * (e[j + by] - e[i + by]) }
     override fun onDraw(cv: Canvas) {
@@ -262,7 +262,8 @@ class ChoiceRow(context: Context, private val labels: List<String>, sel: Int, pr
             val sw = (r.width() / U.u * 1.9f).toInt().coerceAtMost(b.width - 60); val sx = minOf(300, b.width - 30 - sw).coerceAtLeast(30); val sh = (r.height() / U.u * 2.3f).toInt().coerceAtMost(b.height - 52)
             p.color = -1; cv.drawBitmap(b, Rect(sx, 26, sx + sw, 26 + sh), r, p); p.color = 0x70C89C58; cv.drawRect(r, p); cv.restore() }
         p.style = Paint.Style.STROKE; p.strokeWidth = U.px(2); p.color = 0x90FFE2A0.toInt(); cv.drawRoundRect(r.left + U.px(1), r.top + U.px(1), r.right - U.px(1), r.bottom - U.px(1), U.px(6), U.px(6), p)
-        labels.forEachIndexed { i, l -> val on = kotlin.math.abs(at - i) < 0.5f; U.label(cv, context, l, (e[i] + e[i + 1]) / 2, h / 2 - U.px(1), if (plain) U.px(size) else text, e[i + 1] - e[i] - U.px(12), if (on) Painted.DARK else 0xFFE8D8B8.toInt(), plain = plain) }
+        // Always the same letters, also where the carved capitals would fit (owner, 2026-12-30): these rows stand under each other.
+        labels.forEachIndexed { i, l -> val on = kotlin.math.abs(at - i) < 0.5f; U.label(cv, context, l, (e[i] + e[i + 1]) / 2, h / 2 - U.px(1), U.px(size), e[i + 1] - e[i] - U.px(12), if (on) Painted.DARK else 0xFFE8D8B8.toInt(), plain = true) }
     }
 }
 

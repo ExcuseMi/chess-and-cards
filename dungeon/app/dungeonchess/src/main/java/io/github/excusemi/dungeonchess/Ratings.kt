@@ -54,11 +54,11 @@ class Ratings(text: String? = null) {
         if (tookBack || !played || !counts(s)) return emptyMap()
         fun id(c: PieceColor) = s[c == PieceColor.WHITE].who
         fun human(c: PieceColor) = s[c == PieceColor.WHITE].kind == PlayerKind.HUMAN
-        val was = PieceColor.entries.associateWith { c -> if (human(c)) of(id(c))?.get(s.mode) ?: Rating() else Rating(level) }
+        val was = PieceColor.entries.associateWith { c -> if (human(c)) of(id(c))?.get(s.kind) ?: Rating() else Rating(level) }
         val out = PieceColor.entries.filter(::human).associateWith { c ->
             val r = was.getValue(c); val v = next(r, was.getValue(c.opposite).value, if (winner == null) 0.5 else if (winner == c) 1.0 else 0.0)
-            all[id(c)] = Player(id(c), (of(id(c))?.of ?: emptyMap()) + (s.mode to Rating(v, r.games + 1)))
-            Change(s.mode, v, v - r.value)
+            all[id(c)] = Player(id(c), (of(id(c))?.of ?: emptyMap()) + (s.kind to Rating(v, r.games + 1)))
+            Change(s.kind, v, v - r.value)
         }
         done[id] = out; while (done.size > 20) done.remove(done.keys.first())
         return out

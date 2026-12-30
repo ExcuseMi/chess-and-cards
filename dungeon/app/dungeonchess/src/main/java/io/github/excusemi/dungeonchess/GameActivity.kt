@@ -1514,7 +1514,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         if (!autoplay) runCatching {
             val before = Ratings.load(this); val why = if (dg.firstRun?.guided == true) "first" else uncounted.orEmpty()
             // A player's own number before this game: what the other one counted as.
-            fun level(c: PieceColor) = setup[c == PieceColor.WHITE].let { p -> if (p.kind == PlayerKind.MAIA) dg.level else if (p.who.isEmpty()) 0 else rated[c]?.let { it.value - it.by } ?: before.of(p.who)?.get(setup.mode)?.value ?: 0 }
+            fun level(c: PieceColor) = setup[c == PieceColor.WHITE].let { p -> if (p.kind == PlayerKind.MAIA) dg.level else if (p.who.isEmpty()) 0 else rated[c]?.let { it.value - it.by } ?: before.of(p.who)?.get(setup.kind)?.value ?: 0 }
             val book = PastBook.open(this)
             for ((who, p) in Past.of(gameId, System.currentTimeMillis(), setup, review.winner, review.reason, dg.pliesPlayed, rated, why, ::level)) book.add(who, p)
         }.onFailure { Log.w("Dungeon", "the record", it) }
@@ -1529,9 +1529,9 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         val stop = { gameId != id || isDestroyed }
         // After the tape itself is written.
         Tape.writer.execute { kotlin.concurrent.thread(name = "judge", priority = Thread.MIN_PRIORITY + 1) {
-            val t = SystemClock.uptimeMillis(); val e = Engines.get(app); val r = runCatching { Replay.judge(dir, id, e, rules, known, stop) }.onFailure { Log.w("Dungeon", "judge", it) }.getOrNull() ?: return@thread
+            val t = SystemClock.uptimeMillis(); val e = Engines.get(app); val r = runCatching { (Stockfish.open(app)).let { j -> try { Replay.judge(dir, id, e, rules, known, j, stop) } finally { j?.close() } } }.onFailure { Log.w("Dungeon", "judge", it) }.getOrNull() ?: return@thread
             if (e is Maia) Tape.writer.execute { Replay.keep(dir, id, r) }
-            val l = people.flatMap { r.mistakes(it) }; Log.i("Dungeon", "judged: ${r.last} moves, ${l.size} to remember, ${SystemClock.uptimeMillis() - t} ms")
+            val l = people.flatMap { r.mistakes(it) }; Log.i("Dungeon", "judged by ${r.by}: ${r.last} moves, ${l.size} to remember, ${SystemClock.uptimeMillis() - t} ms")
             main.post { if (!stop() && dg.ended != null) { dg.judged(l); if (reviewPanel != null) showReview(dg.ended!!) } }
         } }
     }
@@ -1896,10 +1896,10 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table {
         boardView.placement = (if (boardView.fingers != null) touchHand.board else live) ?: if (g.phase == OtbPhase.SETUP && !boardless) CharArray(64) { ' ' } else g.position.board
         if (touchHand.up != null || dg.ended != null || boardView.fingers == null) hisMove = null
         boardView.marks = hisMove?.let { (a, b) -> listOf(Mark(null, a, Meaning.HIS_MOVE.dim(0.5f)), Mark(null, b, Meaning.HIS_MOVE.led)) }.orEmpty(); boardView.check = null; boardView.lastMove = null
-        boardView.arrows = dg.carry?.first?.takeIf { it.from != it.to && !elsewhere() && boardView.fingers == null }?.let { m ->
-            val r = m.from[1]; val blue = Meaning.HIS_MOVE.led
+        boardView.arrows = dg.carry?.first?.takeIf { (it.from != it.to || it.castle) && !elsewhere() && boardView.fingers == null }?.let { m ->
+            val blue = Meaning.HIS_MOVE.led
             // Castling: first the king, and when it stands there the rook.
-            val rook = if (!m.castle || live == null || live[BoardFen.index(m.to)].lowercaseChar() != 'k') null else if (m.to[0] == 'g') Triple("h$r", "f$r", blue) else Triple("a$r", "d$r", blue)
+            val rook = if (!m.castle || live == null || live[BoardFen.index(m.to)].lowercaseChar() != 'k') null else Triple(m.rookFrom!!, m.rookTo!!, blue).takeIf { it.first != it.second }
             listOf(rook ?: Triple(m.from, m.to, blue))
         } ?: emptyList()
     }

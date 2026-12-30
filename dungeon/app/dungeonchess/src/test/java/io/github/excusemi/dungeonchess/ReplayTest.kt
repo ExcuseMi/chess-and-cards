@@ -38,6 +38,47 @@ class ReplayTest {
         go("a2a3"); go("a7a6"); s.dg.resign(W); s.step(1000); assertTrue(Replay.open(d, "b")!!.cards.isEmpty())
     }
 
+    /** A shared game reads as the same moves, with its result. */
+    @Test fun aSharedGameIsTheSameGame() {
+        for (q in 3..6) { val d = dir(); val s = played(q, d); val r = Replay.open(d, "g$q")!!; val t = GameShare.pgn(r) { if (it == PieceColor.WHITE) "Player 1" else "Rat King" }
+            assertTrue(t, "[White \"Player 1\"]" in t && "[Result \"${r.result}\"]" in t); val body = t.substringAfter("\n\n").replace(Regex("\\{[^}]*\\}"), " ").split(Regex("\\s+")).filter { it.isNotEmpty() && !it.matches(Regex("\\d+\\.+")) }
+            assertEquals(r.result, body.last()); assertEquals(s.dg.game.moves.map { it.pgn }, body.dropLast(1)) }
+    }
+
+    /** Counts two moves deep and says so in the way of a [Judge]; [dies] after so many questions. */
+    private class Deep(val dies: Int = Int.MAX_VALUE, override val name: String = "deep") : Judge {
+        var asked = 0; var shut = false
+        private fun worth(p: io.github.excusemi.evo.chesscore.ChessPosition, deep: Int): Pair<Float, io.github.excusemi.evo.chesscore.ChessMove?> {
+            if (p.isCheckmate) return 0f to null; if (p.legalMoves.isEmpty()) return .5f to null
+            val now = (.5f + .05f * (Tactics.material(p.board, p.sideToMove) - Tactics.material(p.board, p.sideToMove.opposite))).coerceIn(.02f, .98f); if (deep == 0) return now to null
+            return p.legalMoves.map { 1 - worth(p.play(it), deep - 1).first to it }.maxByOrNull { it.first }!! }
+        override fun look(p: io.github.excusemi.evo.chesscore.ChessPosition, nodes: Int): Judge.Look { if (++asked > dies) error("gone"); val (s, m) = worth(p, 2); return Judge.Look(s, listOfNotNull(m)) }
+        override fun close() { shut = true }
+    }
+    /** With a program that calculates: what it calls a big drop is a mistake, its own best move the better one; another judge looks again, and when it stops the network does it. */
+    @Test fun aJudgeLooksAtTheMoves() {
+        var n = 0
+        for (q in 3..5) { val d = dir(); played(q, d, 30); val r = Replay.open(d, "g$q")!!; val j = Deep(); assertTrue(r.work(Counts, Rules(), judge = j)); assertTrue(r.done); assertEquals("deep", r.by); r.explain(Counts, Rules())
+            for ((k, b) in r.faults) { n++; val p = r.positions[k - 1]; assertNotEquals(r.moves[k - 1].uci, b.uci); assertEquals(j.look(p, 0).line.first().uci, b.uci); assertEquals(b.uci, r.told[k]!!.line[0].uci)
+                if (k !in r.costly) assertTrue("${r.cost(k)}", r.side(k - 1, r.mover(k))!! - r.side(k, r.mover(k))!! >= .149f) }
+            for (c in PieceColor.entries) assertTrue(r.faultsOf(c) <= 4); r.winner?.let { w -> assertTrue("the loser sees where", r.faults.keys.any { r.mover(it) != w }) }
+            Replay.keep(d, "g$q", r); assertEquals(r.faults.keys, Replay.open(d, "g$q", "deep")!!.faults.keys); assertTrue(Replay.open(d, "g$q", "deep")!!.done); assertFalse("another judge looks again", Replay.open(d, "g$q", "deeper")!!.done)
+            val x = Replay.open(d, "g$q")!!; x.load(JSONObject().put("v", 0)); val y = File(d, "g$q.eval").delete(); assertTrue(y); val z = Replay.open(d, "g$q")!!; assertTrue(z.work(Counts, Rules(), judge = Deep(7))); assertEquals("gone", z.broken!!.message); assertEquals("", z.by)
+            val o = Replay.open(d, "g$q")!!; o.work(Counts, Rules()); assertEquals("as without it", o.faults.mapValues { it.value.uci }, z.faults.mapValues { it.value.uci }) }
+        assertTrue("$n", n > 3)
+    }
+
+    /** The language of Stockfish: options first, the last whole line counts, a mate, a move that is none, and a program that stops. */
+    @Test fun whatStockfishSays() {
+        fun talk(answers: String) = java.io.StringWriter().let { w -> w to java.io.BufferedReader(java.io.StringReader("Stockfish\nuciok\nreadyok\n$answers")) }
+        val p = io.github.excusemi.evo.chesscore.ChessPosition.START
+        val (w, a) = talk("info depth 1 score cp 100 nodes 5 pv e2e4\ninfo depth 9 seldepth 9 multipv 1 score cp 0 nodes 50 time 3 pv d2d4 d7d5 c2c4\ninfo depth 10 score cp 400 upperbound nodes 60 pv a2a3\nbestmove d2d4 ponder d7d5\ninfo depth 3 score mate 2 pv g1f3 a1a8\nbestmove g1f3\n")
+        var ended = false; val s = Stockfish("s", w, a, mapOf("Hash" to "16")) { ended = true }; val l = s.look(p, 777)
+        assertEquals(.5f, l.score, .001f); assertEquals(listOf("d2d4", "d7d5", "c2c4"), l.line.map { it.uci }); s.look(p, 1).let { assertEquals(1f, it.score); assertEquals(listOf("g1f3"), it.line.map { m -> m.uci }) }
+        val said = w.toString().lines(); assertEquals(listOf("uci", "setoption name Hash value 16", "isready", "position fen ${p.fen}"), said.take(4)); assertTrue(said[4].startsWith("go nodes 777 "))
+        assertTrue(runCatching { s.look(p, 1) }.isFailure); s.close(); assertTrue(ended); assertEquals(0f, Stockfish.score("info score mate -3 pv x")); assertTrue(Stockfish.score("info score cp 300 pv x") in .74f..(.76f))
+    }
+
     @Test fun aDamagedGameIsSkipped() {
         val d = dir(); played(3, d); played(4, d); File(d, "g4.json").writeText("{\"id\":\"g4\",\"pli"); File(d, "g3.jsonl.gz").writeText("nothing")
         assertEquals(listOf("g3"), Replay.games(d, "").map { it.first.getString("id") }); assertNull(Replay.open(d, "g4")); assertNull(Replay.open(d, "none"))

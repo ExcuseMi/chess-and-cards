@@ -58,10 +58,9 @@ class Way(val move: ChessMove, private val before: CharArray, val start: Long) {
     private val after = BoardFen.expand(move.placementAfter)!!
     private val taken = move.captured?.let { BoardFen.index(move.captureSquare ?: move.to) } ?: -1
     private class Leg(val squares: List<Int>, val color: Int) { val run = Trail(squares, true, 0); val from get() = squares.first(); val to get() = squares.last() }
-    private val legs: List<Leg> = if (move.castle) (if (move.to[0] == 'g') "h" to "f" else "a" to "d").let { (a, b) ->
-        listOf(Leg(Trail.path(move.from, move.to), BLUE), Leg(Trail.path(a + move.from[1], b + move.from[1]), ROOK)) } else listOf(Leg(Trail.path(move), BLUE))
+    private val legs: List<Leg> = if (move.castle) listOf(Leg(Trail.path(move.from, move.to), BLUE), Leg(Trail.path(move.rookFrom!!, move.rookTo!!), ROOK)).filter { it.from != it.to } else listOf(Leg(Trail.path(move), BLUE))
     /** Where king and rook stand after castling. */
-    val ends get() = legs.map { it.to }
+    val ends get() = if (move.castle) listOf(BoardFen.index(move.to), BoardFen.index(move.rookTo!!)) else legs.map { it.to }
 
     private fun isAfter(have: CharArray, i: Int) = have[i] == after[i] || move.promotion != null && i == BoardFen.index(move.to) && have[i] != ' ' && have[i].isUpperCase() == after[i].isUpperCase() && i != taken
     /** Whether [have] is somewhere between before and after: every square as it was, as it will be, or empty meanwhile. */
@@ -74,6 +73,8 @@ class Way(val move: ChessMove, private val before: CharArray, val start: Long) {
         val left = legs.filter { !(have[it.from] == after[it.from] && isAfter(have, it.to)) }; val run = running(now)
         for (l in left) for (i in l.squares.drop(1).dropLast(1)) if (legs.none { it !== l && (it.to == i || it.from == i) }) c[i] = soft(l.color)
         for (l in left) { c[l.to] = l.color; if (have[l.from] == before[l.from]) c[l.from] = if (run || LedTiming.on(now)) l.color else 0 else if (legs.none { it !== l && it.to == l.from }) c[l.from] = 0 }
+        // Freestyle: king and rook that change places are both to be picked up.
+        for (l in left) if (have[l.from] == before[l.from] && legs.any { it !== l && it.to == l.from }) c[l.from] = if (run || LedTiming.on(now)) l.color else 0
         // The running light is as bright as the end square. It goes over the other piece's squares and leaves them as they were.
         if (run) for (l in left) for ((i, v) in l.run.lit(step(now))) if (i != l.from || have[i] == before[i]) { val first = v and 0xFF >= 250; if (first || legs.none { it !== l && it.to == i }) c[i] = if (first) head(l.color) else l.color }
         // What has to be taken off is no part of the way.

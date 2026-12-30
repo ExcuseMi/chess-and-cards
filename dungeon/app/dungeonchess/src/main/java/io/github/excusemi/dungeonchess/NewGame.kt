@@ -6,7 +6,8 @@ import kotlin.random.Random
 
 enum class Side { WHITE, BLACK, RANDOM }
 /** The three games: plain chess, chess with cards that help, and the one with the die. */
-enum class Mode { CLASSIC, ALLIES, BATTLE }
+/** FREESTYLE is only a kind of level (owner, 2026-12-30: one of its own, with cards or without): such a game is CLASSIC or ALLIES from another start ([GameSetup.kind]). */
+enum class Mode { CLASSIC, ALLIES, BATTLE, FREESTYLE }
 /** Card Chess: whether a player has cards. Until 0.8 it was LOTS, FEW or NONE. */
 enum class Amount { ON, NONE;
     companion object { fun of(name: String?, d: Amount) = when (name) { "ON", "LOTS", "FEW" -> ON; "NONE" -> NONE; else -> d } }
@@ -55,14 +56,18 @@ data class NewGame(
     /** Who players 1 and 2 are ([Person.id]); empty: a guest. The names follow from it. */
     val who1: String = "",
     val who2: String = "",
+    /** Freestyle chess: the pieces of the back row in another order every game. Not in Battle. */
+    val freestyle: Boolean = false,
 ) {
     /** What belongs to player 1 himself and comes back with him: opponent, side and help. */
-    fun own(): JSONObject = JSONObject().put("level", level).put("side", side.name).put("mode", mode.name).put("amount", amount1.name).put("bar", bar.name)
+    fun own(): JSONObject = JSONObject().put("level", level).put("side", side.name).put("mode", mode.name).put("amount", amount1.name).put("bar", bar.name).put("freestyle", freestyle)
     fun own(o: JSONObject?): NewGame = (o ?: FIRST.own()).let { x -> with(enumOr(x.optString("mode"), Mode.ALLIES)).copy(level = x.optInt("level", level).coerceIn(GameSetup.ELO_MIN, GameSetup.ELO_MAX), side = enumOr(x.optString("side"), side),
-        amount1 = Amount.of(x.optString("amount"), amount1), bar = enumOr(x.optString("bar"), bar)) }
+        amount1 = Amount.of(x.optString("amount"), amount1), bar = enumOr(x.optString("bar"), bar), freestyle = x.optBoolean("freestyle")) }
 
     val mode get() = if (battle) Mode.BATTLE else if (help == HelpChoice.NONE) Mode.CLASSIC else Mode.ALLIES
-    fun with(m: Mode) = copy(battle = m == Mode.BATTLE, battleCards = true, help = when (m) { Mode.CLASSIC -> HelpChoice.NONE; Mode.ALLIES -> HelpChoice.ALLIES; Mode.BATTLE -> help })
+    /** Which of the player's levels it is about. */
+    val kind get() = if (freestyle && !battle) Mode.FREESTYLE else mode
+    fun with(m: Mode) = copy(battle = m == Mode.BATTLE, battleCards = true, help = when (m) { Mode.CLASSIC, Mode.FREESTYLE -> HelpChoice.NONE; Mode.ALLIES -> HelpChoice.ALLIES; Mode.BATTLE -> help })
     /** What can be chosen now: with Battle hidden it is Allies, with the same boss, names and side. */
     fun offered(rules: Rules) = if (battle && !rules.battleShown) with(Mode.ALLIES) else this
     fun amount(n: Int) = if (!two) (if (n == 1) Amount.ON else Amount.NONE) else if (n == 1) amount1 else amount2
@@ -105,7 +110,7 @@ data class NewGame(
         val white = when (side) { Side.WHITE -> true; Side.BLACK -> false; Side.RANDOM -> rnd.nextBoolean() }
         return GameSetup(if (white) p1 else p2, if (white) p2 else p1,
             if (battle) null else runCatching { Preset.valueOf(help.name) }.getOrNull(),
-            clock, clockMinutes, 0, blackSeat, board, botSpeed, battle, battle && dice, side == Side.RANDOM).capped().drawn(rnd)
+            clock, clockMinutes, 0, blackSeat, board, botSpeed, battle, battle && dice, side == Side.RANDOM, row = if (freestyle && !battle) 0 else -1).capped().drawn(rnd)
     }
 
     /** Changes a value of player [n]'s help: from then on it is "Zelf kiezen", starting from what the tile gave. */
@@ -115,7 +120,7 @@ data class NewGame(
     }
 
     fun toJson(): JSONObject = JSONObject().apply {
-        put("two", two); put("name1", name1); put("name2", name2); put("side", side.name); put("battle", battle); put("level", level); put("help", help.name)
+        put("freestyle", freestyle); put("two", two); put("name1", name1); put("name2", name2); put("side", side.name); put("battle", battle); put("level", level); put("help", help.name)
         put("helpTo", helpTo); put("bonusTo", bonusTo)
         put("custom1", GameSetup.player(PlayerSetup(help = custom1))); put("custom2", GameSetup.player(PlayerSetup(help = custom2)))
         put("clock", clock); put("clockMinutes", clockMinutes); put("blackSeat", blackSeat); put("board", board); put("botSpeed", botSpeed); put("bar", bar.name); put("maiaCards", maiaCards); put("battleCards", battleCards); put("battleDice", dice); put("amount1", amount1.name); put("amount2", amount2.name); put("who1", who1); put("who2", who2)
@@ -140,7 +145,7 @@ data class NewGame(
                 o.optInt("blackSeat", d.blackSeat), o.optString("board", d.board), o.optString("botSpeed", d.botSpeed),
                 // Before 0.5.1 the bar was part of the help: only one chosen by hand is kept.
                 if (o.has("bar")) enumOr(o.optString("bar"), d.bar) else if (enumOr(o.optString("help"), d.help) == HelpChoice.CUSTOM) h("custom1").eval else d.bar,
-                o.optBoolean("maiaCards", d.maiaCards), o.optBoolean("battleCards", d.battleCards), o.optBoolean("battleDice"), Amount.of(o.optString("amount1"), d.amount1), Amount.of(o.optString("amount2"), d.amount2), o.optString("who1"), o.optString("who2"))
+                o.optBoolean("maiaCards", d.maiaCards), o.optBoolean("battleCards", d.battleCards), o.optBoolean("battleDice"), Amount.of(o.optString("amount1"), d.amount1), Amount.of(o.optString("amount2"), d.amount2), o.optString("who1"), o.optString("who2"), o.optBoolean("freestyle"))
         }
 
         /** The choices behind a game's setup (also one saved by an older version); what a setup cannot tell comes from [keep]. */
@@ -159,7 +164,7 @@ data class NewGame(
                 else -> HelpChoice.CUSTOM
             }
             val custom = help == HelpChoice.CUSTOM && !s.battle
-            return keep.copy(two = two, name1 = p1.name, name2 = if (two) p2.name else keep.name2, who1 = p1.who, who2 = if (two) p2.who else keep.who2,
+            return keep.copy(freestyle = if (s.battle) keep.freestyle else s.freestyle, two = two, name1 = p1.name, name2 = if (two) p2.name else keep.name2, who1 = p1.who, who2 = if (two) p2.who else keep.who2,
                 side = if (s.random) Side.RANDOM else if (oneWhite) Side.WHITE else Side.BLACK, battle = s.battle, level = if (two) keep.level else p2.elo, help = help,
                 helpTo = if (two && (help == HelpChoice.LEARNER || help == HelpChoice.TOUGH) && !s.battle) (if (p2.help.cards && !p1.help.cards) 2 else 1) else keep.helpTo,
                 bonusTo = if (!s.battle || !s.dice) keep.bonusTo else if (p1.attack > 0) 1 else if (p2.attack > 0) 2 else 0,

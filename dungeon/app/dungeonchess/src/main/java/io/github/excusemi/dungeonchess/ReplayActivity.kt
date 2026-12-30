@@ -63,7 +63,7 @@ class ReplayActivity : AppCompatActivity() {
         at = b?.getInt("at", -1) ?: -1
         val dir = File(filesDir, "replays"); val id = intent.getStringExtra(ID).orEmpty()
         // The game that just ended may still be on its way to the disk.
-        Tape.writer.execute { val r = Replay.open(dir, id); val u = r?.let { x -> runCatching { CardUse(x, Tape.read(dir, id)) }.getOrNull() }; hand.post { if (!gone) if (r == null) lost() else { use = u; show(r, dir, id) } } }
+        Tape.writer.execute { val r = Replay.open(dir, id, Stockfish.which(this)); val u = r?.let { x -> runCatching { CardUse(x, Tape.read(dir, id)) }.getOrNull() }; hand.post { if (!gone) if (r == null) lost() else { use = u; show(r, dir, id) } } }
     }
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); out.putInt("at", at) }
     override fun onWindowFocusChanged(on: Boolean) { super.onWindowFocusChanged(on); if (on) Look.immersive(this) }
@@ -162,12 +162,13 @@ class ReplayActivity : AppCompatActivity() {
         put(back, 20, y4, 216, keyHigh); put(play, 252, y4, 216, keyHigh); put(next, 484, y4, 216, keyHigh)
         setUp = Key(this, Key.Kind.SLATE, getString(R.string.replay_board), labelSize = 38f).apply { plain = true; contentDescription = "replay_set_up"; setOnClickListener { moved = true; playing(false); if (help.on) help.stop() else { if (better != null) go(at); help.help(r.positions[shownAt].fen, SystemClock.uptimeMillis()) }; helping() } }; put(setUp, 20, y4 + keyHigh + if (low == null) 10 else 8, 335, if (low == null) 100 else 92)
         onward = Key(this, Key.Kind.SLATE, getString(R.string.play_on), labelSize = 38f).apply { plain = true; contentDescription = "play_on"; visibility = if (r.setup.battle) View.GONE else View.VISIBLE; setOnClickListener { playOn(r, dir) } }; put(onward, 20, y4 + keyHigh + if (low == null) 10 else 8, 680, if (low == null) 100 else 92)
+        if (GameShare.can(r)) put(Key(this, Key.Kind.SLATE, getString(R.string.log_share), labelSize = 32f).apply { plain = true; contentDescription = "replay_share"; setOnClickListener { playing(false); sharing(r) } }, 566, 26, 134, 80)
         helpWas = null; helping()
         if (at < 0) { if (r.done) first() else go(0) } else { moved = true; go(at) }; facts()
         if (!r.done || synchronized(r.faults) { r.faults.keys.any { !r.told.containsKey(it) } } || use != null) kotlin.concurrent.thread(name = "look back", priority = Thread.MIN_PRIORITY + 1) {
             val t = SystemClock.uptimeMillis(); val had = r.line.count { it != null }; var told = 0L; val was = r.done
-            val e = Engines.get(applicationContext); val ok = runCatching { r.work(e, rules(), { gone }) { SystemClock.uptimeMillis().let { n -> if (n - told > 80) { told = n; hand.post { if (!gone) line.invalidate() } } } } }.onFailure { android.util.Log.w("Dungeon", "look back", it) }.getOrDefault(false)
-            if (ok) android.util.Log.i("Dungeon", "looked back: ${r.last} moves, $had known, ${SystemClock.uptimeMillis() - t} ms")
+            val e = Engines.get(applicationContext); val j = if (was || r.setup.battle) null else Stockfish.open(applicationContext); val ok = runCatching { r.work(e, rules(), { gone }, judge = j) { SystemClock.uptimeMillis().let { n -> if (n - told > 80) { told = n; hand.post { if (!gone) line.invalidate() } } } } }.onFailure { android.util.Log.w("Dungeon", "look back", it) }.getOrDefault(false); j?.close(); r.broken?.let { android.util.Log.w("Dungeon", "judge", it) }
+            if (ok) android.util.Log.i("Dungeon", "looked back by ${r.by}: ${r.last} moves, $had known, ${SystemClock.uptimeMillis() - t} ms")
             if (!was) hand.post { if (!gone) { facts(); if (!moved) first() else if (better == null) go(at, before) } }
             runCatching { r.explain(e, rules(), { gone }) { hand.post { if (!gone && better == null) say() } } }
             use?.let { u -> for (n in synchronized(r.faults) { r.faults.keys.toList() }) if (!gone) runCatching { u.at(n, e, rules()) }.getOrNull()?.let { tips[n] = it; hand.post { if (!gone && better == null && at == n) say() } } }
@@ -175,6 +176,13 @@ class ReplayActivity : AppCompatActivity() {
             if (e is Maia && !gone) Tape.writer.execute { Replay.keep(dir, id, r) }
         }
     }
+    private fun sharing(r: Replay) {
+        val text = GameShare.pgn(r) { GameShare.name(this, r, it) }
+        sheets.dialog(root, getString(R.string.share_title), getString(R.string.share_line), listOf(
+            Sheets.Choice(getString(R.string.log_share), "share_send", Key.Kind.GOLD) { if (!GameShare.share(this, text)) shared(false) },
+            Sheets.Choice(getString(R.string.log_copy), "share_copy") { shared(GameShare.copy(this, text)) }))
+    }
+    private fun shared(ok: Boolean) { android.widget.Toast.makeText(this, getString(if (ok) R.string.log_copied else R.string.share_failed), android.widget.Toast.LENGTH_LONG).show() }
     /** Where Look back begins: at the first big mistake, else at the start of the game. */
     private fun first() = go(faults().firstOrNull() ?: 0)
     /** The mistake before or after the one in sight; from any other move the nearest one that way. */

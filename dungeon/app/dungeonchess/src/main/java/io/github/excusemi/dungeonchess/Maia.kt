@@ -78,7 +78,9 @@ object MaiaCodec {
     fun decode(position: ChessPosition, logits: FloatArray, value: FloatArray): Analysis {
         val black = position.sideToMove == PieceColor.BLACK
         val legal = position.legalMoves
-        val l = legal.map { logits[moveIndex(it, black)] }
+        val l = legal.map { if (it.rook == null) logits[moveIndex(it, black)] else Float.NaN }.toMutableList()
+        // Freestyle: the network does not know this castling. It counts as much as the third best move: rarely when one move stands out, often enough in a quiet position.
+        if (l.any(Float::isNaN)) { val third = l.filterNot(Float::isNaN).sortedDescending().let { it.getOrNull(2) ?: it.lastOrNull() ?: 0f }; for (i in l.indices) if (l[i].isNaN()) l[i] = third }
         val max = l.maxOrNull() ?: 0f
         val e = l.map { exp((it - max).toDouble()) }
         val sum = e.sum()

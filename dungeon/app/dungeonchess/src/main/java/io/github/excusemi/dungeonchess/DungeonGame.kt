@@ -6,6 +6,8 @@ import io.github.excusemi.evo.chesscore.BoardFen
 import io.github.excusemi.evo.chesscore.CardMoves
 import io.github.excusemi.evo.chesscore.ChessMove
 import io.github.excusemi.evo.chesscore.ChessPosition
+import io.github.excusemi.evo.chesscore.Freestyle
+import io.github.excusemi.evo.chesscore.STANDARD_START_FEN
 import io.github.excusemi.evo.chesscore.GameEndReason
 import io.github.excusemi.evo.chesscore.GameNotation
 import io.github.excusemi.evo.chesscore.GameResult
@@ -118,7 +120,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     /** A move was taken back with the key, not by a card: this game does not count for the rating. */
     var tookBack = false
         private set
-    val game = OtbGame(OtbConfig(allowFlip = false, autoFlip = false, showLastMove = false, coach = false, flashPeriodMs = Long.MAX_VALUE, startSignalMs = 0 /* the wave says it */, palette = Status.palette, battle = setup.battle))
+    val game = OtbGame(OtbConfig(startFen = if (setup.freestyle) Freestyle.fen(setup.row) else STANDARD_START_FEN, allowFlip = false, autoFlip = false, showLastMove = false, coach = false, flashPeriodMs = Long.MAX_VALUE, startSignalMs = 0 /* the wave says it */, palette = Status.palette, battle = setup.battle))
     private val deck = Deck(rules, setup.clock, rnd, setup.battle, setup.twoHumans)
     val hands = PieceColor.entries.associateWith { Hand(setup[it == PieceColor.WHITE].help, rules) }
     val missions = mutableMapOf<PieceColor, Mission>()
@@ -212,12 +214,11 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     private fun own(placement: String, make: () -> Way?): Way? { val key = placement + game.position.fen; return (ownWay?.takeIf { it.first == key } ?: (key to make()).also { ownWay = it }).second }
     /** The player castles rook first and waited: that was read as a rook move, and now the king is in the hand. */
     private fun rookFirst(placement: String, have: CharArray, now: Long): Way? {
-        val last = game.moves.lastOrNull()?.takeIf { it.move.card == null && it.move.piece.lowercaseChar() == 'r' && !isBot(it.color) } ?: return null
-        val m = last.move; val home = if (last.color == PieceColor.WHITE) '1' else '8'
-        if (m.from !in listOf("a$home", "h$home") || m.to != (if (m.from[0] == 'h') "f" else "d") + home) return null
-        val king = BoardFen.index("e$home"); val board = game.position.board
-        if (have[king] != ' ' || (0 until 64).any { it != king && have[it] != board[it] }) return null
-        return own(placement) { val was = ChessPosition.fromFen(last.fenBefore); was.legalMoves.firstOrNull { it.castle && it.to[0] == (if (m.from[0] == 'h') 'g' else 'c') }?.let { Way(it, was.board, now) } }
+        val last = game.moves.lastOrNull()?.takeIf { it.move.card == null && !it.move.castle && it.move.piece.lowercaseChar() in "rk" && !isBot(it.color) } ?: return null
+        val m = last.move; val board = game.position.board; val up = (0 until 64).filter { have[it] != board[it] }.singleOrNull()?.takeIf { have[it] == ' ' }?.let(BoardFen::square) ?: return null
+        val rook = m.piece.lowercaseChar() == 'r'
+        // In Freestyle the king may also have gone first, by a move he could make alone.
+        return own(placement) { val was = ChessPosition.fromFen(last.fenBefore); was.legalMoves.firstOrNull { it.castle && if (rook) it.rookFrom == m.from && it.rookTo == m.to && it.from == up else it.to == m.to && it.rookFrom == up }?.let { Way(it, was.board, now) } }
     }
     private fun underWay(now: Long) = handsWay(now)?.let { w -> game.boardRead?.let { BoardFen.expand(it) }?.let(w::begun) } == true
     var marks: List<Mark> = emptyList()
@@ -370,7 +371,8 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
 
     /** The button "Stukken klaarzetten" on the end screen; [on] false: back to the result. */
     fun setPieces(now: Long = host.now(), on: Boolean = true) {
-        if (ended == null) return
+        // The next start of Freestyle is not known yet.
+        if (ended == null || setup.freestyle && on) return
         lesson = null; marks = emptyList()
         guide = if (on) SetupGuide().also { g -> lastEnd?.let { g.read(it, now); g.read(it, now) } } else null
         if (!on) endHome = 64
@@ -2984,9 +2986,11 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
 
     // Marching Orders
     /** The first squares of knights, bishops, rooks and queen where the piece never moved: these can still pay. */
+    /** The files the pieces start on, knights first; the king does not count. */
+    private val homes: List<Pair<Char, Char>> = (if (setup.freestyle) Freestyle.row(setup.row) else "RNBQKBNR").lowercase().mapIndexed { i, k -> 'a' + i to k }.filter { it.second != 'k' }.sortedBy { "nbrq".indexOf(it.second) }
     fun marchers(side: PieceColor): List<String> {
         val home = if (side == PieceColor.WHITE) '1' else '8'
-        return listOf('b' to 'n', 'g' to 'n', 'c' to 'b', 'f' to 'b', 'a' to 'r', 'h' to 'r', 'd' to 'q').filter { (f, k) -> val sq = "$f$home"
+        return homes.filter { (f, k) -> val sq = "$f$home"
             game.position.board[BoardFen.index(sq)].let { it != ' ' && it.lowercaseChar() == k && pieceColor(it) == side } && sq !in marched.getValue(side) && game.moves.none { it.color == side && (it.move.from == sq || it.move.castle && it.move.from[1] == home) }
         }.map { "${it.first}$home" }
     }
@@ -2995,8 +2999,8 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     fun marchersNow(side: PieceColor): List<String> {
         val key = game.position.fen + side + marched.getValue(side).size; if (key == marchKey) return marchSquares
         val own = marchers(side)
-        val minors = own.filter { it[0] in "bcfg" }  // rooks and the queen by a plain move only when these are all out
-        marchSquares = if (sideToMove != side) emptyList() else own.filter { sq -> game.options.any { it.from == sq && (minors.isEmpty() || sq in minors) || it.castle && sq == (if (it.to[0] == 'g') "h" else "a") + it.from[1] } }
+        val minors = own.filter { game.position.board[BoardFen.index(it)].lowercaseChar() in "nb" }  // rooks and the queen by a plain move only when these are all out
+        marchSquares = if (sideToMove != side) emptyList() else own.filter { sq -> game.options.any { it.from == sq && (minors.isEmpty() || sq in minors) || it.castle && sq == it.rookFrom } }
         marchKey = key; return marchSquares
     }
 
@@ -3214,8 +3218,8 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         marchLeft[side] = left - 1
         val m = pm.move; val home = if (side == PieceColor.WHITE) '1' else '8'
         // Castling brings out the rook.
-        val from = if (m.castle) (if (m.to[0] == 'g') "h" else "a") + home else m.from
-        val first = m.castle || from[1] == home && when (m.piece.lowercaseChar()) { 'n' -> "bg"; 'b' -> "cf"; 'r' -> "ah"; 'q' -> "d"; else -> "" }.contains(from[0])
+        val from = m.rookFrom ?: m.from
+        val first = m.castle || from[1] == home && (from[0] to m.piece.lowercaseChar()) in homes
         val card = plays.lastOrNull { it.side == side && it.card == CardType.MARCHING_ORDERS }
         val pays = first && game.moves.dropLast(1).none { it.color == side && it.move.from == from } && marched.getValue(side).add(from) && hands.getValue(side).gainMana(1) > 0
         if (pays) { card?.let { it.gems++ }; emit("march_gem", side, "left" to left - 1) }
