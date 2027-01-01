@@ -80,7 +80,7 @@ class FitTest {
             val said = res(lang).filter { it.key.startsWith("msg_res_") || it.key.startsWith("msg_no_use") || it.key.startsWith("msg_loot") || it.key.startsWith("msg_guard") || it.key.startsWith("offer_") || it.key == "setup_dm" } +
                 texts(lang).filter { (k, _) -> k.startsWith("react.") || k.startsWith("dm.") || k.startsWith("ui.first.") }
             // The Shield's grade before each of the warnings, with the longest pieces.
-            val warned = res(lang).filter { it.key.startsWith("msg_guard_") && "grade" !in it.key && "worse" !in it.key }.flatMap { (k, v) -> (1..3).map { g -> "$k+$g" to res(lang).getValue("msg_guard_grade_$g").replace("%1\$s", v.replace("%4\$s", if (lang == "nl" && "after" !in k) "koningin" else "e4").replace("%5\$s", "d5")) } }
+            val warned = res(lang).filter { it.key.startsWith("msg_guard_") && "grade" !in it.key }.flatMap { (k, v) -> (2..3).map { g -> "$k+$g" to res(lang).getValue("msg_guard_grade_$g").replace("%1\$s", v.replace("%4\$s", if (lang == "nl" && "after" !in k) "koningin" else "e4").replace("%5\$s", "d5")) } }
             for ((k, v) in said + warned) {
                 val s = filled(v, lang); val size = if (s.length > 90) 28f else 32f
                 val one = lines(regular, size, s, 380) * (size * 1.21f + 8); val two = lines(regular, size, s, 520) * (size * 1.21f + 8)
@@ -131,7 +131,7 @@ class FitTest {
         for (lang in listOf("nl", "en")) { val r = res(lang)
             // Also what an upgraded one says, with its largest number.
             for ((k, key) in CardType.entries.filter { (Rules().cardWeights[it] ?: 0) > 0 }.flatMap { k -> listOf("card_help_", "card_help_up_").filter { it + k.id in r }.map { k to it + k.id } }) {
-                val help = (r.getValue(key) + if (k in Rules().upgradeCosts && (key.startsWith("card_help_up_") || "card_help_up_" + k.id !in r)) "\nnote|" + r.getValue("card_less").replace("%1\$s", r.getValue("gems_n").replace("%1\$d", "2")).replace("%2\$d", "3") else "").replace("%1\$d", "8").replace("{boss}", if (lang == "nl") "de Rattenkoning" else "the Rat King"); val own = CardSteps.of(help); val other = CardSteps.of(res(if (lang == "nl") "en" else "nl").getValue(key))
+                val help = (r.getValue(key)).replace("%1\$d", "8").replace("%2\$d", "18").replace("{boss}", if (lang == "nl") "de Rattenkoning" else "the Rat King"); val own = CardSteps.of(help); val other = CardSteps.of(res(if (lang == "nl") "en" else "nl").getValue(key))
                 assertTrue("$lang $k", own.count { !it.small } in 1..3 && own.count { it.small } <= 1 && own.all { it.icon != null }); assertTrue("$lang $k icons", own.filter { !it.small }.map { it.icon } == other.filter { !it.small }.map { it.icon })
                 assertTrue("$lang $k: $help", !Regex("\\b(bijt|bijten|beet|bite|bites|prooi|prey|Dit is je zet|Your move:)\\b").containsMatchIn(help + r["card_face_" + k.id] + r["msg_use_" + k.id] + r["msg_no_use_" + k.id]))
                 own.forEach { if (it.icon !in CardSteps.PIECES && it.icon != "note") CardSteps.icon(it.icon!!) }

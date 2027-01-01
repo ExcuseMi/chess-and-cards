@@ -105,13 +105,13 @@
     <string name="msg_guard_white_won">White\'s %1$s can take your %2$s. You do win a %3$s.</string>
     <string name="msg_guard_black_after">After the trade on %4$s, Black\'s %1$s can take your %2$s on %5$s.</string>
     <string name="msg_guard_white_after">After the trade on %4$s, White\'s %1$s can take your %2$s on %5$s.</string>
+    <string name="msg_guard_black_line">Black\'s %1$s goes to %2$s, and soon you lose your %3$s on %4$s.</string>
+    <string name="msg_guard_black_mated">Black\'s %1$s goes to %2$s, and soon your king is mated.</string>
+    <string name="msg_guard_white_line">White\'s %1$s goes to %2$s, and soon you lose your %3$s on %4$s.</string>
+    <string name="msg_guard_white_mated">White\'s %1$s goes to %2$s, and soon your king is mated.</string>
     <string name="msg_guard_pawn">You lose a pawn in the trade on %1$s.</string>
     <string name="msg_guard_loses">You lose something after this move.</string>
     <string name="msg_guard_mate">After this move your king can be mated in one.</string>
-    <string name="msg_guard_worse_1">Small mistake: there is a better move.</string>
-    <string name="msg_guard_worse_2">Mistake: this move makes your position worse.</string>
-    <string name="msg_guard_worse_3">Big mistake: this move makes your position much worse.</string>
-    <string name="msg_guard_grade_1">Small mistake. %1$s</string>
     <string name="msg_guard_grade_2">Mistake. %1$s</string>
     <string name="msg_guard_grade_3">Big mistake! %1$s</string>
     <string name="msg_hint_piece">Move the piece on %1$s</string>

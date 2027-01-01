@@ -31,7 +31,7 @@ They lie beside the board for a few turns.
 
 | | Card | Gems | What it does |
 |---|---|---|---|
-| <img src="pictures/cards/shield.webp" width="150" alt="Shield"> | **Shield** | 2 | Warns you before you lose something. The die says for how long: 3, 4, 5 or even 8 turns. |
+| <img src="pictures/cards/shield.webp" width="150" alt="Shield"> | **Shield** | 2 | Warns you before you lose a piece or get mated, and shows you how. About a move that is only a little worse it stays silent. The die says for how long: 3, 4, 5 or even 8 turns. |
 | <img src="pictures/cards/ambush.webp" width="150" alt="Ambush"> | **Ambush** | 3 | The fox waits until you can win something, then that piece lights up. You find the move. The die says how many turns he waits, at least 5. With a 20 he stays the whole game. |
 
 ## Gems and cards
@@ -61,7 +61,13 @@ Every other card has three versions: normal, + and ++. When a weaker player meet
 | Crystal Ball | try 1 move | 3 | 5 |
 | Loose Pieces | this turn | 3 turns | 6 turns |
 | True Colors | 1 turn | 2 turns | 3 turns |
-| Advisor, Shield, Double or Nothing, Hourglass | 1 die | 2 dice, the best counts | 3 dice |
+| Advisor: the whole move | from 10 up | from 5 up | from 2 up |
+| Advisor: card and gems back | 20 | from 18 up | from 17 up |
+| Shield: 5 turns or more | from 16 up | from 11 up | from 7 up |
+| Double or Nothing: doubled | from 10 up | from 5 up | from 2 up |
+| Double or Nothing: tripled | 20 | from 18 up | from 17 up |
+| Hourglass: 3 minutes | from 10 up | from 5 up | from 2 up |
+| Hourglass: 5 minutes | 20 | from 18 up | from 17 up |
 | Three Choices | 2 gems | the worst wrong frog hops away | the same, for 1 gem |
 | Second Opinion | take back once | twice | three times |
 | Ambush | 3 gems | 2 gems | 1 gem |
@@ -70,7 +76,7 @@ Every other card has three versions: normal, + and ++. When a weaker player meet
 | Bigger Pouch | room for 1 more | 2 more | 3 more |
 | Pick a Card | 1 of 3 | 2 of 3 | all 3 |
 
-The + and ++ Shield also warn you before small mistakes, and the hints of stronger cards look deeper.
+There is always one die, and it is kinder to + and ++. The hints of stronger cards look deeper.
 
 ## With a clock
 

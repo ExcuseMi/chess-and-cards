@@ -5,6 +5,8 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
@@ -38,9 +40,10 @@ object CardInfo {
     /** The numbers of the stronger versions, set with [costs]. */
     @Volatile var rules: io.github.excusemi.dungeonchess.Rules? = null
     fun power(card: CardType, v: Int) = (rules ?: io.github.excusemi.dungeonchess.Rules()).power(card, v)
+    /** From this number on the die of version [v] gives the most. */
+    fun top(v: Int) = (rules ?: io.github.excusemi.dungeonchess.Rules()).luck(v).second + 1
     /** What version [v] costs: the price of the plain card, or a lower one. */
     fun cost(kind: Int, v: Int) = if (v < 2) cost(kind) else rules?.cost(CardType.entries[kind], v) ?: cost(kind)
-    fun dice(kind: Int, v: Int) = (rules ?: io.github.excusemi.dungeonchess.Rules()).dice(CardType.entries[kind], v)
     fun cost(kind: Int) = costs?.getOrNull(kind) ?: (tier(kind).ordinal + 1)
 }
 
@@ -62,17 +65,12 @@ enum class Metal(vararg val ramp: Int) {
 }
 
 /**
- * The frame of a stronger card, by what the card does: its pictures are `card_edge_2_<id>` and `card_edge_3_<id>`, already in their colours and [CardFaces.PAD] pixels
- * wider than the card on every side, and `card_edge_3_<id>_big` with all that stands out. [light]: what got better in the words. [open]: how much of the width the ++ frame leaves free, [low]: how far down.
- * [big]: the size of the big picture, and where the card begins in it.
+ * What a stronger card has round its picture, by what the card does (owner, 2027-01-01: "way over the top", "they should still look like cards"): the same thin metal
+ * edge as the plain one and inside it one line in [light] for +, two for ++. The words that got better have that colour too.
  */
-enum class Frame(val light: Int, val open: Float, val low: Float, vararg val big: Int) {
-    LOOK(0xFFCDA0FF.toInt(), 0.79f, 0.92f, 686, 966, 103, 193), GUARD(0xFF78F096.toInt(), 0.79f, 0.98f, 696, 947, 108, 194), TRAP(0xFFFFAA46.toInt(), 0.89f, 0.95f, 681, 960, 99, 130),
-    GEMS(0xFFFFD65A.toInt(), 0.80f, 0.92f, 600, 867, 60, 87), ADVICE(0xFF8CD7FF.toInt(), 0.89f, 0.955f, 636, 873, 80, 127);
-    val id get() = name.lowercase()
+enum class Frame(val light: Int) {
+    LOOK(0xFFCDA0FF.toInt()), GUARD(0xFF78F096.toInt()), TRAP(0xFFFFAA46.toInt()), GEMS(0xFFFFD65A.toInt()), ADVICE(0xFF8CD7FF.toInt());
     companion object {
-        /** The + frame is the same for all. */
-        private const val PLUS = 0.84f
         fun of(kind: Int) = when (CardType.entries[kind]) {
             CardType.SPY, CardType.CRYSTAL_BALL, CardType.LOOSE_PIECES, CardType.TRUE_COLORS -> LOOK
             CardType.SHIELD -> GUARD
@@ -80,10 +78,10 @@ enum class Frame(val light: Int, val open: Float, val low: Float, vararg val big
             CardType.PAYDAY, CardType.TREASURE_CHEST, CardType.BIGGER_POUCH, CardType.MARCHING_ORDERS -> GEMS
             else -> ADVICE
         }
-        /** How far down words may stand. */
-        fun low(kind: Int, v: Int) = if (v < 3) 0.965f else of(kind).low
+        /** How far line [i] lies inside the edge, as a part of the width. */
+        fun line(i: Int) = 0.036f + 0.026f * i
         /** The part of the width words may take on version [v]: [plain] on the normal card. */
-        fun room(kind: Int, v: Int, plain: Float) = if (v < 2) plain else minOf(plain, (if (v == 2) PLUS else of(kind).open) - 0.05f)
+        fun room(v: Int, plain: Float) = if (v < 2) plain else minOf(plain, 0.93f - 2 * line(v - 2))
     }
 }
 
@@ -109,27 +107,27 @@ class CardFaces(private val context: Context) {
         }
     }
     private val res = context.resources
-    /** The edge over a card of [fw] by [fh] at the corner of [c]: that of a stronger card also stands outside it, as far as [c] has room. */
+    /** The edge over a card of [fw] by [fh] at the corner of [c], and the lines of a stronger card. */
     private fun drawEdge(c: Canvas, kind: Int, v: Int, fw: Float, fh: Float) {
-        val x = if (v > 1) fw * PAD / BODY_W else 0f; val y = if (v > 1) fh * PAD / BODY_H else 0f
-        (if (v > 1) stronger("card_edge_${v}_${Frame.of(kind).id}") else null)?.let { c.drawBitmap(it, null, RectF(-x, -y, fw + x, fh + y), fine); return }
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }; val light = Frame.of(kind).light and 0xFFFFFF
+        for (i in 0 until v - 1) { val a = fw * Frame.line(i); val r = fw * 0.03f; val box = RectF(a, a, fw - a, fh - a)
+            for ((wide, alpha) in listOf(0.030f to 0x28, 0.018f to 0x48, 0.009f to 0xE6)) { p.strokeWidth = fw * wide; p.color = (alpha shl 24) or light; c.drawRoundRect(box, r, r, p) } }
         c.drawBitmap(edge(Metal.of(kind)), null, RectF(0f, 0f, fw, fh), fine)
     }
-    private fun stronger(name: String) = frames[name] ?: picture(name, BODY_W * 2)?.also { frames[name] = it }
+    /** The pictures of the stronger versions, a good deal quieter than they were painted. */
+    private val calm = ColorMatrix().apply { setSaturation(0.72f); postConcat(ColorMatrix(floatArrayOf(0.82f, 0f, 0f, 0f, 0f, 0f, 0.82f, 0f, 0f, 0f, 0f, 0f, 0.82f, 0f, 0f, 0f, 0f, 0f, 1f, 0f))) }
     /** How strong each kind is here; what is not in it is a plain card. */
     var versions: Map<Int, Int> = emptyMap(); set(v) { if (v == field) return; synchronized(this) { field = v }; make() }
     /** The kinds of which a picture for the hand is kept: those that lie in it. What leaves it goes; what comes is made off the main thread, while it still shows its back. */
     var held: Set<Int> = emptySet(); set(v) { if (v == field) return; synchronized(this) { field = v }; make() }
     private fun make() { if (handW <= 0) return
-        maker.execute { runCatching { synchronized(this) { hands.keys.retainAll(held.mapTo(HashSet()) { key(it, version(it)) }) }; for (k in held) hand(k); synchronized(this) { edges.clear(); frames.clear() } } } }
+        maker.execute { runCatching { synchronized(this) { hands.keys.retainAll(held.mapTo(HashSet()) { key(it, version(it)) }) }; for (k in held) hand(k); synchronized(this) { edges.clear() } } } }
     fun version(kind: Int) = versions[kind] ?: 1
     /** A picture is kept per kind and version. */
     private fun key(kind: Int, v: Int) = kind * 4 + v
     private val fronts = object : LinkedHashMap<Int, Bitmap>(4, 0.75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<Int, Bitmap>) = size > 2 }
     private val hands = HashMap<Int, Bitmap>()
     private val edges = HashMap<Metal, Bitmap>()
-    /** Two at most: each is as large as a card. */
-    private val frames = object : LinkedHashMap<String, Bitmap>(4, 0.75f, true) { override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Bitmap>) = size > 2 }
     private val maker by lazy { java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "faces").apply { isDaemon = true; priority = Thread.MIN_PRIORITY + 1 } } }
     private var handW = 0; private var handH = 0
     private var backBmp: Bitmap? = null
@@ -173,8 +171,8 @@ class CardFaces(private val context: Context) {
     /** Its metal edge over a picture that is drawn already. */
     @Synchronized fun edge(c: Canvas, kind: Int, fw: Float, fh: Float, v: Int = version(kind)) = drawEdge(c, kind, v, fw, fh)
 
-    /** A picture and where the card lies in it: the frame of a stronger card stands out of it. */
-    class Face(val b: Bitmap, val card: android.graphics.Rect, /** With all its horns, towers and flames. */ val grand: Boolean = false) {
+    /** A picture and where the card lies in it. */
+    class Face(val b: Bitmap, val card: android.graphics.Rect) {
         /** Draws it so that the card fills [d]. */
         fun draw(c: Canvas, d: RectF, p: Paint) { val x = d.width() / card.width(); val y = d.height() / card.height(); c.drawBitmap(b, null, RectF(d.left - card.left * x, d.top - card.top * y, d.right + (b.width - card.right) * x, d.bottom + (b.height - card.bottom) * y), p) }
     }
@@ -182,19 +180,19 @@ class CardFaces(private val context: Context) {
 
     /** The card alone, [w] pixels wide: with what it does ([big]) or only its name; [art]: another picture than its own, without words. */
     @Synchronized fun card(kind: Int, w: Int, big: Boolean, art: String? = null, words: Boolean = art == null, /** The part of the width for a large plain name; 0: the name as in the hand. */ room: Float = 0f, v: Int = version(kind)): Bitmap {
-        val (out, dice) = body(kind, w, big, art, words, room, v); val c = Canvas(out); val fw = w.toFloat(); val fh = out.height.toFloat()
-        drawEdge(c, kind, v, fw, fh); if (words) marks(c, kind, fw, big, v, dice)
+        val out = body(kind, w, big, art, words, room, v); val c = Canvas(out); val fw = w.toFloat(); val fh = out.height.toFloat()
+        drawEdge(c, kind, v, fw, fh); if (words) marks(c, kind, fw, big, v)
         return out
     }
     /** The same with what its frame has outside it, for where there is room. */
     @Synchronized fun whole(kind: Int, w: Int, v: Int = version(kind)): Face = padded(framed(kind, w * (BODY_W + 2 * PAD) / BODY_W, w * (BODY_H + 2 * PAD) / BODY_W, false, false, null, v))
 
-    /** Picture and words, without the edge; and how high the row of dice lies. */
-    private fun body(kind: Int, w: Int, big: Boolean, art: String?, words: Boolean, room: Float, v: Int): Pair<Bitmap, Float> {
-        val h = w * BODY_H / BODY_W; val fw = w.toFloat(); val fh = h.toFloat(); var dice = fh * 0.912f
+    /** Picture and words, without the edge. */
+    private fun body(kind: Int, w: Int, big: Boolean, art: String?, words: Boolean, room: Float, v: Int): Bitmap {
+        val h = w * BODY_H / BODY_W; val fw = w.toFloat(); val fh = h.toFloat()
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val c = Canvas(out); val all = RectF(0f, 0f, fw, fh)
         c.drawRoundRect(all, fw * 0.055f, fw * 0.055f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF100C14.toInt() })
-        (art ?: ("card_" + CardInfo.IDS[kind])).let { a -> (if (v > 1) picture("${a}_$v", w) else null) ?: picture(a, w) }?.let { c.drawBitmap(it, null, all, Paint(fine).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP) }) }
+        (art ?: ("card_" + CardInfo.IDS[kind])).let { a -> (if (v > 1) picture("${a}_$v", w) else null) ?: picture(a, w) }?.let { c.drawBitmap(it, null, all, Paint(fine).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP); if (v > 1) colorFilter = ColorMatrixColorFilter(calm) }) }
         if (words) {
             val (lines, mid, lh) = words(c, kind, fw, fh, big, room, v)
             if (big) {
@@ -202,37 +200,32 @@ class CardFaces(private val context: Context) {
                 if (v < 2) c.drawLine(fw * 0.2f, y, fw * 0.8f, y, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFBE9248.toInt(); strokeWidth = fw * 0.004f })
                 val rule = if (res.getIdentifier("card_face_" + CardInfo.IDS[kind], "string", context.packageName) == 0) "" else io.github.excusemi.dungeonchess.CardText.lit(context, CardType.entries[kind], v)
                 val body = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFF6F0E0.toInt(); typeface = io.github.excusemi.dungeonchess.fx.ui21.U.atk(context, bold = true); textSize = fw * 0.083f }
-                // The frame of a stronger card is thicker below, and its dice lie under the words.
-                val room = (if (v < 2) fh * 0.955f else if (thrown(kind, v)) dice - fw * 0.07f else fh * minOf(0.94f, Frame.low(kind, v))) - y; val wide = fw * Frame.room(kind, v, 0.84f)
+                val room = fh * (if (v < 2) 0.955f else 0.94f) - y; val wide = fw * Frame.room(v, 0.84f)
                 fun make() = StaticLayout.Builder.obtain(rule, 0, rule.length, body, wide.toInt()).setAlignment(Layout.Alignment.ALIGN_CENTER).setLineSpacing(0f, 1.05f).setBreakStrategy(Layout.BREAK_STRATEGY_BALANCED).build()
                 var sl = make(); while (sl.height > room && body.textSize > 8f) { body.textSize *= 0.95f; sl = make() }
                 c.save(); c.translate((fw - wide) / 2, y + (room - sl.height) / 2); sl.draw(c); c.restore()
-            } else dice = mid - lh * lines / 2f - fw * 0.10f
+            }
         }
-        return out to dice
+        return out
     }
     private fun lucky(kind: Int) = CardType.entries[kind].let { it.luck || it == CardType.SHIELD }
-    /** A stronger card with a row of dice. */
-    private fun thrown(kind: Int, v: Int) = v > 1 && lucky(kind) && CardInfo.dice(kind, v) > 1
-    /** Over the edge: the price and the dice. A stronger card has its dice in a row at [dice], in the dark under the picture. */
-    private fun marks(c: Canvas, kind: Int, fw: Float, big: Boolean, v: Int, dice: Float) {
+    /** Over the edge: the price and the die. */
+    private fun marks(c: Canvas, kind: Int, fw: Float, big: Boolean, v: Int) {
         val q = fw * if (big) 0.115f else 0.155f
-        val gx = q * 1.12f + fw * 0.012f; val gy = q * 1.2f + fw * 0.012f; val now = cost(kind, v); val was = cost(kind, 1)
-        if (now < was) cheaper(c, gx, gy, q, now, was, Frame.of(kind).light) else gem(c, gx, gy, q, now)
-        if (!lucky(kind)) return
-        if (!thrown(kind, v)) { if (v < 2) drawLuck(c, fw * 0.87f, fw * 0.14f, fw * 0.085f) else drawLuck(c, fw * 0.81f, fw * 0.20f, fw * 0.075f); return }
-        val n = CardInfo.dice(kind, v); val r = fw * if (big) 0.058f else 0.075f; for (i in 0 until n) drawLuck(c, fw / 2 + (i - (n - 1) / 2f) * r * 2.35f, dice, r)
+        val gx = q * 1.12f + fw * 0.012f; val gy = q * 1.2f + fw * 0.012f
+        gem(c, gx, gy, q, cost(kind, v))
+        if (lucky(kind)) { if (v < 2) drawLuck(c, fw * 0.87f, fw * 0.14f, fw * 0.085f) else drawLuck(c, fw * 0.81f, fw * 0.20f, fw * 0.075f) }
     }
 
     /** The name on the lower part of the card, darkened for it. How many lines, their middle and the height of one. */
     private fun words(c: Canvas, kind: Int, fw: Float, fh: Float, big: Boolean, room: Float, v: Int): Triple<Int, Float, Float> {
         val plain = room > 0f || plain
-        val name = name(kind, v); val lines = if (room > 0f) split(name, fw * room, fw * PLAIN, false, true) else if (plain && !big) split(name, fw * Frame.room(kind, v, 0.90f), fw * PLAIN, big) else split(name, fw * Frame.room(kind, v, 0.80f), fw * 0.135f, big)
+        val name = name(kind, v); val lines = if (room > 0f) split(name, fw * room, fw * PLAIN, false, true) else if (plain && !big) split(name, fw * Frame.room(v, 0.90f), fw * PLAIN, big) else split(name, fw * Frame.room(v, 0.80f), fw * 0.135f, big)
         val from = if (big) 0.56f else if (lines.first.size > 1) 0.66f else 0.74f
         c.drawRect(RectF(0f, 0f, fw, fh), Paint().apply { shader = LinearGradient(0f, fh * from, 0f, fh * (from + 0.18f), 0, 0xF0000000.toInt(), Shader.TileMode.CLAMP); xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP) })
         val t = titlePaint(lines.second, plain && !big); val lh = lines.second * 1.02f
-        // With a row of dice under it the name of a large card stands higher; in the hand it stays above the frame.
-        val mid = if (big) fh * (if (thrown(kind, v)) (if (lines.first.size > 1) 0.635f else 0.655f) else 0.675f) else minOf(fh * (if (lines.first.size > 1) 0.875f else 0.90f), fh * Frame.low(kind, v) - lh * lines.first.size / 2)
+        // In the hand the name stays above the edge.
+        val mid = if (big) fh * 0.675f else minOf(fh * (if (lines.first.size > 1) 0.875f else 0.90f), fh * 0.965f - lh * lines.first.size / 2)
         val x = if (room > 0f) fw * io.github.excusemi.dungeonchess.fx.table.LyingStack.MID else fw / 2
         lines.first.forEachIndexed { i, l ->
             val y = mid + (i - (lines.first.size - 1) / 2f) * lh - (t.ascent() + t.descent()) / 2
@@ -267,23 +260,18 @@ class CardFaces(private val context: Context) {
     /** Card [kind] with the room around it; what the frame of a stronger one has outside the card lies there. */
     private fun framed(kind: Int, w: Int, h: Int, hard: Boolean, big: Boolean, art: String?, v: Int): Bitmap {
         val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val c = Canvas(out)
-        val (b, dice) = body(kind, (w * BODY_W / (BODY_W + 2f * PAD)).toInt().coerceAtLeast(1), big, art, true, 0f, v); val r = lay(c, b, w, h, hard)
-        c.translate(r.left, r.top); drawEdge(c, kind, v, r.width(), r.height()); marks(c, kind, r.width(), big, v, dice * r.height() / b.height)
+        val b = body(kind, (w * BODY_W / (BODY_W + 2f * PAD)).toInt().coerceAtLeast(1), big, art, true, 0f, v); val r = lay(c, b, w, h, hard)
+        c.translate(r.left, r.top); drawEdge(c, kind, v, r.width(), r.height()); marks(c, kind, r.width(), big, v)
         b.recycle(); return done(out)
     }
     private fun done(b: Bitmap) = b.copy(Bitmap.Config.ARGB_8888, false).also { it.prepareToDraw(); b.recycle() }
 
     @Synchronized fun front(kind: Int, v: Int = version(kind)): Bitmap = fronts.getOrPut(key(kind, v)) { framed(kind, BODY_W + 2 * PAD, BODY_H + 2 * PAD, false, true, null, v) }
-    /** The large face; a ++ card in its [grand] frame, with all that stands out of it. [art]: another picture than its own. */
-    @Synchronized fun large(kind: Int, v: Int = version(kind), grand: Boolean = true, art: String? = null): Face {
-        val f = Frame.of(kind); val edge = (if (grand && v == 3) picture("card_edge_3_${f.id}_big", BODY_W * 2) else null) ?: return padded(if (art == null) front(kind, v) else framed(kind, BODY_W + 2 * PAD, BODY_H + 2 * PAD, false, true, art, v))
-        val (w, h, x, y) = f.big; val (b, dice) = body(kind, BODY_W, true, art, true, 0f, v); val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val c = Canvas(out)
-        c.drawBitmap(b, x.toFloat(), y.toFloat(), fine); c.drawBitmap(edge, 0f, 0f, fine); c.translate(x.toFloat(), y.toFloat()); marks(c, kind, BODY_W.toFloat(), true, v, dice); b.recycle()
-        return Face(done(out), android.graphics.Rect(x, y, x + BODY_W, y + BODY_H), true)
-    }
+    /** The large face; [art]: another picture than its own. */
+    @Synchronized fun large(kind: Int, v: Int = version(kind), art: String? = null): Face = padded(if (art == null) front(kind, v) else framed(kind, BODY_W + 2 * PAD, BODY_H + 2 * PAD, false, true, art, v))
 
     /** Your own fox while it waits: the card with its words, but the picture of the fox in the grass. */
-    fun waiting(v: Int = 1, grand: Boolean = true): Face = large(CardType.AMBUSH.ordinal, v, grand, "card_ambush_asleep")
+    fun waiting(v: Int = 1): Face = large(CardType.AMBUSH.ordinal, v, "card_ambush_asleep")
     /** The fox in the grass, large and without words: what the other side has. */
     @Synchronized fun asleep(): Face = padded(framed(card(CardType.AMBUSH.ordinal, BODY_W, true, "card_ambush_asleep"), BODY_W + 2 * PAD, BODY_H + 2 * PAD, false))
 
@@ -315,17 +303,6 @@ class CardFaces(private val context: Context) {
         val fw = r.width() * BODY_W / (BODY_W + 2f * PAD); val q = fw * 0.155f; val x = r.left + r.width() * PAD / (BODY_W + 2f * PAD) + q * 1.12f + fw * 0.012f; val y = r.top + r.height() * PAD / (BODY_H + 2f * PAD) + q * 1.2f + fw * 0.012f
         val p = Paint(Paint.ANTI_ALIAS_FLAG); p.shader = RadialGradient(x, y, q * 2.6f, (io.github.excusemi.dungeonchess.Meaning.DANGER.screen and 0xFFFFFF).let { intArrayOf(0xD0000000.toInt() or it, 0x70000000 or it, it) }, floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP); p.alpha = (255 * k).toInt(); c.drawCircle(x, y, q * 2.6f, p)
         gem(c, x, y, q, cost, io.github.excusemi.dungeonchess.Meaning.DANGER.screen)
-    }
-    /** A lower price: the stone and its number blaze in [light], the old price stands beside it, crossed out. */
-    private fun cheaper(c: Canvas, x: Float, y: Float, q: Float, cost: Int, was: Int, light: Int) {
-        val p = Paint(Paint.ANTI_ALIAS_FLAG); val rgb = light and 0xFFFFFF; val r = q * 2.3f
-        p.shader = RadialGradient(x, y, r, intArrayOf(0xF0000000.toInt() or rgb, 0x90000000.toInt() or rgb, rgb), floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP); c.drawCircle(x, y, r, p); p.shader = null
-        gem(c, x, y, q, cost, light)
-        val ox = x + q * 2.0f; val oy = y - q * 0.05f; val t = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { typeface = io.github.excusemi.dungeonchess.fx.ui21.U.atk(context, bold = true); textAlign = Paint.Align.CENTER; textSize = q * 1.05f; strokeJoin = Paint.Join.ROUND }
-        val b = android.graphics.Rect(); t.getTextBounds("$was", 0, 1, b); val ty = oy - b.exactCenterY()
-        p.color = 0xF0100C10.toInt(); c.drawCircle(ox, oy, q * 0.74f, p)
-        t.style = Paint.Style.FILL; t.color = 0xFFD8CDB8.toInt(); c.drawText("$was", ox, ty, t)
-        p.strokeCap = Paint.Cap.ROUND; p.strokeWidth = q * 0.11f; p.color = light; c.drawLine(ox - q * 0.56f, oy + q * 0.46f, ox + q * 0.56f, oy - q * 0.46f, p)
     }
     fun gem(c: Canvas, x: Float, y: Float, q: Float, cost: Int, ink: Int = 0xFFFFF4DC.toInt()) {
         val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG); val s = q * 1.3f; p.colorFilter = android.graphics.ColorMatrixColorFilter(floatArrayOf(1.7f, 0f, 0f, 0f, 14f, 0f, 1.7f, 0f, 0f, 20f, 0f, 0f, 1.7f, 0f, 34f, 0f, 0f, 0f, 1f, 0f))

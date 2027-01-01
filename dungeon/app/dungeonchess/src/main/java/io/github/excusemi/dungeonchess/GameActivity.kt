@@ -840,7 +840,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table, Look.Broad {
     private fun lookAt(l: DungeonGame.Lying) {
         if (sheets.any || tray21?.rolling == true) return
         val mine = !dg.isBot(l.side); val viewer = if (split21) l.side else humanSide(); val hidden = l.card == CardType.AMBUSH && l.side != viewer
-        val face = if (hidden) faces.asleep() else if (l.card == CardType.AMBUSH) faces.waiting(l.version, !halfPage) else faces.large(l.card.ordinal, l.version, !halfPage)
+        val face = if (hidden) faces.asleep() else if (l.card == CardType.AMBUSH) faces.waiting(l.version) else faces.large(l.card.ordinal, l.version)
         val help = if (hidden) getString(R.string.lying_hidden) else if (mine) CardText.help(this, l.card, l.version) else str("bot_help_" + l.card.id)
         val line = l.left?.let { getString(if (it == 1) R.string.lying_left_one else R.string.lying_left, it) } ?: if (hidden || l.card != CardType.AMBUSH) "" else getString(R.string.card_waits)
         lateinit var v: View
@@ -1527,7 +1527,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table, Look.Broad {
         worker.execute { runCatching(block).onFailure { Log.e("Dungeon", "worker", it) } }
     }
     override fun worth(p: io.github.excusemi.evo.chesscore.ChessPosition, nodes: Int): Map<String, Float>? = Stockfish.first { Stockfish.quick(applicationContext)?.use { j -> runCatching { j.each(p, nodes) }.onFailure { Log.w("Dungeon", "stockfish", it) }.getOrNull() } }
-    override fun compare(p: io.github.excusemi.evo.chesscore.ChessPosition, m: io.github.excusemi.evo.chesscore.ChessMove, nodes: Int): Pair<Float, Float>? = runCatching { Stockfish.first { Judge.compare(p, m, nodes) { Stockfish.steady(applicationContext) } } }.onFailure { Log.w("Dungeon", "shield", it) }.getOrNull()
+    override fun compare(p: io.github.excusemi.evo.chesscore.ChessPosition, m: io.github.excusemi.evo.chesscore.ChessMove, nodes: Int): Judge.Weighed? = runCatching { Stockfish.first { Judge.compare(p, m, nodes) { Stockfish.steady(applicationContext) } } }.onFailure { Log.w("Dungeon", "shield", it) }.getOrNull()
     override fun loose(p: io.github.excusemi.evo.chesscore.ChessPosition, side: PieceColor): Loose.Seen? = Stockfish.first { Stockfish.quick(applicationContext)?.use { j -> runCatching { Loose.of(j, p, side) }.onFailure { Log.w("Dungeon", "loose pieces", it) }.getOrNull() } }
     override fun took(what: String, ms: Long) = Took.add(if (what == "opponent") "opponent, ${Engines.foeName}" else what, ms)
     override fun fx() = fx

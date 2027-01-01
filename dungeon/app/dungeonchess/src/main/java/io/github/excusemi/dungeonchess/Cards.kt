@@ -274,8 +274,9 @@ data class RollResult(val roll: Int, val tier: RollTier) {
 
 /** The d20 of the luck cards. */
 object D20 {
-    fun result(roll: Int, rules: Rules = Rules()): RollResult {
+    fun result(roll: Int, rules: Rules = Rules(), version: Int = 1): RollResult {
         val r = roll.coerceIn(1, 20)
-        return RollResult(r, if (r <= rules.d20LowMax) RollTier.LOW else if (r < 20) RollTier.HIGH else RollTier.TOP)
+        val (low, mid) = rules.luck(version)
+        return RollResult(r, if (r <= low) RollTier.LOW else if (r <= mid) RollTier.HIGH else RollTier.TOP)
     }
 }

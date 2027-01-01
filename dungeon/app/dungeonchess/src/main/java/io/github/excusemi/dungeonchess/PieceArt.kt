@@ -41,6 +41,23 @@ object PieceArt {
     private const val AIR = 40
     private fun light(c: Context, k: Char) = made.getOrPut("light ${look.dir} $k") { val a = load(c, file(k)).extractAlpha()
         Bitmap.createBitmap(320 + 2 * AIR, 320 + 2 * AIR, Bitmap.Config.ARGB_8888).also { b -> Canvas(b).drawBitmap(a, AIR.toFloat(), AIR.toFloat(), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xC8D9A766.toInt(); maskFilter = BlurMaskFilter(22f, BlurMaskFilter.Blur.NORMAL) }); b.setHasMipMap(true) } }
+    private fun shape(c: Context, k: Char) = made.getOrPut("shape ${look.dir} $k") { load(c, file(k)).extractAlpha() }
+    private val out = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { color = Color.BLACK; xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_OUT) }
+    /** Takes the piece on the square around ([x], [y]), with [gap] around it, out of what is drawn in this layer: an arrow never touches a piece. */
+    fun cut(cv: Canvas, c: Context, k: Char, x: Float, y: Float, s: Float, gap: Float) {
+        val (l, t, d) = place(x - s / 2, y - s / 2, s); val b = shape(c, k)
+        for (i in 0 until 12) { val a = i * Math.PI / 6; val dx = gap * Math.cos(a).toFloat(); val dy = gap * Math.sin(a).toFloat(); cv.drawBitmap(b, null, RectF(l + dx, t + dy, l + d + dx, t + d + dy), out) }
+    }
+    private val reaches = HashMap<String, Float>()
+    /** How far the piece comes from the middle of its square toward ([dx], [dy]), a direction of length 1, in a lane of [half] to both sides; in squares. */
+    fun reach(c: Context, k: Char, dx: Float, dy: Float, half: Float): Float = reaches.getOrPut("${look.dir} $k ${(dx * 100).toInt()} ${(dy * 100).toInt()} ${(half * 100).toInt()}") {
+        val b = load(c, file(k)); val (l, t, d) = place(-0.5f, -0.5f, 1f); var far = 0f
+        for (py in 0 until b.height step 4) for (px in 0 until b.width step 4) if (Color.alpha(b.getPixel(px, py)) > 100) {
+            val x = l + d * px / b.width; val y = t + d * py / b.height
+            if (kotlin.math.abs(x * dy - y * dx) <= half) far = maxOf(far, x * dx + y * dy)
+        }
+        far
+    }
     private val p = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG); private val box = RectF()
     private val red = Paint(Paint.ANTI_ALIAS_FLAG); private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     /** Drawn in the set there is at that moment, so a picture that is already on the screen changes with it. */

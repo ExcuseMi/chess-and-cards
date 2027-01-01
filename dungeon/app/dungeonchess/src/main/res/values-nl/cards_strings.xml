@@ -75,7 +75,7 @@
     <string name="msg_res_stable_boy_1">Slaapt nog: %1$s. Dit stuk mag naar de velden in dezelfde kleur.</string>
     <string name="msg_res_pitchfork">Zet een stuk op groen, dan val je allebei de paarse stukken aan!</string>
     <string name="msg_res_moat">Zij mikken vlak naast je koning:\n%1$s</string>
-    <string name="msg_res_shield">Je schild staat %1$d beurten: bij een slechte zet krijg je een waarschuwing.</string>
+    <string name="msg_res_shield">Je schild staat %1$d beurten: het waarschuwt je voor je iets verliest.</string>
     <string name="msg_res_hourglass">+%1$d min op je klok.</string>
     <string name="msg_no_use_danger_sense">Geen van je stukken is in gevaar.</string>
     <string name="msg_no_use_shield">Je schild werkt nog.</string>
@@ -362,13 +362,13 @@
     <string name="card_face_up_crystal_ball">Probeer tot *%1$d zetten*, zie elk antwoord</string>
     <string name="card_face_up_loose_pieces">Toont wat je kunt winnen of verliezen, *%1$d beurten*</string>
     <string name="card_face_up_true_colors">Toont hoe goed elke zet is, *%1$d beurten*</string>
-    <string name="card_face_up_advisor">Laat je beste zet zien. *Beste van %1$d worpen*</string>
-    <string name="card_face_up_shield">Waarschuwt bij gevaar. *Beste van %1$d worpen*</string>
-    <string name="card_face_up_double_or_nothing">Zet edelstenen in. *Beste van %1$d worpen*</string>
-    <string name="card_face_up_hourglass">Extra minuten. *Beste van %1$d worpen*</string>
+    <string name="card_face_up_advisor">Laat je beste zet zien. *De hele zet vanaf %1$d*</string>
+    <string name="card_face_up_shield">Waarschuwt bij gevaar. *Vanaf %1$d: 5 beurten of meer*</string>
+    <string name="card_face_up_double_or_nothing">Zet edelstenen in. *Je wint vanaf %1$d*</string>
+    <string name="card_face_up_hourglass">Extra minuten. *3 of 5 vanaf %1$d*</string>
     <string name="card_face_up_three_doors">Drie zetten, *de slechtste springt weg*</string>
-    <string name="card_face_less_ambush">Wijst een stuk aan dat iets kan winnen. *%1$s*, was %2$d</string>
-    <string name="card_face_less_three_doors">Drie zetten, de slechtste springt weg. *%1$s*, was %2$d</string>
+    <string name="card_face_less_ambush">Wijst een stuk aan dat iets kan winnen. *%1$s*</string>
+    <string name="card_face_less_three_doors">Drie zetten, de slechtste springt weg. *%1$s*</string>
     <string name="card_face_up_second_opinion">Hoor hoe goed je zet is, neem *%1$d keer* terug</string>
     <string name="card_face_up_marching_orders">Breng je stukken naar buiten, krijg edelstenen, *%1$d beurten*</string>
     <string name="card_face_up_payday">Sla stukken, krijg edelstenen, *%1$d beurten*</string>
@@ -379,10 +379,10 @@
     <string name="card_help_up_crystal_ball">knight|Probeer een zet, tot %1$d keer.\nlight|Je ziet wat {boss} dan doet.\nundo|Til het stuk op. Zelfde veld: speel hem. Oude veld: neem terug.</string>
     <string name="card_help_up_loose_pieces">light|[red] Jouw stukken die je kunt verliezen.\nlight|[orange] Beschermd, maar je verliest de ruil.\nlight|[green] Stukken die je kunt winnen, nu of over een paar zetten.\nnote|%1$d beurten lang.</string>
     <string name="card_help_up_true_colors">knight|Pak een stuk op, welk je maar wilt.\nlight|De velden lopen van [green] goed naar [red] slecht.\nundo|Zet het terug en probeer een ander. Het duurt %1$d beurten.</string>
-    <string name="card_help_up_advisor">die|Gooi %1$d dobbelstenen, de hoogste telt.\nknight|1 tot 9: je ziet met welk stuk je kunt zetten.\ncheck|10 of meer: je ziet de hele zet.\nnote|20: je krijgt de kaart en de edelstenen terug.</string>
-    <string name="card_help_up_shield">die|Gooi %1$d dobbelstenen, de hoogste telt: je schild werkt 3, 4, 5 of zelfs 8 beurten.\nshield|Al die tijd krijg je een waarschuwing voor een slechte zet, ook voor een kleine fout.\nknight|Til een stuk op: gevaarlijke velden worden rood.</string>
-    <string name="card_help_up_hourglass">die|Gooi %1$d dobbelstenen, de hoogste telt.\nplus|Je krijgt 1, 3 of 5 minuten erbij op je klok.</string>
-    <string name="card_help_up_double_or_nothing">gem|Zet 1 of 2 edelstenen in.\ndie|Gooi %1$d dobbelstenen, de hoogste telt.\nnote|1 tot 9: weg. 10 tot 19: dubbel terug. 20: drie keer terug.</string>
+    <string name="card_help_up_advisor">die|Gooi de dobbelsteen. Je kansen zijn beter.\nknight|Lager dan %1$d: je ziet met welk stuk je kunt zetten.\ncheck|%1$d of meer: je ziet de hele zet.\nnote|%2$d of meer: je krijgt de kaart en de edelstenen terug.</string>
+    <string name="card_help_up_shield">die|Gooi de dobbelsteen: vanaf %1$d werkt je schild 5 of zelfs 8 beurten.\nshield|Al die tijd krijg je een waarschuwing voor je iets verliest.\nknight|Til een stuk op: gevaarlijke velden worden rood.</string>
+    <string name="card_help_up_hourglass">die|Gooi de dobbelsteen. Je kansen zijn beter.\nplus|Lager dan %1$d: 1 minuut erbij. Vanaf %1$d: 3. Vanaf %2$d: 5.</string>
+    <string name="card_help_up_double_or_nothing">gem|Zet 1 of 2 edelstenen in.\ndie|Gooi de dobbelsteen. Je kansen zijn beter.\nnote|Lager dan %1$d: weg. Vanaf %1$d: dubbel terug. Vanaf %2$d: drie keer terug.</string>
     <string name="card_help_up_three_doors">light|Drie kikkers laten elk een zet zien. De slechtste springt weg.\nknight|Speel een van de twee, of je eigen zet.\ncheck|Daarna zie je welke de beste was.</string>
     <string name="card_help_up_second_opinion">knight|Doe je zet.\nlight|De weegschaal zegt: goed, prima, of kijk nog eens.\nundo|Kijk nog eens? Je mag %1$d keer terugnemen.</string>
     <string name="card_help_up_marching_orders">knight|Zet %1$d beurten lang een paard, loper, toren of dame voor het eerst van zijn plek.\ngem|Voor elk stuk krijg je 1 edelsteen.</string>
@@ -428,7 +428,6 @@
     <string name="cards_n">%1$d kaarten</string>
     <string name="gems_one">1 edelsteen</string>
     <string name="gems_n">%1$d edelstenen</string>
-    <string name="card_less">%1$s in plaats van %2$d.</string>
     <!-- 0.7: the cards of Battle (BUILD-14). -->
     <string name="card_duel">Tweegevecht</string>
     <string name="card_face_duel">Twee stukken gooien, de laagste gaat eraf</string>

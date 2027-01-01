@@ -49,14 +49,13 @@ class D20View(context: Context, skin: String = material) : View(context) {
     /** Middle of the die before the throw, as a part of the height. */
     var startAt = 0.7f
     var startX = 0.5f
-    /** Two or three dice (Lucky throw, upgraded cards): these are thrown with [lead], which takes the touches and gives the result when all lie still. */
+    /** Two dice (Lucky throw): these are thrown with [lead], which takes the touches and gives the result when all lie still. */
     var others: List<D20View> = emptyList(); private set
     val second get() = others.firstOrNull()
     private var lead: D20View? = null
     private val group get() = (lead ?: this).let { listOf(it) + it.others }
     fun pair(o: D20View) { others = listOf(o); o.lead = this; startX = 0.29f; o.startX = 0.71f }
     /** Three, a little smaller so that they lie apart. */
-    fun three(o: D20View, p: D20View) { others = listOf(o, p); for ((i, d) in group.withIndex()) { if (i > 0) d.lead = this; d.startX = 0.18f + 0.32f * i; d.part = 0.13 } }
     private var held: D20View? = null
     var onRelease: (() -> Unit)? = null
     var onThrow: (() -> Unit)? = null

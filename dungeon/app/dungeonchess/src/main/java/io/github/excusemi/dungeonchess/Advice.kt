@@ -49,10 +49,16 @@ class Advice(private val rules: Rules, private val evaluate: (ChessPosition) -> 
         return if (gap > AGAIN_GAP || loses) Verdict.AGAIN else if (gap <= GOOD_GAP) Verdict.GOOD else Verdict.FINE
     }
 
-    /** Three Choices: [best] and two others, and which of them it is. [ranked]: likely moves for this player first. */
-    fun doors(pos: ChessPosition, had: Int, strong: Analysis, ranked: List<ChessMove>): Pair<List<ChessMove>, Int>? =
-        Hunt.doors(pos, best(pos, had, strong), ranked) { value(pos, it) }
+    /**
+     * Three Choices: [best] and two others, and which of them it is. [ranked]: likely moves for this player first. [worth]: what Stockfish says of every move, null without it.
+     * Only a move that is about the best there is may be called the best (owner, 2027-01-01: the frogs missed it, and his Shield refused both moves they showed).
+     */
+    fun doors(pos: ChessPosition, had: Int, strong: Analysis, ranked: List<ChessMove>, worth: Map<String, Float>? = null): Pair<List<ChessMove>, Int>? {
+        val own = best(pos, had, strong); val w = worth?.takeIf { it.size == pos.legalMoves.size }; val top = w?.maxByOrNull { it.value }
+        val right = if (top == null || top.value - w.getValue(own.uci) < GOOD_GAP) own else pos.legalMoves.first { it.uci == top.key }
+        return Hunt.doors(pos, right, ranked) { w?.get(it.uci) ?: value(pos, it) }
+    }
     private fun value(pos: ChessPosition, m: ChessMove) = pos.play(m).let { if (it.isCheckmate) 1f else 1 - evaluate(it).expected }
     /** The worst of [moves], never number [best]. */
-    fun worst(pos: ChessPosition, moves: List<ChessMove>, best: Int): Int? = moves.indices.filter { it != best }.minByOrNull { value(pos, moves[it]) }
+    fun worst(pos: ChessPosition, moves: List<ChessMove>, best: Int, worth: Map<String, Float>? = null): Int? = moves.indices.filter { it != best }.minByOrNull { worth?.get(moves[it].uci) ?: value(pos, moves[it]) }
 }

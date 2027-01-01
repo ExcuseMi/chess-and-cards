@@ -435,7 +435,7 @@ class DungeonFx(private val context: Context) : GameFx {
         val title = if (hers) context.str("maia_has_card") else ""
         var z: android.view.View? = null
         val close = { (z?.parent as? android.view.ViewGroup)?.removeView(z); Unit }
-        z = io.github.excusemi.dungeonchess.fx.ui21.Zoom(context, title, h.large(kind, !half), h.mana, h.manaMax, can, context.str("zoom_play"), slots.cardHelp(card, hers, h.version(kind)), if (hers) "" else slots.cardLines(side, card), half, if (hers) null else slots.fireKey(side, card), h.price(kind),
+        z = io.github.excusemi.dungeonchess.fx.ui21.Zoom(context, title, h.large(kind), h.mana, h.manaMax, can, context.str("zoom_play"), slots.cardHelp(card, hers, h.version(kind)), if (hers) "" else slots.cardLines(side, card), half, if (hers) null else slots.fireKey(side, card), h.price(kind),
             onPlay = if (hers) null else ({ close(); h.playKind(kind) }), onBurn = { close(); h.burnKind(kind) }, onClose = close, phone = phone)
         // Upright for who tapped it.
         z = io.github.excusemi.dungeonchess.RotateLayout(context, slots.seat(side)).apply { addView(z, FrameLayout.LayoutParams(-1, -1)) }
@@ -617,7 +617,7 @@ class DungeonFx(private val context: Context) : GameFx {
     /** Maia's card, big in the middle with what it does, long enough to read; a tap goes on. */
     private fun bigCard(h: io.github.excusemi.dungeonchess.fx.hand.HandView, card: CardType, then: () -> Unit) {
         var done = false
-        val b = io.github.excusemi.dungeonchess.fx.ui21.BigCard(context, h.large(card.ordinal, !io.github.excusemi.dungeonchess.Look.low(context)), slots.cardHelp(card, true, 1), !card.battle)
+        val b = io.github.excusemi.dungeonchess.fx.ui21.BigCard(context, h.large(card.ordinal), slots.cardHelp(card, true, 1), !card.battle)
         // The die's dark table is a picture of the screen: the card is gone before that is taken.
         val go = { if (!done) { done = true; b.animate().alpha(0f).setDuration(160).withEndAction { (b.parent as? android.view.ViewGroup)?.removeView(b); main.post(then) }.start() } }
         b.setOnClickListener { go() }
@@ -700,12 +700,12 @@ class DungeonFx(private val context: Context) : GameFx {
         // One player: Maia throws from the other end, readable for the person.
         val far = auto && slots.you != null
         val root = slots.stage.parent as android.view.ViewGroup
-        val st = io.github.excusemi.dungeonchess.fx.dice.DiceStage(context, root, (context as? android.app.Activity)?.window, slots.seat(side), table?.boss.takeIf { !wide }, (listOf(t.line) + t.extra).joinToString("\n") { m(it) }, far, t.fight, slots.seat(PieceColor.WHITE) != slots.seat(PieceColor.BLACK), t.odds.map { (r, x) -> r to m(x) }, t.rolls.size.coerceAtLeast(1))
+        val st = io.github.excusemi.dungeonchess.fx.dice.DiceStage(context, root, (context as? android.app.Activity)?.window, slots.seat(side), table?.boss.takeIf { !wide }, (listOf(t.line) + t.extra).joinToString("\n") { m(it) }, far, t.fight, slots.seat(PieceColor.WHITE) != slots.seat(PieceColor.BLACK), t.odds.map { (r, x) -> r to m(x) })
         throwing = st; t0 = t
         val die = st.die
         // A fight's numbers were fixed by the game.
         if (t.fight != null) { die.forceNext = t.fight.rolls[0]; die.second?.forceNext = t.fight.rolls.getOrNull(1); die.second?.shakeTarget = st }
-        else { die.forceNext = t.rolls.firstOrNull() ?: forcedRolls.removeFirstOrNull(); for ((i, d) in die.others.withIndex()) { d.forceNext = t.rolls.getOrNull(i + 1); d.shakeTarget = st } }
+        else { die.forceNext = t.rolls.firstOrNull() ?: forcedRolls.removeFirstOrNull(); }
         die.shakeTarget = st
         st.onGone = { if (throwing === st) { throwing = null; busyDice = false; busy() }; gone() }
         slots.stage.addView(st, FrameLayout.LayoutParams(-1, -1))

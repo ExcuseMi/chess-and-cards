@@ -44,11 +44,10 @@ class CardUse(private val r: Replay, private val lines: List<JSONObject>) {
         val seen = HashMap<String, Analysis>(); val advice = Advice(rules) { q -> seen.getOrPut(q.fen) { engine.analyze(q, rules.evalElo) } }
         fun loses(x: ChessMove) = Tactics.blunderLoss(p, x, rules.shieldLossPawns)
         val free = h.optInt("shield") <= 0
-        /** As in the game: Stockfish says it, upgraded also a small mistake; without it the count of the exchanges. */
+        /** As in the game: Stockfish says it, when it can show the danger; without it the count of the exchanges. */
         fun warns(): Boolean {
-            val lost = loses(m); if (lost >= 100) return true
-            runCatching { Judge.compare(p, m, rules.shieldNodes, judge) }.getOrNull()?.let { (top, mine) -> return shieldGrade(rules, p, m, top, mine) >= if ((v[CardType.SHIELD] ?: 1) > 1) 1 else 2 }
-            return lost > 0 && !advice.worthIt(p, p.play(m)) && (!rules.guardNeedsSafeMove || p.legalMoves.any { loses(it) == 0 })
+            val w = runCatching { Judge.compare(p, m, rules.shieldNodes, judge) }.getOrNull()
+            return ShieldWord.of(rules, p, m, w) != null && (w != null || loses(m) >= 100 || !advice.worthIt(p, p.play(m)) && (!rules.guardNeedsSafeMove || p.legalMoves.any { loses(it) == 0 }))
         }
         fun loose() = runCatching { judge()?.use { Loose.of(it, p, c).yours } }.getOrNull() ?: Tactics.dangers(p, c)
         return when {

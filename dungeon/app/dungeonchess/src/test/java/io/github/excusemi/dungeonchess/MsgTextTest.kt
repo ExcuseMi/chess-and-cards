@@ -165,7 +165,7 @@ class MsgTextTest {
         val t = Tactics.threat(p, p.move("h2h3")!!)
         assertTrue("$t", t == null || t.piece == 'B')
         assertNull(Tactics.threat(ChessPosition.fromFen("6k1/5ppp/8/8/8/8/p4PPP/6K1 w - - 0 1"), ChessPosition.fromFen("6k1/5ppp/8/8/8/8/p4PPP/6K1 w - - 0 1").move("h2h3")!!))
-        check(Msg("guard_loses")); check(Msg("loose_none_back")); for (g in 1..3) { check(Msg("guard_worse_$g")); check(Msg("guard_grade_$g", Msg("guard_loses"))) }
+        check(Msg("guard_loses")); check(Msg("loose_none_back")); for (g in 2..3) check(Msg("guard_grade_$g", Msg("guard_loses"))); for (c in listOf("black", "white")) { check(Msg("guard_grade_2", Msg("guard_${c}_line", "piece_q", "b6", "piece_n", "c7", "piece_the_q"))); check(Msg("guard_${c}_mated", "piece_q", "b6", "piece_the_q")) }
     }
 
     /** A piece right after "Stekels!" begins a sentence too. */

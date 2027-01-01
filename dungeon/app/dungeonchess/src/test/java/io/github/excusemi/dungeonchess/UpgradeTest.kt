@@ -71,24 +71,26 @@ class UpgradeTest {
         assertEquals(listOf(1, 2, 3), row(CardType.SPY)); assertEquals(listOf(1, 3, 5), row(CardType.CRYSTAL_BALL)); assertEquals(listOf(1, 3, 6), row(CardType.LOOSE_PIECES)); assertEquals(listOf(1, 2, 3), row(CardType.TRUE_COLORS))
         assertEquals(listOf(1, 2, 3), row(CardType.SECOND_OPINION)); assertEquals(listOf(3, 5, 8), row(CardType.MARCHING_ORDERS)); assertEquals(listOf(3, 5, 8), row(CardType.PAYDAY)); assertEquals(listOf(2, 3, 4), row(CardType.TREASURE_CHEST))
         assertEquals(listOf(1, 2, 3), row(CardType.BIGGER_POUCH)); assertEquals(listOf(1, 2, 3), row(CardType.PICK_A_CARD))
-        for (c in listOf(CardType.ADVISOR, CardType.SHIELD, CardType.DOUBLE_OR_NOTHING, CardType.HOURGLASS)) assertEquals(c.id, listOf(1, 2, 3), (1..3).map { rules.dice(c, it) })
-        assertEquals("the fox keeps one die", listOf(1, 1, 1), (1..3).map { rules.dice(CardType.AMBUSH, it) })
+        // One die in every version (owner, 01-01); the numbers on the card are those of the throw.
+        for (v in 2..3) { for (c in listOf(CardType.ADVISOR, CardType.DOUBLE_OR_NOTHING, CardType.HOURGLASS)) assertEquals(c.id, rules.luck(v).first + 1, rules.power(c, v))
+            assertEquals("five turns or more", rules.shieldDie(v).first { it.second == 5 }.let { t -> rules.shieldDie(v).let { d -> d[d.indexOf(t) - 1].first + 1 } }, rules.power(CardType.SHIELD, v)) }
+        fun mean(v: Int): Double { val d = rules.shieldDie(v); return (1..20).map { n -> d.first { (top, _) -> n <= top }.second }.average() }
+        assertEquals(3.95, mean(1), .01); assertEquals(4.75, mean(2), .01); assertEquals(5.25, mean(3), .01)
+        assertEquals(Rules().luckUp, rules.luckUp); assertEquals(Rules().shieldDieUp, rules.shieldDieUp)
         assertEquals(listOf(3, 2, 1), (1..3).map { rules.cost(CardType.AMBUSH, it) }); assertEquals(listOf(2, 2, 1), (1..3).map { rules.cost(CardType.THREE_DOORS, it) }); assertEquals(listOf(2, 2, 2), (1..3).map { rules.cost(CardType.SPY, it) })
         assertEquals("rules.json and the defaults", Rules().upgrades, rules.upgrades); assertEquals(Rules().upgradeCosts, rules.upgradeCosts)
         assertEquals("the sixteen of Card Chess", rules.deck(false, true).toSet() - CardType.FIRE_DRAGON - CardType.UPGRADE, rules.upgrades.keys)
     }
-    @Test fun moreDiceTheHighestCounts() {
-        val s = sim(listOf(CardType.SHIELD), mapOf(CardType.SHIELD to 3)); assertTrue(s.play(CardType.SHIELD, 4, 17, 2)); assertEquals(5, s.dg.lying(W).single().left)
-        val e = s.events.single { it.e.id == Ev.DICE_LAND }.e; assertEquals(17, e.data["roll"]); assertEquals(listOf(4, 17, 2), e.data["rolls"])
-        val one = sim(listOf(CardType.SHIELD)); one.play(CardType.SHIELD, 4); assertEquals(3, one.dg.lying(W).single().left); assertNull(one.events.single { it.e.id == Ev.DICE_LAND }.e.data["rolls"])
+    @Test fun oneDieWithBetterOdds() {
+        for ((v, turns) in listOf(1 to 3, 2 to 4, 3 to 5)) { val s = sim(listOf(CardType.SHIELD), mapOf(CardType.SHIELD to v)); assertTrue(s.play(CardType.SHIELD, 8)); assertEquals("$v", turns, s.dg.lying(W).single().left); assertEquals(1, s.rolls[W]); assertEquals(8, s.events.single { it.e.id == Ev.DICE_LAND }.e.data["roll"]) }
     }
-    @Test fun theSameDiceAfterTakingBack() {
-        val s = sim(listOf(CardType.SHIELD), mapOf(CardType.SHIELD to 2), setup = two); s.play(CardType.SHIELD, 3, 20); assertEquals(8, s.dg.lying(W).single().left)
-        s.own("e2e3"); s.dg.takeBackButton(1); s.board = s.dg.game.position.placement; s.step(1500); s.play(CardType.SHIELD, 1, 1); assertEquals(8, s.dg.lying(W).single().left)
+    @Test fun theSameDieAfterTakingBack() {
+        val s = sim(listOf(CardType.SHIELD), mapOf(CardType.SHIELD to 2), setup = two); s.play(CardType.SHIELD, 18); assertEquals(8, s.dg.lying(W).single().left)
+        s.own("e2e3"); s.dg.takeBackButton(1); s.board = s.dg.game.position.placement; s.step(1500); s.play(CardType.SHIELD, 1); assertEquals(8, s.dg.lying(W).single().left)
         val t = s.again(); assertEquals(8, t.dg.lying(W).single().left)
     }
-    @Test fun doubleOrNothingWithTwoDice() {
-        val s = sim(listOf(CardType.DOUBLE_OR_NOTHING), mapOf(CardType.DOUBLE_OR_NOTHING to 2), gems = 1); s.play(CardType.DOUBLE_OR_NOTHING, 2, 12); assertEquals(2, s.hand().mana)
+    @Test fun doubleOrNothingWithBetterOdds() {
+        for ((v, n, left) in listOf(Triple(1, 5, 0), Triple(2, 5, 2), Triple(2, 4, 0), Triple(2, 18, 3), Triple(3, 2, 2), Triple(3, 17, 3))) { val s = sim(listOf(CardType.DOUBLE_OR_NOTHING), mapOf(CardType.DOUBLE_OR_NOTHING to v), gems = 1); s.play(CardType.DOUBLE_OR_NOTHING, n); assertEquals("$v $n", left, s.hand().mana) }
     }
     @Test fun aCheaperCard() {
         val s = sim(listOf(CardType.AMBUSH), mapOf(CardType.AMBUSH to 3), gems = 1, setup = two); assertTrue(s.hand().affordable(CardType.AMBUSH)); s.play(CardType.AMBUSH, 12); assertEquals(0, s.hand().mana)
@@ -166,8 +168,8 @@ class UpgradeTest {
         val s = sim(listOf(CardType.SPY, UP, CardType.SHIELD), gems = 5, setup = two); assertTrue(s.play(UP)); assertEquals(listOf(CardType.SPY, CardType.SHIELD), s.dg.choice!!.options); assertEquals(2, s.hand().mana)
         s.dg.choose(1); s.step(500); assertNull(s.dg.choice); assertEquals(2, s.hand().version(CardType.SHIELD)); assertEquals(1, s.hand().version(CardType.SPY)); assertEquals(listOf(CardType.SPY, CardType.SHIELD), s.hand().cards)
         assertEquals("task_upgrade", s.dg.task()!!.msg.key); assertEquals(2, s.events.single { it.e.id == "card_upgraded" }.e.data["version"]); assertEquals(2, s.again().hand().version(CardType.SHIELD))
-        // The same turn it can be played, with its two dice.
-        s.play(CardType.SHIELD, 2, 20); assertEquals(8, s.dg.lying(W).single().left)
+        // The same turn it can be played, with its better odds.
+        s.play(CardType.SHIELD, 18); assertEquals(8, s.dg.lying(W).single().left)
         // The turn taken back: both cards, all gems and the plain Shield again.
         s.own("e2e3"); s.dg.takeBackButton(1); s.board = s.dg.game.position.placement; s.step(1500)
         assertEquals(1, s.hand().version(CardType.SHIELD)); assertEquals(5, s.hand().mana); assertTrue(s.hand().cards.containsAll(listOf(CardType.SPY, UP, CardType.SHIELD)))
@@ -187,7 +189,7 @@ class UpgradeTest {
     @Test fun whereItComes() {
         assertTrue(UP in rules.deck(false, false)); assertTrue(UP in rules.deck(false, false, true)); assertFalse(UP in rules.deck(true, false))
         fun drawn(g: Int, start: (Sim) -> Unit) = Sim(solo, FallbackEngine(kotlin.random.Random(g)), g).also(start).let { s -> s.run(60); s.events.any { it.e.data["card"] == UP.id || it.e.data["to"] == UP.id } }
-        assertTrue("it comes", (1..12).any { g -> drawn(g) {} })
+        val came = (1..40).count { g -> drawn(g) {} }; println("UPGRADE came in $came of 40"); assertTrue("it comes", came > 0)
         assertFalse("not in a first game", (1..12).any { g -> drawn(g) { it.dg.startHandFixed = true } })
     }
 
@@ -225,18 +227,18 @@ class UpgradeTest {
     @Test fun theWordsOfTheStrongerCards() {
         for (lang in listOf("values", "values-nl")) { val t = File("src/main/res/$lang/cards_strings.xml").readText(); fun of(k: String) = Regex("<string name=\"$k\">(.*?)</string>").find(t)?.groupValues?.get(1)
             for (c in rules.upgrades.keys) { val f = of("card_face_up_" + c.id); val h = of("card_help_up_" + c.id)
-                // A lower price stands on the face, in the light, and as one small line on the page.
-                if (c in rules.upgradeCosts) { val l = of("card_face_less_" + c.id)!!; assertEquals("$lang ${c.id}", "%1\$s", l.split('*')[1]); assertTrue("%2\$d" in l); assertTrue(of("card_less")!!.let { "%1\$s" in it && "%2\$d" in it }) }
+                // A lower price stands on the face, in the light.
+                if (c in rules.upgradeCosts) { val l = of("card_face_less_" + c.id)!!; assertEquals("$lang ${c.id}", "%1\$s", l.split('*')[1]); assertFalse("never the old price", "%2" in l) }
                 // Of the Ambush only the price gets better.
                 if (c == CardType.AMBUSH) { assertNull(f); assertNull(h); continue }
                 assertEquals("$lang ${c.id}: one part in the light", 2, f!!.count { it == '*' }); assertNotNull("$lang ${c.id}", h); assertFalse('*' in h!!)
                 if (c != CardType.THREE_DOORS) { assertTrue("$lang ${c.id}", "%1\$d" in f && "%1\$d" in h); assertTrue("the number is in the light", "%1\$d" in f.split('*')[1]) } } }
     }
     @Test fun everyKindHasItsOwnLight() {
-        val kinds = rules.upgrades.keys.map { io.github.excusemi.dungeonchess.fx.hand.Frame.of(it.ordinal) }.toSet(); assertEquals(5, kinds.size); val art = File("src/main/res/drawable-nodpi"); for (f in kinds) for (n in listOf("2_${f.id}", "3_${f.id}", "3_${f.id}_big")) assertTrue(n, File(art, "card_edge_$n.webp").isFile); for (k in rules.upgrades.keys) for (n in 2..3) assertTrue("${k.id} $n", File(art, "card_${k.id}_$n.webp").isFile); assertEquals(5, kinds.map { it.light }.toSet().size)
+        val kinds = rules.upgrades.keys.map { io.github.excusemi.dungeonchess.fx.hand.Frame.of(it.ordinal) }.toSet(); assertEquals(5, kinds.size); val art = File("src/main/res/drawable-nodpi"); for (k in rules.upgrades.keys) for (n in 2..3) assertTrue("${k.id} $n", File(art, "card_${k.id}_$n.webp").isFile); assertEquals(5, kinds.map { it.light }.toSet().size)
         val i = io.github.excusemi.dungeonchess.fx.hand.CardInfo; val was = i.rules to i.costs
         try { i.rules = rules; i.costs = CardType.entries.map { rules.cost(it) }.toIntArray()
-            assertEquals(listOf(3, 2, 1), (1..3).map { i.cost(CardType.AMBUSH.ordinal, it) }); assertEquals(listOf(2, 2, 1), (1..3).map { i.cost(CardType.THREE_DOORS.ordinal, it) }); assertEquals(listOf(1, 2, 3), (1..3).map { i.dice(CardType.SHIELD.ordinal, it) }); assertEquals(1, i.dice(CardType.AMBUSH.ordinal, 3))
+            assertEquals(listOf(3, 2, 1), (1..3).map { i.cost(CardType.AMBUSH.ordinal, it) }); assertEquals(listOf(2, 2, 1), (1..3).map { i.cost(CardType.THREE_DOORS.ordinal, it) })
         } finally { i.rules = was.first; i.costs = was.second }
     }
 

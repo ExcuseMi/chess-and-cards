@@ -18,19 +18,29 @@ interface Judge : Closeable {
     fun look(p: ChessPosition, nodes: Int): Look
     /** What the side to move may expect after each of its moves. */
     fun each(p: ChessPosition, nodes: Int): Map<String, Float> = p.legalMoves.associate { it.uci to 1 - look(p.play(it), nodes / p.legalMoves.size).score }
-    /** What the side to move may expect after [m]. */
-    fun only(p: ChessPosition, m: ChessMove, nodes: Int): Float = 1 - look(p.play(m), nodes).score
+    /** What the side to move may expect after [m], and how the game goes on from there. */
+    fun after(p: ChessPosition, m: ChessMove, nodes: Int): Look = look(p.play(m), nodes).let { Look(1 - it.score, it.line) }
+
+    /** What the best move and the played one are worth, and the best [answer] to the played one; empty when it was the best. */
+    data class Weighed(val top: Float, val mine: Float, val answer: List<ChessMove> = emptyList())
 
     companion object {
+        private const val WORSE = 0.05f; private const val FAR = 8
+        /** [line] is sometimes only a move or two, too short to see what goes: then it is thought on from its end. */
+        fun further(j: Judge, from: ChessPosition, line: List<ChessMove>, nodes: Int): List<ChessMove> {
+            val l = ArrayList(line); var q = line.fold(from) { p, x -> p.play(x) }
+            for (i in 1..4) { if (l.size >= FAR || q.legalMoves.isEmpty()) break; for (x in j.look(q, nodes).line) { l += x; q = q.play(x) } }
+            return l
+        }
         /**
          * What the best move and [m] are worth, each with half of the [nodes]: all moves in one search are looked at too shallowly to say how bad one is
          * (UPGRADES.md, "Shield"). Two judges at once, each new from [open]: the same question gets the same answer.
          */
-        fun compare(p: ChessPosition, m: ChessMove, nodes: Int, open: () -> Judge?): Pair<Float, Float>? {
-            val mine = java.util.concurrent.FutureTask { open()?.use { it.only(p, m, nodes / 2) } }; Thread(mine, "judge").start()
+        fun compare(p: ChessPosition, m: ChessMove, nodes: Int, open: () -> Judge?): Weighed? {
+            val mine = java.util.concurrent.FutureTask { open()?.use { it.after(p, m, nodes / 2) } }; Thread(mine, "judge").start()
             val top = open()?.use { it.look(p, nodes / 2) } ?: return null
-            if (top.line.first().uci == m.uci) return top.score to top.score
-            return mine.get()?.let { maxOf(top.score, it) to it }
+            if (top.line.first().uci == m.uci) return Weighed(top.score, top.score)
+            return mine.get()?.let { Weighed(maxOf(top.score, it.score), it.score, if (top.score - it.score < WORSE && Shades.pawns(top.score) - Shades.pawns(it.score) < 2f) it.line else runCatching { open()?.use { j -> further(j, p.play(m), it.line, nodes / 8) } }.getOrNull() ?: it.line) }
         }
     }
 }
@@ -60,7 +70,7 @@ class OneJudge(private val start: () -> Judge?, private val rest: () -> Boolean 
         private fun end() { on.judge.close(); if (now === on) now = null }
         override fun look(p: ChessPosition, nodes: Int) = ask { it.look(p, nodes) }
         override fun each(p: ChessPosition, nodes: Int) = ask { it.each(p, nodes) }
-        override fun only(p: ChessPosition, m: ChessMove, nodes: Int) = ask { it.only(p, m, nodes) }
+        override fun after(p: ChessPosition, m: ChessMove, nodes: Int) = ask { it.after(p, m, nodes) }
         override fun close() = turn.withLock { if (!closed) { closed = true; if (--on.users == 0 && !on.broken) end() } }
     }
 }
@@ -84,7 +94,7 @@ class Stockfish(override val name: String, private val out: Writer, private val 
         // The time is a net under it: a slow device answers with what it has.
         say("position fen ${p.fen}"); say("go nodes $nodes movetime $LONGEST"); val l = until("bestmove")
         val info = l.lastOrNull { " pv " in it && " score " in it && "bound" !in it }
-        var q = p; val line = ArrayList<ChessMove>(); for (u in info?.substringAfter(" pv ")?.trim()?.split(' ') ?: listOf(l.last().split(' ')[1])) { val m = q.move(u) ?: break; line += m; q = q.play(m) }
+        val line = line(p, info?.substringAfter(" pv ")?.trim()?.split(' ') ?: listOf(l.last().split(' ')[1]))
         check(line.isNotEmpty()) { "$name: ${l.last()}" }
         return Judge.Look(info?.let(::score) ?: 0.5f, line)
     }
@@ -100,10 +110,12 @@ class Stockfish(override val name: String, private val out: Writer, private val 
             p.move(s.substringAfter(" pv ").trim().substringBefore(' '))?.let { round[it.uci] = score(s) }; if (round.size == n) out.putAll(round) }
         check(out.size == n) { "$name: ${out.size} of $n moves" }; return out
     }
-    override fun only(p: ChessPosition, m: ChessMove, nodes: Int): Float {
+    private fun line(p: ChessPosition, ucis: List<String>): List<ChessMove> { var q = p; val line = ArrayList<ChessMove>(); for (u in ucis) { val m = q.move(u) ?: break; line += m; q = q.play(m) }; return line }
+    override fun after(p: ChessPosition, m: ChessMove, nodes: Int): Judge.Look {
         if (p.freestyle != free) { free = p.freestyle; say("setoption name UCI_Chess960 value $free") }
         say("position fen ${p.fen}"); say("go nodes $nodes movetime $LONGEST searchmoves ${m.uci}")
-        return score(until("bestmove").last { " pv " in it && " score " in it && "bound" !in it })
+        val info = until("bestmove").last { " pv " in it && " score " in it && "bound" !in it }
+        return Judge.Look(score(info), line(p, info.substringAfter(" pv ").trim().split(' ')).drop(1))
     }
     override fun close() { runCatching { say("quit") }; end() }
 

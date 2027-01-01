@@ -14,6 +14,7 @@ class RulesTest {
         for (r in 10..19) assertEquals(RollTier.HIGH, D20.result(r).tier)
         assertEquals(RollTier.TOP, D20.result(20).tier)
         assertEquals(listOf(CardType.ADVISOR, CardType.HOURGLASS, CardType.AMBUSH, CardType.DOUBLE_OR_NOTHING), CardType.entries.filter { it.luck })
+        for ((v, low, mid) in listOf(Triple(2, 4, 17), Triple(3, 1, 16))) { assertEquals(RollTier.LOW, D20.result(low, version = v).tier); assertEquals(RollTier.HIGH, D20.result(low + 1, version = v).tier); assertEquals(RollTier.HIGH, D20.result(mid, version = v).tier); assertEquals(RollTier.TOP, D20.result(mid + 1, version = v).tier) }
         assertEquals(Ev.FUMBLE, D20.result(1).eventId)
         assertEquals(Ev.CRIT, D20.result(20).eventId)
     }

@@ -148,8 +148,8 @@ class HandView(context: Context) : View(context) {
     var onInspect: ((kind: Int, canPlayNow: Boolean) -> Unit)? = null
     /** The face bitmap of a kind (title and rule drawn on). */
     fun face(kind: Int) = faces.front(kind)
-    /** The large face; [grand]: where there is room for all that stands out of the frame. */
-    fun large(kind: Int, grand: Boolean) = faces.large(kind, grand = grand)
+    /** The large face. */
+    fun large(kind: Int) = faces.large(kind)
     /** The price of [kind] here: a Bigger Pouch takes a full pouch. */
     fun price(kind: Int) = faces.cost(kind)
     /** What the pouch holds: the number on a Bigger Pouch. */
@@ -963,8 +963,6 @@ class HandView(context: Context) : View(context) {
 
     /** The light on a held card, the sweep over a rare one and an epic one's sparkles. */
     private fun drawLight(cv: Canvas, c: Card, w: Float, h: Float) {
-        // The frames of upgraded cards have no straight inside: the light would show as a pale rectangle on them.
-        if (faces.version(c.kind) > 1) return
         val active = c === focus || c.s == S.DRAG || c.s == S.PLAY
         // Inside the frame, so no clip is needed.
         dst.set(-w * 0.43f, -h * 0.43f, w * 0.43f, h * 0.45f)

@@ -75,7 +75,7 @@
     <string name="msg_res_stable_boy_1">Still asleep: %1$s. It can go to the squares in the same colour.</string>
     <string name="msg_res_pitchfork">Put a piece on green and you attack both purple pieces at once!</string>
     <string name="msg_res_moat">Aiming next to your king:\n%1$s</string>
-    <string name="msg_res_shield">Your shield stands for %1$d turns: bad moves get a warning.</string>
+    <string name="msg_res_shield">Your shield stands for %1$d turns: it warns you before you lose something.</string>
     <string name="msg_res_hourglass">+%1$d min on your clock.</string>
     <string name="msg_no_use_danger_sense">None of your pieces is in danger.</string>
     <string name="msg_no_use_shield">Your shield still works.</string>
@@ -362,13 +362,13 @@
     <string name="card_face_up_crystal_ball">Try up to *%1$d moves*, see each answer</string>
     <string name="card_face_up_loose_pieces">Shows what can be won or lost, *%1$d turns*</string>
     <string name="card_face_up_true_colors">Shows how good every move is, *%1$d turns*</string>
-    <string name="card_face_up_advisor">Shows your best move. *Best of %1$d dice*</string>
-    <string name="card_face_up_shield">Warns you of danger. *Best of %1$d dice*</string>
-    <string name="card_face_up_double_or_nothing">Stake gems and throw. *Best of %1$d dice*</string>
-    <string name="card_face_up_hourglass">More minutes. *Best of %1$d dice*</string>
+    <string name="card_face_up_advisor">Shows your best move. *The whole move from %1$d up*</string>
+    <string name="card_face_up_shield">Warns you of danger. *5 turns or more from %1$d up*</string>
+    <string name="card_face_up_double_or_nothing">Stake gems and throw. *You win from %1$d up*</string>
+    <string name="card_face_up_hourglass">More minutes. *3 or 5 from %1$d up*</string>
     <string name="card_face_up_three_doors">Three moves, *the worst one hops away*</string>
-    <string name="card_face_less_ambush">Points at a piece that can win something. *%1$s*, was %2$d</string>
-    <string name="card_face_less_three_doors">Three moves, the worst hops away. *%1$s*, was %2$d</string>
+    <string name="card_face_less_ambush">Points at a piece that can win something. *%1$s*</string>
+    <string name="card_face_less_three_doors">Three moves, the worst hops away. *%1$s*</string>
     <string name="card_face_up_second_opinion">Hear how good your move is, take it back *%1$d times*</string>
     <string name="card_face_up_marching_orders">Bring out your pieces, get gems, *%1$d turns*</string>
     <string name="card_face_up_payday">Take pieces, get gems, *%1$d turns*</string>
@@ -379,10 +379,10 @@
     <string name="card_help_up_crystal_ball">knight|Try a move, up to %1$d times.\nlight|You see what {boss} does then.\nundo|Lift the piece. Same square: play it. Old square: take it back.</string>
     <string name="card_help_up_loose_pieces">light|[red] Your pieces that you can lose.\nlight|[orange] Protected, but you lose the trade.\nlight|[green] Pieces that you can win, now or in a few moves.\nnote|For %1$d turns.</string>
     <string name="card_help_up_true_colors">knight|Pick up a piece, any piece.\nlight|Its squares run from [green] good to [red] bad.\nundo|Put it back and try another. It lasts %1$d turns.</string>
-    <string name="card_help_up_advisor">die|Throw %1$d dice, the highest counts.\nknight|1 to 9: you see which piece to move.\ncheck|10 or more: you see the whole move.\nnote|20: you get the card and its gems back.</string>
-    <string name="card_help_up_shield">die|Throw %1$d dice, the highest counts: the Shield lasts 3, 4, 5 or even 8 turns.\nshield|All that time you get a warning before a bad move, also before a small mistake.\nknight|Lift a piece: dangerous squares turn red.</string>
-    <string name="card_help_up_hourglass">die|Throw %1$d dice, the highest counts.\nplus|You get 1, 3 or 5 more minutes on your clock.</string>
-    <string name="card_help_up_double_or_nothing">gem|Stake 1 or 2 gems.\ndie|Throw %1$d dice, the highest counts.\nnote|1 to 9: gone. 10 to 19: doubled. 20: tripled.</string>
+    <string name="card_help_up_advisor">die|Roll the die. Your odds are better.\nknight|Below %1$d: you see which piece to move.\ncheck|%1$d or more: you see the whole move.\nnote|%2$d or more: you get the card and its gems back.</string>
+    <string name="card_help_up_shield">die|Roll the die: from %1$d up the Shield lasts 5 or even 8 turns.\nshield|All that time you get a warning before you lose something.\nknight|Lift a piece: dangerous squares turn red.</string>
+    <string name="card_help_up_hourglass">die|Roll the die. Your odds are better.\nplus|Below %1$d: 1 more minute. From %1$d up: 3. From %2$d up: 5.</string>
+    <string name="card_help_up_double_or_nothing">gem|Stake 1 or 2 gems.\ndie|Roll the die. Your odds are better.\nnote|Below %1$d: gone. From %1$d up: doubled. From %2$d up: tripled.</string>
     <string name="card_help_up_three_doors">light|Three frogs each show you a move. The worst one hops away.\nknight|Play one of the two, or your own move.\ncheck|Then you see which one was the best.</string>
     <string name="card_help_up_second_opinion">knight|Make your move.\nlight|The scales say: good, fine, or look again.\nundo|Look again? You may take back %1$d times.</string>
     <string name="card_help_up_marching_orders">knight|For %1$d turns, move a knight, bishop, rook or queen for the first time.\ngem|Each of them gives you 1 gem.</string>
@@ -428,7 +428,6 @@
     <string name="cards_n">%1$d cards</string>
     <string name="gems_one">1 gem</string>
     <string name="gems_n">%1$d gems</string>
-    <string name="card_less">%1$s instead of %2$d.</string>
     <!-- 0.7: the cards of Battle (BUILD-14). -->
     <string name="card_duel">Duel</string>
     <string name="card_face_duel">Two pieces throw, the lowest is out</string>

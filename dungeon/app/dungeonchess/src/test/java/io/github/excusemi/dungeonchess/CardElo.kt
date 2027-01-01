@@ -200,10 +200,10 @@ private fun second(p: ChessPosition, own: ChessMove, seen: Loose.Seen, likely: L
 }
 
 /** As Judge.compare in the app, one search after the other: the second is not needed when the first finds the same move. */
-private fun compare(p: ChessPosition, m: ChessMove, nodes: Int): Pair<Float, Float> {
+private fun compare(p: ChessPosition, m: ChessMove, nodes: Int): Judge.Weighed {
     fun open(): Stockfish { val x = ProcessBuilder(System.getProperty("sf")).redirectErrorStream(true).start(); return Stockfish("sf11", x.outputStream.bufferedWriter(), x.inputStream.bufferedReader(), mapOf("Hash" to "16", "Threads" to "1"), x::destroy) }
-    val top = open().use { it.look(p, nodes / 2) }; if (top.line.first().uci == m.uci) return top.score to top.score
-    return open().use { it.only(p, m, nodes / 2) }.let { maxOf(top.score, it) to it }
+    val top = open().use { it.look(p, nodes / 2) }; if (top.line.first().uci == m.uci) return Judge.Weighed(top.score, top.score)
+    return open().use { it.after(p, m, nodes / 2) }.let { Judge.Weighed(maxOf(top.score, it.score), it.score, if (top.score - it.score < 0.05f) it.line else open().use { j -> Judge.further(j, p.play(m), it.line, nodes / 8) }) }
 }
 
 private fun pawns(x: Float) = x.coerceIn(0.001f, 0.999f).let { kotlin.math.ln(it / (1 - it)) / 0.368f }

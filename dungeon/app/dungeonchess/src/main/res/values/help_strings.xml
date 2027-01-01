@@ -42,7 +42,7 @@
     <string name="card_help_seer">One piece turns green. That piece has a good move. Find out where it should go!</string>
     <string name="card_help_danger_sense">Red: your piece that can be taken. Purple, light blue, yellow: who attacks it. More than one in danger? You see them in turn.</string>
     <string name="card_help_advisor">die|Roll the die.\nknight|1 to 9: you see which piece to move.\ncheck|10 or more: you see the whole move.\nnote|20: you get the card and its gems back.</string>
-    <string name="card_help_shield">die|Roll the die: the Shield lasts 3, 4, 5 or even 8 turns.\nshield|All that time you get a warning before a bad move.\nknight|Lift a piece: dangerous squares turn red.</string>
+    <string name="card_help_shield">die|Roll the die: the Shield lasts 3, 4, 5 or even 8 turns.\nshield|All that time you get a warning before you lose something.\nknight|Lift a piece: dangerous squares turn red.</string>
     <string name="card_help_hourglass">die|Roll the die.\nplus|You get 1, 3 or 5 more minutes on your clock.</string>
     <string name="card_help_time_traveller">You take back your last move. Then play a different one.</string>
     <string name="card_help_free_lunch">Green: you can take this piece without losing anything.</string>

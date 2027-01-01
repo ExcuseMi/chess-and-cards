@@ -34,7 +34,7 @@ What made the cards better on 30 December, each measured with 800 games per leve
 
 Not good enough: Loose Pieces. We rebuilt it, so that it shows what can really be won or lost. Each play now gains a little more (about 2 points of the chance to win at level 1200, was 1; hardly anything at 2000), but over whole games we see no difference: -19 (± 35), +7 (± 35) and +3 (± 31) at 1200, 1600 and 2000.
 
-The Shield warns on 7 to 18 % of the moves it watches, most often for beginners (it was 16 to 25 % before it looked more deeply). Both columns were measured with the final cards.
+The Shield now warns only when it can show what you lose. On 481 moves from real games it spoke on 12 % (19 % at level 800, 6 % at 2000); before that it was 22 %, and 31 % for + and ++. Of the 60 biggest mistakes it still names 40; in the other 20 no piece is lost that it could show. The gains on this page were measured before this change and before the one die: they will be measured again.
 
 ## 2. Does the game find your level?
 

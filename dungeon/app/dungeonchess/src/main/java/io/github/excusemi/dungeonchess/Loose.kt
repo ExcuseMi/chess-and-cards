@@ -35,8 +35,8 @@ object Loose {
         return (now + listOfNotNull(later?.let { Danger(it, pos.board[BoardFen.index(it)], emptyList(), "tactic") })).sortedByDescending { Tactics.value(it.piece) }
     }
 
-    /** Where the piece stands now that [line] wins; null when it wins nothing. */
-    fun later(pos: ChessPosition, line: List<io.github.excusemi.evo.chesscore.ChessMove>): String? {
+    /** Where the piece stands now that [line] wins; null when it wins nothing, compared with [base] in material. */
+    fun later(pos: ChessPosition, line: List<io.github.excusemi.evo.chesscore.ChessMove>, base: Int = Tactics.material(pos.board, pos.sideToMove)): String? {
         val me = pos.sideToMove; val from = HashMap<String, String>(); var p = pos; var best: String? = null; var most = 0
         for ((i, m) in line.withIndex()) {
             // Not in the middle of an exchange.
@@ -44,13 +44,15 @@ object Loose {
             val took = m.captured; val at = m.captureSquare
             if (took != null && at != null && p.sideToMove == me) {
                 val back = line.getOrNull(i + 1)?.takeIf { it.captureSquare == m.to }
-                val gain = Tactics.value(took) - if (back != null) Tactics.value(m.promotion ?: m.piece) else 0
+                // Taking back what took something just now is a trade too: only the difference is won.
+                val traded = line.getOrNull(i - 1)?.takeIf { it.captured != null && it.to == at }?.captured
+                val gain = Tactics.value(took) - (if (back != null) Tactics.value(m.promotion ?: m.piece) else 0) - (traded?.let(Tactics::value) ?: 0)
                 if (gain > most) { most = gain; best = from[at] ?: at }
             }
             at?.let { from -= it }
             if (p.sideToMove != me) from[m.to] = from.remove(m.from) ?: m.from
             p = p.play(m)
         }
-        return best?.takeIf { sq -> Tactics.material(p.board, me) > Tactics.material(pos.board, me) && pos.board[BoardFen.index(sq)].let { it != ' ' && pieceColor(it) != me } }
+        return best?.takeIf { sq -> Tactics.material(p.board, me) > base && pos.board[BoardFen.index(sq)].let { it != ' ' && pieceColor(it) != me } }
     }
 }

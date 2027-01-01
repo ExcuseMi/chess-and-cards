@@ -33,7 +33,7 @@ import io.github.excusemi.dungeonchess.fx.ui21.U
 class DiceStage(context: Context, root: ViewGroup, window: Window?, private val seat: Int, /** Whose table it rolls on. */ boss: Boss?,
                 private val line: String, /** Maia throws from the other end. */ private val far: Boolean,
                 /** Battle: both pieces and the number to throw. */ private val fight: Fight? = null, /** The other player sits opposite: the verdict for that side too. */ private val both: Boolean = false,
-                /** What the numbers do, from low to high. */ private val odds: List<Pair<IntRange, String>> = emptyList(), /** An upgraded card: 2 or 3 dice, the highest counts. */ private val dice: Int = 1) : BareTable(context, root, window, boss) {
+                /** What the numbers do, from low to high. */ private val odds: List<Pair<IntRange, String>> = emptyList()) : BareTable(context, root, window, boss) {
     val die = D20View(context)
     val fights get() = fight != null
     private val words = Words(context)
@@ -50,8 +50,8 @@ class DiceStage(context: Context, root: ViewGroup, window: Window?, private val 
         val holder = RotateLayout(context, seat)
         val box = FrameLayout(context)
         box.addView(words, if (low) side(720, 1150) else LayoutParams(-1, -1))
-        val n = fight?.rolls?.size ?: dice
-        if (n > 1) List((n - 1).coerceAtMost(2)) { D20View(context) }.let { l -> if (l.size == 1) die.pair(l[0]) else die.three(l[0], l[1]); for (d in l) box.addView(d, if (low) side(1130, 0) else LayoutParams(-1, -1)) }
+        val n = fight?.rolls?.size ?: 1
+        if (n > 1) D20View(context).let { d -> die.pair(d); box.addView(d, if (low) side(1130, 0) else LayoutParams(-1, -1)) }
         box.addView(die, if (low) side(1130, 0) else LayoutParams(-1, -1))
         // The die has the whole screen. It starts on the wood before the opponent; while it rolls all that is behind the table is dark ([Shade]).
         if (back > 0f) addView(shade, LayoutParams(-1, -1))

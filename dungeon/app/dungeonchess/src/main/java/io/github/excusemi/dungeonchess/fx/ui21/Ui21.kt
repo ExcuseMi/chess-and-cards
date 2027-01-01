@@ -638,16 +638,14 @@ class Zoom(context: Context, title: String, private val face: io.github.excusemi
         c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), Paint().apply { color = 0xF206040C.toInt() })
         // The card has its own name on it; only whose it is, when it is not yours.
         if (titleText.isNotEmpty()) U.display(c, context, titleText, if (half) U.px(415) else width / 2f, U.px(if (half) 24 else 90), U.fit(context, titleText, U.px(if (half) 32 else 48), U.px(560)), 0xFFE6C06A.toInt())
-        // A slight tilt and a moving shine. With a grand frame all of it stays on the screen, above the steps: then the card itself is a little smaller.
-        var w = U.px(if (half) 240 else wide); val tall = face.card.height() / face.card.width().toFloat(); var y = U.px(if (half) 122 else top)
-        if (face.grand) { val from = U.px(if (titleText.isEmpty()) 14 else 124); val to = U.px(top + wide * 3 / 2 + if (phone > 0) 10 else 40); val k = minOf(w / face.card.width(), U.px(696) / face.b.width, (to - from) / face.b.height)
-            w = k * face.card.width(); y = (y - face.card.top * k).coerceIn(from, maxOf(from, to - face.b.height * k)) + face.card.top * k }  // a tall frame fills the room exactly: rounding made that an empty range
+        // A slight tilt and a moving shine.
+        val w = U.px(if (half) 240 else wide); val tall = face.card.height() / face.card.width().toFloat(); val y = U.px(if (half) 122 else top)
         val h = w * tall; val x = if (half) U.px(24) else (width - w) / 2f
         val dst = RectF(x, y, x + w, y + h)
         c.save(); c.rotate(-1.2f, dst.centerX(), dst.centerY())
         U.shadow(c, dst, U.px(30), U.px(22))
         val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x88FFC233.toInt(); maskFilter = android.graphics.BlurMaskFilter(U.px(18), android.graphics.BlurMaskFilter.Blur.OUTER) }
-        if (!face.grand) c.drawRoundRect(RectF(dst.left + U.px(6), dst.top + U.px(6), dst.right - U.px(6), dst.bottom - U.px(6)), U.px(30), U.px(30), glow)
+        c.drawRoundRect(RectF(dst.left + U.px(6), dst.top + U.px(6), dst.right - U.px(6), dst.bottom - U.px(6)), U.px(30), U.px(30), glow)
         face.draw(c, dst, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
         val k = ((System.currentTimeMillis() - t0) % 3200) / 3200f
         val bx = x - w * 0.6f + k * w * 2.2f

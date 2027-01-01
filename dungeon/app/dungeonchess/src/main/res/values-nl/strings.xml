@@ -102,13 +102,13 @@
     <string name="msg_guard_white_won">%4$s van Wit kan je %2$s pakken. Je wint wel een %3$s.</string>
     <string name="msg_guard_black_after">Na de ruil op %4$s kan %3$s van Zwart je %2$s op %5$s pakken.</string>
     <string name="msg_guard_white_after">Na de ruil op %4$s kan %3$s van Wit je %2$s op %5$s pakken.</string>
+    <string name="msg_guard_black_line">%5$s van Zwart gaat naar %2$s, en dan verlies je je %3$s op %4$s.</string>
+    <string name="msg_guard_black_mated">%3$s van Zwart gaat naar %2$s, en dan sta je snel schaakmat.</string>
+    <string name="msg_guard_white_line">%5$s van Wit gaat naar %2$s, en dan verlies je je %3$s op %4$s.</string>
+    <string name="msg_guard_white_mated">%3$s van Wit gaat naar %2$s, en dan sta je snel schaakmat.</string>
     <string name="msg_guard_pawn">Bij de ruil op %1$s verlies je een pion.</string>
     <string name="msg_guard_loses">Na deze zet verlies je iets.</string>
     <string name="msg_guard_mate">Na deze zet kan de ander je schaakmat zetten.</string>
-    <string name="msg_guard_worse_1">Kleine fout: er is een betere zet.</string>
-    <string name="msg_guard_worse_2">Fout: na deze zet sta je slechter.</string>
-    <string name="msg_guard_worse_3">Grote fout: na deze zet sta je veel slechter.</string>
-    <string name="msg_guard_grade_1">Kleine fout. %1$s</string>
     <string name="msg_guard_grade_2">Fout. %1$s</string>
     <string name="msg_guard_grade_3">Grote fout! %1$s</string>
     <string name="msg_hint_piece">Zet het stuk op %1$s</string>

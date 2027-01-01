@@ -58,7 +58,7 @@ class CardRepairsTest {
     }
 
     @Test fun theShieldLooksAtAKeptTry() {
-        val s = sim(CardType.SHIELD, CardType.CRYSTAL_BALL, fen = "4k3/p6p/8/8/8/5N2/P6P/4K3 w - - 0 1"); s.calc = { p -> p.legalMoves.associate { it.uci to if (it.from == "f3") .1f else .6f } }
+        val s = sim(CardType.SHIELD, CardType.CRYSTAL_BALL, fen = "4k3/p6p/8/2p5/8/5N2/P6P/4K3 w - - 0 1"); s.calc = { p -> p.legalMoves.associate { it.uci to if (it.from == "f3") .1f else .6f } }
         s.play(CardType.SHIELD); s.play(CardType.CRYSTAL_BALL); val left = s.dg.lying(W).single { it.card == CardType.SHIELD }.left!!; val from = s.board
         s.own("f3d4", 3000); assertTrue(s.dg.trying); assertEquals(0, s.count(Ev.BLUNDER_GUARD_FIRE)); s.dg.keepMove(); s.step(3000)
         assertEquals("the Shield warns", 1, s.count(Ev.BLUNDER_GUARD_FIRE)); assertTrue(s.dg.guardPrompt); assertFalse(s.dg.trying)
@@ -74,11 +74,11 @@ class CardRepairsTest {
     }
 
     @Test fun theGemOfAMarchThatIsTakenBackGoesBack() {
-        // The Shield warns for the knight; the move goes back, and so does its gem. Then it pays as the first time.
-        val s = sim(CardType.SHIELD, CardType.MARCHING_ORDERS, gems = 4); s.calc = { p -> p.legalMoves.associate { it.uci to if (it.uci == "g1h3") .1f else .6f } }
+        // The pawn on g4 takes the knight on h3: the Shield warns; the move goes back, and so does its gem. Then it pays as the first time.
+        val s = sim(CardType.SHIELD, CardType.MARCHING_ORDERS, gems = 4, fen = "rnbqkbnr/pppppp1p/8/8/6p1/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"); s.calc = { p -> p.legalMoves.associate { it.uci to if (it.uci == "g1h3") .1f else .6f } }
         s.play(CardType.SHIELD); s.play(CardType.MARCHING_ORDERS); val gems = s.hand().mana; val from = s.board
         s.own("g1h3", 3000); assertTrue(s.dg.guardPrompt); assertEquals(gems + 1, s.hand().mana); s.board = from; s.step(2500)
-        assertEquals(gems, s.hand().mana); assertTrue("g1" in s.dg.marchers(W)); s.own("g1f3", 3000); assertEquals(gems + 1, s.hand().mana); assertEquals(2, s.count("march_gem"))
+        assertEquals(gems, s.hand().mana); assertTrue("g1" in s.dg.marchers(W)); s.own("b1c3", 3000); assertEquals(gems + 1, s.hand().mana); assertEquals(2, s.count("march_gem"))
     }
 
     @Test fun nothingLooseEndsTheRun() {

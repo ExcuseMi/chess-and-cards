@@ -48,7 +48,7 @@ interface Host {
     /** What the side to move may expect after each of its moves, by a program that calculates; not on the screen's thread. Null: there is none here. */
     fun worth(p: ChessPosition, nodes: Int = 400_000): Map<String, Float>? = null
     /** What the best move and [m] are worth; not on the screen's thread. Null: nobody here who can say it. */
-    fun compare(p: ChessPosition, m: ChessMove, nodes: Int): Pair<Float, Float>? = worth(p, nodes)?.takeIf { it.size == p.legalMoves.size }?.let { w -> w[m.uci]?.let { w.values.max() to it } }
+    fun compare(p: ChessPosition, m: ChessMove, nodes: Int): Judge.Weighed? = worth(p, nodes)?.takeIf { it.size == p.legalMoves.size }?.let { w -> w[m.uci]?.let { Judge.Weighed(w.values.max(), it) } }
     /** What can be won and lost now, for [side]; not on the screen's thread. Null: nobody here who can say it. */
     fun loose(p: ChessPosition, side: PieceColor): Loose.Seen? = null
     /** How long the "opponent" or the "shield" thought, for the log. */
@@ -1986,31 +1986,29 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             val fen = after.fen
             val myEpoch = epoch
             val shielded = shieldedMove
-            // Upgraded it also speaks of small mistakes.
-            val least = if (laid(side, CardType.SHIELD) > 1) 1 else 2
+            val move = before.fen + m.uci
             status = Msg("checking"); val asked = host.now()
             host.background {
-                // The Shield also warns for a pawn.
-                val from = if (shielded) rules.shieldLossPawns else rules.guardLossPawns
-                // The Shield asks Stockfish: counting the exchanges saw a quarter of the really bad moves (CARDS-ELO.md). Without it the count, as before.
-                val bad = if (shielded) runCatching { grade(before, m) }.getOrNull().also { host.took("shield", host.now() - asked) } else null; val worse = bad?.let { it >= least }
-                val loss = if (worse == false && Tactics.blunderLoss(before, m, from) < 100) 0 else if (worse == true || warns(before, m, after, from)) Tactics.blunderLoss(before, m, from) else 0
-                val threat = if (loss in 1..99) runCatching { Tactics.realThreat(before, m) }.getOrNull() else null
+                // The Shield asks Stockfish and names the danger ([ShieldWord]); the other guard counts the exchanges, as before.
+                val word = if (shielded) ShieldWord.of(rules, before, m, runCatching { host.compare(before, m, rules.shieldNodes) }.getOrNull()).also { host.took("shield", host.now() - asked) }
+                    else if (!warns(before, m, after)) null else Tactics.blunderLoss(before, m, rules.guardLossPawns).let { loss ->
+                        val t = if (loss < 100) runCatching { Tactics.realThreat(before, m) }.getOrNull() else null
+                        ShieldWord(if (loss >= 100) Msg("guard_mate") else ShieldWord.said(t, m, side, loss), t?.to, t?.let { x -> after.legalMoves.firstOrNull { it.from == x.from && it.captureSquare == x.to } }) }
                 host.post(0) {
                     if (epoch != myEpoch || game.position.fen != fen || ended != null) return@post
-                    // Answered already: too late for a warning.
-                    if ((loss > 0 || worse == true) && !game.replying) {
-                        if (!shielded) guardsUsed[side] = guardsUsed.getValue(side) + 1
-                        guardSquare = m.to; guardLight = threat?.to ?: m.to
+                    // Answered already: too late for a warning. Put back and played again: it was heard, and not listened to.
+                    if (word != null && !game.replying && !(shielded && shieldTold == move)) {
+                        if (shielded) shieldTold = move else guardsUsed[side] = guardsUsed.getValue(side) + 1
+                        guardSquare = m.to; guardLight = word.at ?: m.to
                         pendingTurn = false  // the check is done; else the watchdog closed the warning after 15 s
                         takebacksAllowed = 1
                         note = null
-                        emit(Ev.BLUNDER_GUARD_FIRE, side, "square" to m.to, "loss" to loss, "shield" to shielded, *(bad?.let { arrayOf("grade" to if (loss >= 100) 3 else it) } ?: emptyArray()))
+                        emit(Ev.BLUNDER_GUARD_FIRE, side, "square" to m.to, "why" to word.msg.toString(), "shield" to shielded)
                         val d = Tactics.dangers(after.withSide(side), side).firstOrNull()
                         helped.getValue(side) += d?.idea ?: Ev.HANGING_PIECE
-                        status = if (loss >= 100) Msg("guard_mate") else if (loss == 0) Msg("guard_worse_$bad") else guardMsg(threat, m, side, loss).let { x -> if (bad == null) x else Msg("guard_grade_$bad", x) }
+                        status = word.msg
                         detail = d?.let { Msg("idea_" + it.idea) }
-                        marks = listOf(threat?.let { Mark(it.from, it.to, Colors.HANGING) } ?: Mark(null, m.to, Colors.GUARD))
+                        marks = listOf(word.by?.let { Mark(it.from, it.to, Colors.HANGING) } ?: Mark(null, m.to, Colors.GUARD))
                         host.changed()
                     } else startTurn(host.now())
                 }
@@ -2020,30 +2018,12 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         } else { analyzeEval(pm.ply, after, before.takeUnless { setup.battle }); startTurn(now) }
     }
 
-    /** What happens, not a sum: who takes which piece, and what [m] took first. */
-    private fun guardMsg(t: Tactics.Threat?, m: ChessMove, side: PieceColor, loss: Int): Msg {
-        if (t == null) return Msg("guard_loses")
-        val by = if (side == PieceColor.WHITE) "black" else "white"
-        fun name(p: Char) = "piece_" + p.lowercaseChar()
-        // The taker twice: "Black's pawn", and with its article for "De pion van Zwart".
-        val the = "piece_the_" + t.taker.lowercaseChar()
-        // Taken back, and in the end only a pawn short: not as if the whole piece was gone.
-        if (loss == 1 && t.trade == null && t.piece.lowercaseChar() != 'p') return Msg("guard_pawn", t.to)
-        t.trade?.let { return Msg("guard_${by}_after", name(t.taker), name(t.piece), the, it, t.to) }
-        return m.captured?.let { Msg("guard_${by}_won", name(t.taker), name(t.piece), name(it), the) } ?: Msg("guard_$by", name(t.taker), name(t.piece), the)
-    }
-
-    /** How bad [m] is, as the Shield says it: 0 not worth a word, 1 a small mistake, 2 a mistake, 3 a big one; null: nobody here who can say it (worker thread). */
-    private fun grade(before: ChessPosition, m: ChessMove): Int? {
-        val (top, mine) = runCatching { host.compare(before, m, rules.shieldNodes) }.getOrNull() ?: return null
-        return shieldGrade(rules, before, m, top, mine)
-    }
-
     /**
      * Whether [m] deserves a warning: the exchange after it really loses material (or it allows mate in 1), another move
      * did not, and the engine does not see something good in return (a sacrifice keeps or improves the expected score).
      */
-    private fun warns(before: ChessPosition, m: ChessMove, after: ChessPosition, from: Int = rules.guardLossPawns): Boolean {
+    private fun warns(before: ChessPosition, m: ChessMove, after: ChessPosition): Boolean {
+        val from = rules.guardLossPawns
         val loss = Tactics.blunderLoss(before, m, from)
         if (loss == 0 || rules.guardNeedsSafeMove && before.legalMoves.none { Tactics.blunderLoss(before, it, from) == 0 }) return false
         return loss >= 100 || !worthIt(before, after)
@@ -2064,6 +2044,9 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         f[3] = "-"
         return runCatching { ChessPosition.fromFen(f.joinToString(" ")) }.getOrDefault(this)
     }
+
+    /** The move the Shield warned about last, with its position. */
+    private var shieldTold: String? = null
 
     /** The player keeps the move the guard warned about. */
     fun keepMove() {
@@ -2131,7 +2114,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         for (p in back) {
             when (p.card) {
                 CardType.SHIELD -> shieldLeft[p.side] = p.shield
-                CardType.HOURGLASS -> p.roll?.let { r -> clockMs[p.side] = (clockMs.getValue(p.side) - rules.hourglassRoll[D20.result(r, rules).tier.ordinal] * 1000L).coerceAtLeast(0) }
+                CardType.HOURGLASS -> p.roll?.let { r -> clockMs[p.side] = (clockMs.getValue(p.side) - rules.hourglassRoll[D20.result(r, rules, p.v).tier.ordinal] * 1000L).coerceAtLeast(0) }
                 CardType.ADVISOR -> if (p.whole) reveals[p.side] = (reveals.getValue(p.side) - 1).coerceAtLeast(0)
                 // A chest that paid already is settled; one that did not is off together with its price.
                 CardType.TREASURE_CHEST -> { if (chests.remove(p.side) == null) p.free = true }
@@ -2516,16 +2499,16 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
 
     /** Throws the d20 for a luck card of [side]; one at a time, and nothing else speaks until it is down. */
     /** The numbers of a throw for [card] in steps, as the rules have them. */
-    private fun odds(card: CardType, bot: Boolean): List<Pair<IntRange, Msg>> {
-        if (card == CardType.SHIELD) return rules.shieldDie.mapIndexed { i, (top, turns) -> (if (i == 0) 1 else rules.shieldDie[i - 1].first + 1)..top to Msg("odds_shield", turns) }
-        val tops = listOf(if (card == CardType.AMBUSH) rules.foxTurnsMin else rules.d20LowMax, 19, 20)
+    private fun odds(card: CardType, bot: Boolean, v: Int): List<Pair<IntRange, Msg>> {
+        if (card == CardType.SHIELD) return rules.shieldDie(v).let { d -> d.mapIndexed { i, (top, turns) -> (if (i == 0) 1 else d[i - 1].first + 1)..top to Msg("odds_shield", turns) } }
+        val tops = if (card == CardType.AMBUSH) listOf(rules.foxTurnsMin, 19, 20) else rules.luck(v).let { (low, mid) -> listOf(low, mid, 20) }
         return tops.mapIndexed { i, top -> (if (i == 0) 1 else tops[i - 1] + 1)..top to
             (if (card == CardType.AMBUSH) (if (i == 0) Msg("odds_ambush_0", rules.foxTurnsMin) else Msg("odds_ambush_$i")) else if (card == CardType.HOURGLASS) Msg("odds_hourglass" + (if (rules.hourglassRoll[i] == 60) "_one" else ""), rules.hourglassRoll[i] / 60) else Msg("odds_${card.id}_$i")) }
     }
 
     /** Luck cards, and a player's Shield. The computer's Shield always lasts the same. */
     private fun throws(side: PieceColor, card: CardType) = card.luck || card == CardType.SHIELD && rules.shieldDie.isNotEmpty() && !isBot(side)
-    private fun shieldFor(roll: Int) = rules.shieldDie.firstOrNull { roll <= it.first }?.second ?: rules.shieldTurns
+    private fun shieldFor(roll: Int, v: Int) = rules.shieldDie(v).firstOrNull { roll <= it.first }?.second ?: rules.shieldTurns
 
     private fun throwDice(side: PieceColor, card: CardType, then: (RollResult) -> Unit) {
         val myEpoch = epoch
@@ -2534,15 +2517,13 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         emit(Ev.DICE_THROW, side)
         host.changed()
         val key = luckKey(side, card)
-        // More dice: their numbers are known before they roll, and leaving the game does not change them.
-        val n = rules.dice(card, laid(side, card)); val was = luck[key].orEmpty()
-        val rolls = if (n == 1) was.take(1) else (was + List((n - was.size).coerceAtLeast(0)) { host.fx().nextRoll() ?: (1 + rnd.nextInt(20)) }).take(n).also { luck[key] = it }
-        host.fx().showDice(side, auto = isBot(side), Throw(Msg("throw_" + if (isBot(side)) "bot" else card.id), card, rolls = rolls, odds = odds(card, isBot(side))) { if (card == CardType.AMBUSH && !isBot(side)) foxTurns(it)?.let { n -> Msg("roll_ambush", n) } ?: Msg("roll_ambush_all") else if (card == CardType.SHIELD) Msg("roll_shield", shieldFor(it)) else Msg("roll_${if (isBot(side)) "bot" else card.id}_${D20.result(it, rules).tier.ordinal}") }) { lies ->
+        val rolls = luck[key].orEmpty().take(1); val v = laid(side, card)
+        host.fx().showDice(side, auto = isBot(side), Throw(Msg("throw_" + if (isBot(side)) "bot" else card.id), card, rolls = rolls, odds = odds(card, isBot(side), v)) { if (card == CardType.AMBUSH && !isBot(side)) foxTurns(it)?.let { n -> Msg("roll_ambush", n) } ?: Msg("roll_ambush_all") else if (card == CardType.SHIELD) Msg("roll_shield", shieldFor(it, v)) else Msg("roll_${if (isBot(side)) "bot" else card.id}_${D20.result(it, rules, v).tier.ordinal}") }) { lies ->
             rolling = null; throwing = false
             if (epoch != myEpoch || ended != null) return@showDice
-            val roll = rolls.maxOrNull() ?: lies; val r = D20.result(roll, rules)
-            if (n == 1) luck[key] = listOf(roll); playsNow(side).lastOrNull { it.card == card }?.roll = roll
-            diceEvents(side, r, rolls)
+            val roll = rolls.firstOrNull() ?: lies; val r = D20.result(roll, rules, v)
+            luck[key] = listOf(roll); playsNow(side).lastOrNull { it.card == card }?.roll = roll
+            diceEvents(side, r)
             emit(Ev.cardEffect(card), side)
             then(r)
             showHands(); host.changed()
@@ -2807,8 +2788,8 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         showHands()
     }
 
-    private fun diceEvents(side: PieceColor, r: RollResult, all: List<Int> = emptyList()) {
-        emit(Ev.DICE_LAND, side, "roll" to r.roll, *(if (all.size > 1) arrayOf("rolls" to all) else emptyArray()))
+    private fun diceEvents(side: PieceColor, r: RollResult) {
+        emit(Ev.DICE_LAND, side, "roll" to r.roll)
         emit(r.eventId, side, "roll" to r.roll)
     }
 
@@ -2834,7 +2815,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             CardType.TIME_TRAVELLER -> land(side, card) { takeBackButton(2, card = true) }
             CardType.TREASURE_CHEST -> { chests[side] = pliesPlayed; land(side, card) { showHands() } }
             CardType.SHIELD -> if (throws(side, card)) throwDice(side, card) { r ->
-                shieldLeft[side] = shieldFor(r.roll); hint(side, card) { showAttacked(side) }
+                shieldLeft[side] = shieldFor(r.roll, laid(side, card)); hint(side, card) { showAttacked(side) }
             } else { shieldLeft[side] = rules.shieldTurns; land(side, card) { hint(side, card) { showAttacked(side) } } }
             CardType.MARCHING_ORDERS -> { marchLeft[side] = rules.power(card, laid(side, card)); land(side, card) {} }
             CardType.PAYDAY -> { payLeft[side] = rules.power(card, laid(side, card)); payGot[side] = 0; land(side, card) {} }
@@ -3272,8 +3253,9 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     fun doorNow(now: Long): Int? = openDoors(now).singleOrNull()
 
     private fun openDoors(pos: ChessPosition, side: PieceColor, ranked: Analysis, had: Int): Doors? {
-        val (l, i) = advice.doors(pos, had, analyzeSafe(pos, hintElo(side, CardType.THREE_DOORS)), ranked.moves.map { it.first }) ?: return null
-        return Doors(l, i, pliesPlayed, if (rules.power(CardType.THREE_DOORS, laid(side, CardType.THREE_DOORS)) > 0) advice.worst(pos, l, i) else null)
+        val worth = if (isBot(side)) null else runCatching { host.worth(pos) }.getOrNull()
+        val (l, i) = advice.doors(pos, had, analyzeSafe(pos, hintElo(side, CardType.THREE_DOORS)), ranked.moves.map { it.first }, worth) ?: return null
+        return Doors(l, i, pliesPlayed, if (rules.power(CardType.THREE_DOORS, laid(side, CardType.THREE_DOORS)) > 0) advice.worst(pos, l, i, worth) else null)
     }
     private fun openDoors(side: PieceColor, d: Doors) {
         doorsAt = host.now(); doorPicked = null

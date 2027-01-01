@@ -281,10 +281,10 @@ data class Rules(
     val effectsMax: Int = 4,
     /** Treasure Chest: so many gems at the start of the next own turn. */
     val chestGems: Int = 2,
-    /** Upgraded cards (dungeon/UPGRADES.md), what versions 2 and 3 have instead of the plain one's: moves of the Spy, tries of the Crystal Ball and the Second Opinion, turns, dice, gems, places, cards to choose, frogs that hop away ([power]). */
+    /** Upgraded cards (dungeon/UPGRADES.md), what versions 2 and 3 have instead of the plain one's: moves of the Spy, tries of the Crystal Ball and the Second Opinion, turns, gems, places, cards to choose, frogs that hop away ([power]). Cards with a die: from which number on it is good ([luckUp]; the Shield: 5 turns or more, [shieldDieUp]). */
     val upgrades: Map<CardType, List<Int>> = mapOf(
         CardType.SPY to listOf(2, 3), CardType.CRYSTAL_BALL to listOf(3, 5), CardType.LOOSE_PIECES to listOf(3, 6), CardType.TRUE_COLORS to listOf(2, 3),
-        CardType.ADVISOR to listOf(2, 3), CardType.SHIELD to listOf(2, 3), CardType.DOUBLE_OR_NOTHING to listOf(2, 3), CardType.HOURGLASS to listOf(2, 3),
+        CardType.ADVISOR to listOf(5, 2), CardType.SHIELD to listOf(11, 7), CardType.DOUBLE_OR_NOTHING to listOf(5, 2), CardType.HOURGLASS to listOf(5, 2),
         CardType.THREE_DOORS to listOf(1, 1), CardType.SECOND_OPINION to listOf(2, 3), CardType.AMBUSH to listOf(1, 1), CardType.MARCHING_ORDERS to listOf(5, 8), CardType.PAYDAY to listOf(5, 8),
         CardType.TREASURE_CHEST to listOf(3, 4), CardType.BIGGER_POUCH to listOf(2, 3), CardType.PICK_A_CARD to listOf(2, 3)),
     /** What versions 2 and 3 cost, where that is not the price of the plain one. */
@@ -319,7 +319,7 @@ data class Rules(
     val shieldDie: List<Pair<Int, Int>> = emptyList(),
     /** With the Shield every move that loses this much gets a warning (without: [guardLossPawns]). */
     val shieldLossPawns: Int = 1,
-    /** From this much of the chance to win on: a small mistake (only an upgraded Shield speaks), a mistake (about a pawn in an even game), a big one; after Stockfish looked at so many positions. */
+    /** From this much of the chance to win on: a small mistake (the Shield is silent), a mistake (about a pawn in an even game), a big one; after Stockfish looked at so many positions. */
     val shieldGrades: List<Float> = listOf(0.05f, 0.10f, 0.15f), val shieldNodes: Int = 400_000,
     /** Fire Dragon: up to these numbers 1 = own card, nothing, a random one of the other, one you choose; above it you take it. */
     val dragonRoll: List<Int> = listOf(1, 7, 15, 19),
@@ -342,6 +342,10 @@ data class Rules(
     val lootGainPawns: Int = 3,
     /** d20: up to here is low, above is high, 20 is the top. */
     val d20LowMax: Int = 9,
+    /** One die in every version (owner, 2027-01-01), with better odds for + and ++: up to here low, up to here high, above it the top. */
+    val luckUp: List<Pair<Int, Int>> = listOf(4 to 17, 1 to 16),
+    /** The same for the Shield: up to these numbers the turns of [shieldDie]. */
+    val shieldDieUp: List<List<Int>> = listOf(listOf(4, 10, 17, 20), listOf(1, 6, 16, 20)),
     val hintEloBonus: Int = 350,
     /** The same for the cards + and ++ (measured 12-31: clearly better at 1200 and 1600), never above [hintEloMost] unless the first version already is. */
     val hintEloBonusUp: List<Int> = listOf(600, 900), val hintEloMost: Int = 2600,
@@ -437,6 +441,8 @@ data class Rules(
                 evalAliveMin = o.optDouble("evalAliveMin", d.evalAliveMin), evalBannerMax = o.optInt("evalBannerMax", d.evalBannerMax),
                 evalBannerGap = o.optInt("evalBannerGap", d.evalBannerGap), evalFreshMs = o.optInt("evalFreshMs", d.evalFreshMs),
                 d20LowMax = o.optInt("d20LowMax", d.d20LowMax),
+                luckUp = o.optJSONArray("luckUp")?.let { a -> (0 until a.length()).map { i -> a.getJSONArray(i).let { it.getInt(0) to it.getInt(1) } } } ?: d.luckUp,
+                shieldDieUp = o.optJSONArray("shieldDieUp")?.let { a -> (0 until a.length()).map { i -> a.getJSONArray(i).let { x -> (0 until x.length()).map(x::getInt) } } } ?: d.shieldDieUp,
                 hintEloBonus = o.optInt("hintEloBonus", d.hintEloBonus), hintEloMost = o.optInt("hintEloMost", d.hintEloMost),
                 hintEloBonusUp = o.optJSONArray("hintEloBonusUp")?.let { a -> (0 until a.length()).map(a::optInt) } ?: d.hintEloBonusUp,
                 evalElo = o.optInt("evalElo", d.evalElo),
@@ -532,8 +538,10 @@ data class Rules(
     /** The number that grows with the [version] of [card] ([upgrades]). */
     fun power(card: CardType, version: Int): Int = if (version >= 2) upgrades[card]?.getOrNull(version - 2) ?: power(card, 1) else when (card) {
         CardType.MARCHING_ORDERS -> marchTurns; CardType.PAYDAY -> payTurns; CardType.TREASURE_CHEST -> chestGems; CardType.THREE_DOORS -> 0; else -> 1 }
-    /** So many dice; the highest counts. */
-    fun dice(card: CardType, version: Int) = if (card == CardType.ADVISOR || card == CardType.SHIELD || card == CardType.DOUBLE_OR_NOTHING || card == CardType.HOURGLASS) power(card, version) else 1
+    /** The highest numbers that are low and high on the die of [version]; what is above is the top. */
+    fun luck(version: Int): Pair<Int, Int> = if (version < 2) d20LowMax to 19 else luckUp[version - 2]
+    /** How long the Shield of [version] lasts: up to this number, so many turns. */
+    fun shieldDie(version: Int): List<Pair<Int, Int>> = if (version < 2 || shieldDie.isEmpty()) shieldDie else shieldDieUp[version - 2].zip(shieldDie.map { it.second })
 
     fun learnerStrongSide(setup: GameSetup): Boolean? =
         if (!setup.tutored) null

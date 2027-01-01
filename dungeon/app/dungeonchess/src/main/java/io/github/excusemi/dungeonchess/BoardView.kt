@@ -166,17 +166,32 @@ class BoardView(context: Context) : View(context) {
     }
 
     private val arrowPath = Path()
-    /** One whole shape, a little see-through, from the middle of a square to the middle of the other; the pieces stand on it. */
+    /**
+     * Beside the piece, never on it (owner, 2027-01-01): it starts outside the square of the piece that moves, points at the middle of an empty square or stops
+     * before the piece that stands there, and leaves a gap around every piece it passes.
+     */
     private fun arrow(canvas: Canvas, from: String, to: String, color: Int, c: Float) {
-        val (x1, y1) = center(from); val (x2, y2) = center(to)
-        val long = kotlin.math.hypot(x2 - x1, y2 - y1); val head = c * 0.42f; val w = c * 0.09f; val x0 = 0f; val neck = long - head
-        arrowPath.rewind()
-        for ((i, p) in listOf(x0 to -w, neck to -w, neck to -c * 0.23f, long to 0f, neck to c * 0.23f, neck to w, x0 to w).withIndex()) if (i == 0) arrowPath.moveTo(p.first, p.second) else arrowPath.lineTo(p.first, p.second)
-        arrowPath.close()
-        canvas.save(); canvas.translate(x1, y1); canvas.rotate(Math.toDegrees(atan2(y2 - y1, x2 - x1).toDouble()).toFloat())
-        val col = PieceArt.ink(Meaning.screen(color)); val rim = PieceArt.rim(col)
-        if (rim != 0) { paint.style = Paint.Style.STROKE; paint.strokeWidth = c * 0.05f; paint.color = rim; canvas.drawPath(arrowPath, paint) }
-        paint.style = Paint.Style.FILL; paint.color = 0xD8000000.toInt() or (col and 0xFFFFFF); canvas.drawPath(arrowPath, paint); paint.alpha = 255
+        val (x1, y1) = center(from); val (x2, y2) = center(to); val all = kotlin.math.hypot(x2 - x1, y2 - y1); if (all == 0f) return
+        val dx = (x2 - x1) / all; val dy = (y2 - y1) / all
+        // The piece turned to its player: then the direction turns with it.
+        fun reach(sq: String, way: Int): Float? { val p = placement[BoardFen.index(sq)]; if (p == ' ') return null
+            val a = Math.toRadians(-(seat(p.isUpperCase()) - turn).toDouble()); val s = kotlin.math.sin(a).toFloat(); val k = kotlin.math.cos(a).toFloat()
+            return PieceArt.reach(context, p, way * (dx * k - dy * s), way * (dx * s + dy * k), if (way > 0) 0.1f else 0.2f) }
+        val (begin, end) = ArrowSpan.of(all / c, maxOf(kotlin.math.abs(dx), kotlin.math.abs(dy)), reach(from, 1), reach(to, -1)).let { it.first * c to it.second * c }
+        val long = end - begin; val head = minOf(c * 0.36f, long); val wide = head * 0.60f; val w = c * 0.075f; val neck = end - head * 0.86f
+        arrowPath.rewind(); arrowPath.moveTo(end, 0f); arrowPath.lineTo(end - head, -wide)
+        if (long > head * 1.15f) { arrowPath.lineTo(neck, -w); arrowPath.lineTo(begin, -w * 0.62f); arrowPath.lineTo(begin, w * 0.62f); arrowPath.lineTo(neck, w) } else arrowPath.lineTo(neck, 0f)
+        arrowPath.lineTo(end - head, wide); arrowPath.close()
+        canvas.saveLayer(0f, 0f, 8 * c, 8 * c, null)
+        canvas.save(); canvas.translate(x1, y1); canvas.rotate(Math.toDegrees(atan2(dy, dx).toDouble()).toFloat())
+        val col = PieceArt.ink(Meaning.screen(color)); paint.strokeJoin = Paint.Join.ROUND
+        paint.style = Paint.Style.FILL_AND_STROKE; paint.strokeWidth = c * 0.085f; paint.color = ARROW_EDGE; canvas.drawPath(arrowPath, paint)
+        paint.strokeWidth = c * 0.02f; paint.color = col
+        paint.shader = android.graphics.LinearGradient(begin, 0f, end, 0f, androidx.core.graphics.ColorUtils.blendARGB(col, ARROW_EDGE, 0.22f), col, android.graphics.Shader.TileMode.CLAMP); canvas.drawPath(arrowPath, paint)
+        paint.shader = null; paint.style = Paint.Style.FILL; canvas.restore()
+        for (i in 0 until 64) { val p = placement[i]; if (p == ' ') continue; val x = (col(i) + 0.5f) * c; val y = (row(i) + 0.5f) * c
+            val along = ((x - x1) * dx + (y - y1) * dy).coerceIn(begin, end); if (kotlin.math.hypot(x1 + along * dx - x, y1 + along * dy - y) > c) continue
+            canvas.save(); canvas.rotate((seat(p.isUpperCase()) - turn).toFloat(), x, y); PieceArt.cut(canvas, context, p, x, y, c, c * 0.045f); canvas.restore() }
         canvas.restore()
     }
 
@@ -208,5 +223,18 @@ class BoardView(context: Context) : View(context) {
     }
 
     override fun performClick(): Boolean = super.performClick()
-    private companion object { const val SLIDE_MS = 260f }
+    private companion object { const val ARROW_EDGE = 0xFF26282E.toInt(); private const val SLIDE_MS = 260f }
+}
+
+/** Where an arrow begins and ends on its line, in squares from the middle of the first one. */
+internal object ArrowSpan {
+    private const val GAP = 0.09f; private const val SHORT = 0.62f
+    /** [all]: from middle to middle; [lean]: the larger part of its direction (1 straight, 0.71 slanting); how far the pieces on both squares reach toward each other, null: nobody there. */
+    fun of(all: Float, lean: Float, from: Float?, to: Float?): Pair<Float, Float> {
+        val end = all - (to?.plus(GAP) ?: 0f); val off = from?.plus(GAP) ?: 0f; val edge = 0.5f / lean
+        // Outside the square when there is room for it, else as near as the piece lets it.
+        val begin = if (end - maxOf(edge, off) >= SHORT) maxOf(edge, off) else maxOf(off, end - SHORT)
+        // Two pieces against each other: a small point between them.
+        return if (end - begin >= 0.14f) begin to end else ((begin + end) / 2).let { it - 0.07f to it + 0.07f }
+    }
 }

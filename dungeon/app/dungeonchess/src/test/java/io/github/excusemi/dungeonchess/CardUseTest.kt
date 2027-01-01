@@ -50,7 +50,7 @@ class CardUseTest {
             override fun look(p: ChessPosition, nodes: Int) = if (p.sideToMove == W) Judge.Look(best, listOf(p.legalMoves.first { it.uci == "f1b5" })) else Judge.Look(1 - mine, p.legalMoves.take(1)) }
         fun said(move: String, best: Float, mine: Float, v: Int = 1): String? { val g = game(listOf(CardType.SHIELD), 2); if (v > 1) { g.s.dg.hands.getValue(W).make(CardType.SHIELD, v); g.s.changed(); g.s.step(300) }
             g.go(move); if (g.s.dg.guardPrompt) g.s.dg.keepMove(); g.s.step(1000); g.go("a7a6"); return g.use().at(5, Counts, Rules()) { judge(best, mine) } }
-        assertEquals("nothing taken, but a mistake", "use_shield", said("f1c4", .60f, .45f)); assertNull("a good move", said("f1c4", .60f, .58f))
-        assertNull("a small mistake: the plain Shield is silent", said("f1c4", .60f, .53f)); assertEquals("use_shield", said("f1c4", .60f, .53f, v = 2))
+        assertNull("worse, but nothing goes", said("f1c4", .60f, .45f)); assertEquals("the knight for a pawn", "use_shield", said("f3e5", .60f, .30f)); assertNull("a good move", said("f1c4", .60f, .58f))
+        for (v in 1..3) assertNull("a small mistake: silent", said("f3e5", .60f, .53f, v))
     }
 }

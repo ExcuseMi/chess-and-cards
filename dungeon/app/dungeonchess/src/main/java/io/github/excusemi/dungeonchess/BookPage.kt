@@ -163,8 +163,11 @@ class BookPage(private val a: Activity, private val rows: LinearLayout, met: Set
         setOnClickListener { open(e) } }
 
     /** The pieces on the board beside the screen: a move there is a move here, the start position begins again. */
+    private var stood: String? = null
     fun board(placement: String) {
-        if (placement == BoardFen.START_PLACEMENT) { if (moves.isNotEmpty()) { moves = emptyList(); again() }; return }
+        // Pieces that just stand there do not undo what was picked on the screen; set up again, they do.
+        val first = stood == null; if (placement == stood) return; stood = placement
+        if (placement == BoardFen.START_PLACEMENT) { if (!first && moves.isNotEmpty()) { moves = emptyList(); again() }; return }
         val p = BookEntry.position(moves); if (placement == p.placement) return
         p.legalMoves.firstOrNull { ChessPosition.fromFen(it.fenAfter).placement == placement }?.let { m -> if (BookEntry.find(all, words, moves + m.uci, kind).isNotEmpty()) { moves = moves + m.uci; again() } }
     }
@@ -198,6 +201,8 @@ class OpeningPage(private val a: Activity, private val rows: LinearLayout, val e
         (next ?: steps.last()).let { told.set(MoveLine.of(it), if (next == null) "opening_done" else "opening_move") }; told.alpha = if (next == null) 0.5f else 1f
     }
     fun board(placement: String) {
+        // Only what changes on the board leads: pieces that just stand there do not undo the keys.
+        if (placement == seen) return
         seen = placement
         if (placement == positions.getOrNull(at + 1)?.placement) go(at + 1) else if (placement != positions[at].placement) positions.indexOfFirst { it.placement == placement }.let { if (it >= 0) go(it) }
     }

@@ -62,22 +62,47 @@ class LearnCardsTest {
             if (v > 1) s.dg.hands.getValue(W).let { h -> h.make(CardType.SHIELD, v) }
             assertTrue(s.dg.playCard(W, 0)); s.step(5000); s.play(uci); return s }
         val open = "4k3/8/2p5/8/8/8/8/3QK3 w - - 0 1"
-        after(open, "d1d2", mapOf("d1d2" to .49f)).let { assertTrue(it.dg.guardPrompt); assertEquals("guard_worse_2", it.dg.status.key) }
-        after(open, "d1d2", mapOf("d1d2" to .4f)).let { assertEquals("guard_worse_3", it.dg.status.key) }
-        after(open, "d1d2", mapOf("d1d2" to .54f), 2).let { assertTrue("upgraded: small ones too", it.dg.guardPrompt); assertEquals("guard_worse_1", it.dg.status.key) }
-        after(open, "d1d2", mapOf("d1d2" to .57f), 3).let { assertFalse(it.dg.guardPrompt) }
+        after(open, "d1d2", mapOf("d1d2" to .49f)).let { assertFalse("less good, but nothing goes: silent", it.dg.guardPrompt) }
+        for (v in 1..3) after(open, "d1d2", mapOf("d1d2" to .4f), v).let { assertFalse("no word without a reason, in no version", it.dg.guardPrompt); assertEquals(PieceColor.BLACK, it.dg.sideToMove) }
         // Far ahead: the chance hardly moves, but the queen goes.
         after(open, "d1d5", mapOf("d1d5" to .93f), rest = .98f).let { assertTrue(it.dg.guardPrompt); assertEquals("guard_grade_2", it.dg.status.key) }
-        // Put back, another bad move: it speaks again; then a good one goes on.
-        sim(CardType.SHIELD, open).let { s -> s.calc = { p -> p.legalMoves.associate { it.uci to (if (it.uci == "d1d2" || it.uci == "d1c1") .3f else .6f) } }; assertTrue(s.dg.playCard(W, 0)); s.step(5000); val was = s.board
-            for (u in listOf("d1d2", "d1c1")) { s.play(u); assertTrue(u, s.dg.guardPrompt); s.board = was; s.step(3000); assertFalse(s.dg.guardPrompt); assertEquals(0, s.dg.pliesPlayed); assertFalse("the Shield stays on the table", CardType.SHIELD in s.dg.hands.getValue(W).cards); assertEquals(3, s.dg.hands.getValue(W).mana) }
-            s.play("d1e2"); assertFalse(s.dg.guardPrompt); assertEquals(PieceColor.BLACK, s.dg.sideToMove) }
+        // Put back, another bad move: it speaks again; then a good one goes on. The same move once more: he heard it, it is his choice.
+        sim(CardType.SHIELD, open).let { s -> s.calc = { p -> p.legalMoves.associate { it.uci to (if (it.uci == "d1d5" || it.uci == "d1h5") .3f else .6f) } }; assertTrue(s.dg.playCard(W, 0)); s.step(5000); val was = s.board
+            for (u in listOf("d1d5")) { s.play(u); assertTrue(u, s.dg.guardPrompt); s.board = was; s.step(3000); assertFalse(s.dg.guardPrompt); assertEquals(0, s.dg.pliesPlayed); assertFalse("the Shield stays on the table", CardType.SHIELD in s.dg.hands.getValue(W).cards); assertEquals(3, s.dg.hands.getValue(W).mana) }
+            s.play("d1d5"); assertFalse("told once", s.dg.guardPrompt); assertEquals(PieceColor.BLACK, s.dg.sideToMove) }
         after(open, "d1d2", mapOf("d1d2" to .52f)).let { assertFalse(it.dg.guardPrompt); assertEquals(PieceColor.BLACK, it.dg.sideToMove) }
         after(open, "d1d5", mapOf("d1d5" to .1f)).let { assertTrue(it.dg.guardPrompt); assertEquals("guard_grade_3", it.dg.status.key); assertEquals("guard_black", (it.dg.status.args[0] as Msg).key) }
         after(open, "d1d5", mapOf("d1d5" to .6f)).let { assertFalse("given for something better", it.dg.guardPrompt) }
         after(open, "d1d5", null).let { assertTrue("nobody to ask", it.dg.guardPrompt); assertEquals("guard_black", it.dg.status.key) }
         after("rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2", "g2g4", emptyMap<String, Float>()).let { assertTrue(it.dg.guardPrompt); assertEquals("guard_mate", it.dg.status.key) }
     }
+
+    /** The danger comes a few moves later: which move starts it and which piece goes. A move that only misses something is no danger. */
+    @Test fun theShieldShowsWhatGoes() {
+        fun line(fen: String, vararg u: String): Pair<ChessPosition, List<io.github.excusemi.evo.chesscore.ChessMove>> { val p = ChessPosition.fromFen(fen); var q = p; val l = u.map { x -> q.move(x)!!.also { q = q.play(it) } }; return p to l }
+        fun word(fen: String, top: Float, mine: Float, vararg u: String) = line(fen, *u).let { (p, l) -> ShieldWord.of(Rules(), p, l[0], Judge.Weighed(top, mine, l.drop(1))) }
+        // A quiet king move, and the knight forks king and rook.
+        val fork = "4k3/8/8/8/3n4/8/8/R3K2B w - - 0 1"
+        word(fork, .6f, .3f, "h1g2", "d4c2", "e1e2", "c2a1")!!.let { assertEquals(Msg("guard_grade_3", Msg("guard_black_line", "piece_n", "c2", "piece_r", "a1", "piece_the_n")), it.msg); assertEquals("a1", it.at); assertEquals("d4c2", it.by!!.uci) }
+        assertNull("a better move, nothing lost", word(fork, .9f, .6f, "h1g2", "e8d7", "e1f2"))
+        assertNull("hardly worse", word(fork, .6f, .55f, "h1g2", "d4c2", "e1e2", "c2a1"))
+        // The queens are only traded; what goes is the knight on f6.
+        word("r1bqk2r/ppp2pp1/2np1n1p/8/4P3/2B1QN2/PPP2PPP/2KR1B1R b kq - 1 9", .6f, .3f, "c8g4", "e4e5", "d8e7", "e5f6", "e7e3", "f2e3")!!.let { assertEquals("f6", it.at); assertEquals("guard_white_line", (it.msg.args[0] as Msg).key) }
+        // Mate in two.
+        word("6k1/5ppp/8/8/8/1r6/r4PPP/6K1 w - - 0 1", .5f, 0f, "g1f1", "b3b1")!!.let { assertEquals("guard_mate", it.msg.key); assertEquals("b3b1", it.by!!.uci) }
+    }
+
+    /** The owner's game, 01-01: the frogs showed knight takes c8 and f3, the best was bishop takes b5, and his Shield refused both. */
+    private val owners = "r1b2r2/4N1k1/n2p4/pppPp1p1/4P3/2P5/1P2BPP1/R5KR w - - 0 1"
+    private fun owned(uci: String) = when (uci) { "e2b5" -> .75f; "e7c8" -> .65f; "f2f3" -> .57f; else -> .55f }
+    @Test fun theFrogsShowTheBestMove() {
+        val p = ChessPosition.fromFen(owners); val w = p.legalMoves.associate { it.uci to owned(it.uci) }; val like = listOf("e7c8", "f2f3", "g2g4").map { p.move(it)!! }
+        val (l, i) = Advice(Rules(), { q -> eyes.analyze(q, 1500, 1500) }).doors(p, 0, Analysis(like.map { it to 1f }, floatArrayOf(.4f, 0f, .6f)), like, w)!!; assertEquals("e2b5", l[i].uci); assertEquals(3, l.map { it.uci }.toSet().size)
+        // About as good is good enough: then it stays the move a person would find.
+        val near = w + ("e7c8" to .73f); val (m, k) = Advice(Rules(), { q -> eyes.analyze(q, 1500, 1500) }).doors(p, 0, Analysis(like.map { it to 1f }, floatArrayOf(.4f, 0f, .6f)), like, near)!!; val own = Advice(Rules(), { q -> eyes.analyze(q, 1500, 1500) }).best(p, 0, Analysis(like.map { it to 1f }, floatArrayOf(.4f, 0f, .6f)))
+        assertEquals(if (near.getValue(own.uci) > .70f) own.uci else "e2b5", m[k].uci)
+    }
+    @Test fun theShieldLetsTheFrogsMovesThrough() { val p = ChessPosition.fromFen(owners); for (u in listOf("e7c8", "f2f3")) { val m = p.move(u)!!; assertNull(u, ShieldWord.of(Rules(), p, m, Judge.Weighed(.75f, owned(u), if (u == "e7c8") listOf(p.play(m).move("f8c8")!!) else emptyList()))) } }
 
     @Test fun goodGoesOn() {
         val s = sim(CardType.SECOND_OPINION, "4k3/8/8/3q4/8/8/8/3QK3 w - - 0 1"); assertTrue(s.dg.playCard(W, 0)); s.step(5000); s.play("d1d5")
