@@ -17,7 +17,7 @@
     <string name="end_d_stalemate">Stalemate</string>
     <string name="end_d_stalemate_why">No move left, but no check either.</string>
     <string name="end_d_repetition">Three times the same</string>
-    <string name="end_d_repetition_why">This position came three times.</string>
+    <string name="end_d_repetition_why">This position came up three times.</string>
     <string name="end_d_50">50 moves in a row</string>
     <string name="end_d_50_why">No capture and no pawn move.</string>
     <string name="end_d_material">Too few pieces</string>
@@ -99,7 +99,7 @@
     <string name="play_on_title">Play on</string>
     <string name="play_on_white">Move %1$d: White to play</string>
     <string name="play_on_black">Move %1$d: Black to play</string>
-    <string name="play_on_counts">Practice game: it counts for nothing.</string>
+    <string name="play_on_counts">Practice game: it does not count.</string>
     <string name="play_on_new_cards">Cards not recorded: you get new ones.</string>
     <string name="play_on_new_clock">Clock not recorded: it starts full.</string>
     <string name="play_on_new_both">Cards and clock not recorded: both start new.</string>
@@ -108,7 +108,7 @@
     <string name="play_on_that">Go on with that one</string>
     <string name="play_on_this">Start here</string>
     <string name="practice">Practice game</string>
-    <string name="rating_not_practice">Practice game: it counts for nothing.</string>
+    <string name="rating_not_practice">Practice game: it does not count.</string>
     <string name="ask_title">Find a better move</string>
     <string name="ask_touch">Move a piece on the screen.</string>
     <string name="ask_looking">Looking at your move\u2026</string>
@@ -126,5 +126,34 @@
     <string name="msg_bad_mate">[check] That is checkmate.</string>
     <string name="msg_bad_take">[take] You lose %1$s.</string>
     <string name="msg_bad_fork">[fork] A fork: two of yours at once.</string>
+    <string name="msg_bad_skewer">[skewer] A skewer: two of yours in one line.</string>
+    <string name="learn_title_goal">What to look for</string>
+    <string name="learn_got_it">Got it</string>
+    <string name="learn_title_fork">Fork</string>
+    <string name="learn_title_pin">Pin</string>
+    <string name="learn_title_skewer">Skewer</string>
+    <string name="learn_title_hanging_piece">Hanging piece</string>
+    <string name="learn_fork">Two attacked at once: [purple] and [cyan]. Only one of them can get away.</string>
+    <string name="learn_fork_king">Two at once. The king [purple] has to get out of check, so [cyan] can be taken.</string>
+    <string name="learn_pin">If [purple] moves away, the bigger piece [cyan] behind it can be taken.</string>
+    <string name="learn_pin_king">[purple] may not leave this line: its own king [cyan] stands behind it.</string>
+    <string name="learn_skewer">The bigger piece [purple] stands in front. When it moves away, [cyan] behind it can be taken.</string>
+    <string name="learn_skewer_king">The king [purple] has to get out of check. Then [cyan] behind it can be taken.</string>
+    <string name="learn_hanging_piece">Nobody protects [purple], so it can be taken for free.</string>
+    <string name="learn_goal_win">You can win the game here. Look at every check.</string>
+    <string name="learn_goal_gain">There is something to win here. Look at checks and captures first.</string>
+    <string name="learn_goal_king">Your move allowed checkmate. Find one that stops it.</string>
+    <string name="learn_goal_danger">One of your pieces is in danger. Find a move that keeps everything safe.</string>
+    <string name="learn_goal_gave">Your move gave something away. Find one that keeps everything safe.</string>
+    <string name="learn_goal_look">Look at checks, captures and threats. First yours, then those of your opponent.</string>
     <string name="end_ask">There was a better move here.</string>
+    <string name="mistakes_title">Your mistakes</string>
+    <string name="mistakes_to_find">%1$d to find</string>
+    <string name="mistakes_line">Find a better move for each of them.</string>
+    <string name="mistakes_none">Nothing left to find. New mistakes from your games come here.</string>
+    <string name="mistakes_against">Against %1$s</string>
+    <string name="mistakes_move">Move %1$d</string>
+    <string name="mistakes_place">%1$d of %2$d</string>
+    <string name="ask_later">Later</string>
+    <plurals name="mistakes_short"><item quantity="one">%1$d mistake</item><item quantity="other">%1$d mistakes</item></plurals>
 </resources>

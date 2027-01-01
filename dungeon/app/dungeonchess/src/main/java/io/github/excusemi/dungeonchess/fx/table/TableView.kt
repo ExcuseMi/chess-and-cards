@@ -40,7 +40,8 @@ class Boss(val id: String, /** The middle of what breathes ([Breath]). */ val ch
             animal("boar", PointF(365f, 870f), 1130f),
             animal("goat", PointF(370f, 880f), 1230f),
             animal("toad", PointF(368f, 830f), 1230f),
-            animal("bull", PointF(362f, 860f), 1230f, faces = OWN - "shock"),
+            // His horns stay under his clock and the draw sign.
+            animal("bull", PointF(362f, 860f), 1230f, faces = OWN - "shock", up = 66f),
             Boss("cats", PointF(379f, 800f), 1016f, PointF(379f, 1016f), 156f, 1150f, faces = emptySet(), halves = listOf(
                 Half("poe", 110f, 488f, 270f, 4300L), Half("sky", 335f, 508f, 475f, 5300L))),
             animal("lion", PointF(375f, 880f), 1200f),

@@ -14,25 +14,34 @@ class SecondTry(val before: ChessPosition, val played: ChessMove, val best: Ches
     data class Answer(val move: ChessMove, val good: Boolean, val nearly: Boolean, val why: String?, val line: List<ChessMove>, /** [good], but the best is worth clearly more. */ val more: Boolean = false) {
         /** What the other side does then, when that is the reason. */
         val reply get() = line.getOrNull(1)?.takeIf { !good && why != null }
+        /** The word behind [why], if it has one. */
+        var idea: Idea? = null; internal set
     }
     private var ends: Pair<Float, Float>? = null
     private fun after(m: ChessMove, j: Judge) = j.look(before.play(m), Replay.LONG)
     /** What the best move and the one that was played are worth, by the same judge as the answer. */
     fun ready(j: Judge): Pair<Float, Float> = ends ?: (1 - after(best, j).score to 1 - after(played, j).score).also { ends = it }
 
-    fun answer(m: ChessMove, j: Judge): Answer {
-        if (m.uci == best.uci) return Answer(m, true, false, Why.of(before, m, taken), line)
+    fun answer(m: ChessMove, j: Judge): Answer = judged(m, j).also { a -> a.idea = a.reply?.let { Idea.of(before.play(m), it, a.why) } ?: if (a.good) Idea.of(before, m, a.why) else null }
+    private fun judged(m: ChessMove, j: Judge): Answer {
+        if (m.uci == best.uci) return Answer(m, true, false, Why.strong(Why.of(before, m, taken)), line)
         val (top, low) = ready(j); val a = after(m, j); val worth = 1 - a.score; val all = listOf(m) + a.line.take(Replay.MORE)
         val good = m.uci != played.uci && worth >= top - LESS && worth - low >= PART * (top - low)
-        return Answer(m, good, !good && m.uci != played.uci && worth - low >= maxOf(SOME, (top - low) / 3), if (good) Why.of(before, m, taken) else a.line.firstOrNull()?.let { wrong(m, it) }, all, good && pawns(top) - pawns(worth) > CLOSE)
+        return Answer(m, good, !good && m.uci != played.uci && worth - low >= maxOf(SOME, (top - low) / 3), if (good) Why.strong(Why.of(before, m, taken)) else a.line.firstOrNull()?.let { wrong(m, it) }, all, good && pawns(top) - pawns(worth) > CLOSE)
     }
     /** What [reply] does to somebody who played [m]: only what the rules can prove. */
     private fun wrong(m: ChessMove, reply: ChessMove): String? = runCatching {
         val p = before.play(m); if (p.play(reply).isCheckmate) return@runCatching "bad:mate"
         // A trade is no loss: what the move itself took counts.
         reply.captured?.let { c -> if (Tactics.outcome(p, reply) - (m.captured?.let(Tactics::value) ?: 0) >= 1) return@runCatching "bad:take:${c.lowercaseChar()}" }
-        "bad:fork".takeIf { Why.of(p, reply, m.captureSquare) == "why:fork" }
+        when (Why.of(p, reply, m.captureSquare)) { "why:fork" -> "bad:fork"; "why:skewer" -> "bad:skewer"; else -> null }
     }.getOrNull()
+    /** What to look for, without giving the move or the pattern away: "win" (to win the game), "gain", "king" (the move allowed mate), "danger" (a piece was attacked already), "gave" (the move itself lost it), or "look" when nothing is sure. Not for the screen's thread. */
+    fun goal(j: Judge): String {
+        val w = Why.strong(Why.of(before, best, taken))?.split(':')?.get(1); if (w == "mate" || w == "mate_two") return "win"
+        val bad = after(played, j).line.firstOrNull()?.let { wrong(played, it) }
+        return when { bad == "bad:mate" -> "king"; w != null && w != "save" -> "gain"; w == "save" -> "danger"; bad != null -> "gave"; else -> "look" }
+    }
 
     companion object {
         /** So much less than the best is still good, when it also keeps this [PART] of what was lost. [SOME]: worth calling better. */

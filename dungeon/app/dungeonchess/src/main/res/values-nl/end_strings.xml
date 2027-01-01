@@ -126,5 +126,34 @@
     <string name="msg_bad_mate">[check] Dat is schaakmat.</string>
     <string name="msg_bad_take">[take] Je verliest %1$s.</string>
     <string name="msg_bad_fork">[fork] Een vork: twee stukken van jou tegelijk.</string>
+    <string name="msg_bad_skewer">[skewer] Een spies: twee stukken van jou op één lijn.</string>
+    <string name="learn_title_goal">Waar let je op?</string>
+    <string name="learn_got_it">Begrepen</string>
+    <string name="learn_title_fork">Vork</string>
+    <string name="learn_title_pin">Penning</string>
+    <string name="learn_title_skewer">Spies</string>
+    <string name="learn_title_hanging_piece">Hangend stuk</string>
+    <string name="learn_fork">Twee tegelijk aangevallen: [purple] en [cyan]. Maar één van de twee kan weg.</string>
+    <string name="learn_fork_king">Twee tegelijk. De koning [purple] moet uit schaak, dus [cyan] kan geslagen worden.</string>
+    <string name="learn_pin">Gaat [purple] weg, dan kan het grotere stuk [cyan] erachter geslagen worden.</string>
+    <string name="learn_pin_king">[purple] mag niet van deze lijn af: de eigen koning [cyan] staat erachter.</string>
+    <string name="learn_skewer">Het grotere stuk [purple] staat vooraan. Gaat het weg, dan kan [cyan] erachter geslagen worden.</string>
+    <string name="learn_skewer_king">De koning [purple] moet uit schaak. Daarna kan [cyan] erachter geslagen worden.</string>
+    <string name="learn_hanging_piece">Niemand beschermt [purple], dus dat stuk kan gratis geslagen worden.</string>
+    <string name="learn_goal_win">Je kunt hier het spel winnen. Bekijk elk schaak.</string>
+    <string name="learn_goal_gain">Hier valt iets te winnen. Kijk eerst naar schaak en slaan.</string>
+    <string name="learn_goal_king">Jouw zet liet schaakmat toe. Vind er een die dat tegenhoudt.</string>
+    <string name="learn_goal_danger">Een van je stukken is in gevaar. Vind een zet die alles veilig houdt.</string>
+    <string name="learn_goal_gave">Met jouw zet gaf je iets weg. Vind er een die alles veilig houdt.</string>
+    <string name="learn_goal_look">Kijk naar schaak, slaan en dreigingen. Eerst die van jou, dan die van je tegenstander.</string>
     <string name="end_ask">Er was hier een betere zet.</string>
+    <string name="mistakes_title">Jouw fouten</string>
+    <string name="mistakes_to_find">nog %1$d te vinden</string>
+    <string name="mistakes_line">Vind voor elke fout een betere zet.</string>
+    <string name="mistakes_none">Niets meer te vinden. Nieuwe fouten uit je spellen komen hier.</string>
+    <string name="mistakes_against">Tegen %1$s</string>
+    <string name="mistakes_move">Zet %1$d</string>
+    <string name="mistakes_place">%1$d van %2$d</string>
+    <string name="ask_later">Later</string>
+    <plurals name="mistakes_short"><item quantity="one">%1$d fout</item><item quantity="other">%1$d fouten</item></plurals>
 </resources>

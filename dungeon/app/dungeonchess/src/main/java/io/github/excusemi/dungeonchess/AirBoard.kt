@@ -55,8 +55,11 @@ object OneColour {
     fun of(c: Int): Boolean {
         if (c == 0) return false
         Status.of(c)?.let { s -> return s !in SCREEN && s.same !in SCREEN }
-        return maxOf(c shr 16 and 255, c shr 8 and 255, c and 255) >= 255 * LOW
+        return bright(c)
     }
+    private fun bright(c: Int) = maxOf(c shr 16 and 255, c shr 8 and 255, c and 255) >= 255 * LOW
+    /** Not the tail of a running light or a soft square, whatever it says. */
+    fun strong(c: Int) = Status.of(c)?.let { it.same != Status.DANGER_AREA && it.same != Status.WAKE } ?: bright(c)
     fun of(f: LedFrame) = LedFrame(IntArray(64) { if (of(f[it])) 0xFFFFFF else 0 })
 }
 
@@ -81,7 +84,7 @@ internal class AirWire(private val app: Context) : BoardLink.Wire, BoardLink.Tim
     override fun bind(): Boolean { if (!allowed(app) || adapter?.isEnabled != true) return false; wanted = true; scan(); return true }
     override fun unbind() {
         wanted = false; ready = false; found = false; stopScan(); for (r in listOf(tooSlow, wake, pump, stuck)) main.removeCallbacks(r)
-        val g = gatt; gatt = null; out = null; toSubscribe.clear(); next = null; ask = false; busy = false; last = null
+        val g = gatt; gatt = null; out = null; toSubscribe.clear(); next = null; way = null; current = null; ask = false; busy = false; last = null
         // The last picture (all dark) still has to get there.
         if (g != null) main.postDelayed({ runCatching { g.disconnect() }; runCatching { g.close() } }, 300)
     }
@@ -127,7 +130,7 @@ internal class AirWire(private val app: Context) : BoardLink.Wire, BoardLink.Tim
     }
     private fun subscribe(g: BluetoothGatt) {
         val c = toSubscribe.removeFirstOrNull()
-        if (c == null) { if (!ready) { main.removeCallbacks(tooSlow); ready = true; ask = true; pump.run(); lastAt = now; main.postDelayed(wake, QUIET_MS); link.connected() }; return }
+        if (c == null) { if (!ready) { main.removeCallbacks(tooSlow); ready = true; current = this; ask = true; pump.run(); lastAt = now; main.postDelayed(wake, QUIET_MS); link.connected() }; return }
         g.setCharacteristicNotification(c, true)
         val d = c.getDescriptor(UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")) ?: return subscribe(g)
         d.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE; if (!g.writeDescriptor(d)) subscribe(g)
@@ -142,19 +145,23 @@ internal class AirWire(private val app: Context) : BoardLink.Wire, BoardLink.Tim
     private var next: ByteArray? = null; private var ask = false; private var busy = false; private var wroteAt = 0L
     private val stuck = Runnable { written() }
     private val pump: Runnable = Runnable { send() }
-    override fun lights(f: LedFrame, kind: String, who: String) { if (!ready) return; next = AirCodec.leds(f); send(); LedLog.add(System.currentTimeMillis(), f, kind, 0, who) }
+    override fun lights(f: LedFrame, kind: String, who: String) { if (!ready) return; next = leds(f); send(); LedLog.add(System.currentTimeMillis(), f, kind, 0, who) }
     /** The app goes away: dark at once, whatever was still waiting. */
-    override fun give() { if (ready) { next = null; write(AirCodec.leds(LedFrame())) } }
+    override fun give() { if (ready) { next = null; write(leds(LedFrame())) } }
+    private fun leds(f: LedFrame) = if (moves) MoveCodec.leds(f) else AirCodec.leds(f)
+    private var way: ByteArray? = null
+    /** A Move: its pieces go to [placement] by themselves. */
+    fun drive(placement: String): Boolean { if (!ready || !moves) return false; way = MoveCodec.drive(placement) ?: return false; send(); return true }
     private fun send() {
-        main.removeCallbacks(pump); if (busy || !ready || !ask && next == null) return
+        main.removeCallbacks(pump); if (busy || !ready || !ask && next == null && way == null) return
         val wait = wroteAt + GAP_MS - now; if (wait > 0) { main.postDelayed(pump, wait); return }
-        val data = if (ask) AirCodec.REALTIME.also { ask = false } else next!!.also { next = null }
+        val data = if (ask) AirCodec.REALTIME.also { ask = false } else if (way != null) way!!.also { way = null } else next!!.also { next = null }
         wroteAt = now; busy = true; main.postDelayed(stuck, 2000); if (!write(data)) written()
     }
     private fun written() { main.removeCallbacks(stuck); busy = false; send() }
     private fun write(data: ByteArray): Boolean {
         val g = gatt ?: return false; val c = out ?: return false
-        val type = if (c.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0) BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE else BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+        val type = if (!moves && c.properties and BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE != 0) BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE else BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
         if (Build.VERSION.SDK_INT >= 33) return g.writeCharacteristic(c, data, type) == BluetoothStatusCodes.SUCCESS
         c.writeType = type; c.value = data; return g.writeCharacteristic(c)
     }
@@ -162,6 +169,10 @@ internal class AirWire(private val app: Context) : BoardLink.Wire, BoardLink.Tim
     companion object {
         /** What the board calls itself. */
         var name: String? = null; private set
+        /** The board that is connected drives its own pieces. */
+        val moves get() = MoveCodec.isMove(name)
+        private var current: AirWire? = null
+        fun drive(placement: String) = current?.drive(placement) == true
         /** Seen, and asked to connect. */
         var found = false; private set
         const val GAP_MS = 100L
@@ -178,5 +189,7 @@ internal class AirWire(private val app: Context) : BoardLink.Wire, BoardLink.Tim
 
 /** A screen's place at a Chessnut Air: a phone or tablet without the Evo's own service. */
 class AirBoard(context: Context, onConnected: (Boolean) -> Unit) : AidlBoard(context, AIR, onConnected) {
-    override fun show(frame: LedFrame, quick: Boolean) = put(OneColour.of(frame), quick)
+    override fun show(frame: LedFrame, quick: Boolean) = put(if (AirWire.moves) frame else OneColour.of(frame), quick)
+    override val drives get() = AirWire.moves
+    override fun drive(placement: String) = AirWire.drive(placement)
 }

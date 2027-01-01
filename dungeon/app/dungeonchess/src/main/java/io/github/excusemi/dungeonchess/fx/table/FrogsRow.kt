@@ -29,6 +29,8 @@ import io.github.excusemi.dungeonchess.fx.ui21.kitText
  * ([Colors.door]); with one of them in the hand or touched the others are darker. After the move the sign of the best one turns green, its frog croaks, and they hop off ([answer]).
  */
 class FrogsRow(context: Context, /** On a phone only the signs: there is no room for who sits on them. */ private val signsOnly: Boolean = false) : LinearLayout(context) {
+    /** Upgraded: this frog, the worst, hops away before she chooses, and its sign goes with it. */
+    var away: Int? = null; set(v) { if (v == field) return; field = v ?: return; val s = signs[v].parent as View; s.isClickable = false; signs[v].animate().alpha(0f).setStartDelay(if (Fire.calm) 0 else AWAY_MS.toLong()).setDuration(500).start() }
     var onPick: (Int?) -> Unit = {}
     /** The answer was tapped away. */
     var onSeen: () -> Unit = {}
@@ -58,7 +60,7 @@ class FrogsRow(context: Context, /** On a phone only the signs: there is no room
     /** [best]: whose move was the best one. [text]: that, and why. */
     fun answer(text: String, best: Int) {
         if (this.best != best) { this.best = best; now = -1; told = SystemClock.uptimeMillis(); frogs.forEach { it.invalidate() }
-            signs.forEachIndexed { i, s -> s.lit = if (i == best) Meaning.GOOD.screen else 0; s.alpha = if (i == best) 1f else 0.45f }; contentDescription = "frogs_answer best=$best" }
+            signs.forEachIndexed { i, s -> s.lit = if (i == best) Meaning.GOOD.screen else 0; s.alpha = if (i == best) 1f else if (i == away) 0f else 0.45f }; contentDescription = "frogs_answer best=$best" }
         if (said.tag != text) { said.tag = text; said.text = Dots.show(text); said.visibility = VISIBLE }
     }
 
@@ -101,8 +103,8 @@ class FrogsRow(context: Context, /** On a phone only the signs: there is no room
             val t = SystemClock.uptimeMillis(); val calm = Fire.calm; val good = best == n; var more = false
             // One after the other with a hop from the side; away the same way, the best one last.
             val down = if (calm) 1f else ((t - born - n * 170f) / LAND_MS).coerceIn(0f, 1f)
-            val leave = if (best == null) 0f else ((t - told - (if (good) STAY_MS else 250f + n * 120f)) / FLY_MS).coerceIn(0f, 1f).let { if (calm) (if (it > 0f) 1f else 0f) else it }
-            if (down < 1f || best != null && leave < 1f) more = true
+            val leave = if (n == away) (if (calm) 1f else ((t - born - AWAY_MS) / FLY_MS).coerceIn(0f, 1f)) else if (best == null) 0f else ((t - told - (if (good) STAY_MS else 250f + n * 120f)) / FLY_MS).coerceIn(0f, 1f).let { if (calm) (if (it > 0f) 1f else 0f) else it }
+            if (down < 1f || (best != null || n == away) && leave < 1f) more = true
             val on = if (now == n || now == null || good) 1f else 0f; glow = if (calm) on else glow + (on - glow).coerceIn(-0.08f, 0.08f); if (glow != on) more = true
             if (leave < 1f && down > 0f) {
                 val side = if (n == 0) -1f else 1f; val pi = Math.PI.toFloat(); val far = (1 - down) + leave
@@ -131,6 +133,6 @@ class FrogsRow(context: Context, /** On a phone only the signs: there is no room
         private const val EDGE = -2
         /** Mockup pixels: a frog, how far its feet stand over the edge of its sign, and the sign. */
         const val HIGH = 226; const val FEET = 10; const val LINE = 98; const val LOW = 84
-        private const val LAND_MS = 620f; private const val FLY_MS = 800f; private const val STAY_MS = 2600f
+        private const val LAND_MS = 620f; private const val FLY_MS = 800f; private const val STAY_MS = 2600f; /** All three have landed and were seen. */ private const val AWAY_MS = 1700f
     }
 }

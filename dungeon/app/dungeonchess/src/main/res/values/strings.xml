@@ -99,15 +99,21 @@
     <string name="msg_weigh_fine">Fine. There is something better.</string>
     <string name="msg_weigh_again">Look again. Take it back, or keep it.</string>
     <string name="msg_checking">The guard looks around…</string>
-    <string name="msg_guard_black">Black\'s %1$s can take your %2$s. Sure?</string>
-    <string name="msg_guard_white">White\'s %1$s can take your %2$s. Sure?</string>
-    <string name="msg_guard_black_won">Black\'s %1$s can take your %2$s. You do win a %3$s. Sure?</string>
-    <string name="msg_guard_white_won">White\'s %1$s can take your %2$s. You do win a %3$s. Sure?</string>
-    <string name="msg_guard_black_after">After the trade on %4$s, Black\'s %1$s can take your %2$s on %5$s. Sure?</string>
-    <string name="msg_guard_white_after">After the trade on %4$s, White\'s %1$s can take your %2$s on %5$s. Sure?</string>
-    <string name="msg_guard_pawn">You lose a pawn in the trade on %1$s. Sure?</string>
-    <string name="msg_guard_loses">You lose something after this move. Are you sure?</string>
-    <string name="msg_guard_mate">After this move your king can be mated in one. Are you sure?</string>
+    <string name="msg_guard_black">Black\'s %1$s can take your %2$s.</string>
+    <string name="msg_guard_white">White\'s %1$s can take your %2$s.</string>
+    <string name="msg_guard_black_won">Black\'s %1$s can take your %2$s. You do win a %3$s.</string>
+    <string name="msg_guard_white_won">White\'s %1$s can take your %2$s. You do win a %3$s.</string>
+    <string name="msg_guard_black_after">After the trade on %4$s, Black\'s %1$s can take your %2$s on %5$s.</string>
+    <string name="msg_guard_white_after">After the trade on %4$s, White\'s %1$s can take your %2$s on %5$s.</string>
+    <string name="msg_guard_pawn">You lose a pawn in the trade on %1$s.</string>
+    <string name="msg_guard_loses">You lose something after this move.</string>
+    <string name="msg_guard_mate">After this move your king can be mated in one.</string>
+    <string name="msg_guard_worse_1">Small mistake: there is a better move.</string>
+    <string name="msg_guard_worse_2">Mistake: this move makes your position worse.</string>
+    <string name="msg_guard_worse_3">Big mistake: this move makes your position much worse.</string>
+    <string name="msg_guard_grade_1">Small mistake. %1$s</string>
+    <string name="msg_guard_grade_2">Mistake. %1$s</string>
+    <string name="msg_guard_grade_3">Big mistake! %1$s</string>
     <string name="msg_hint_piece">Move the piece on %1$s</string>
     <string name="msg_hint_move">Try %2$s</string>
     <string name="msg_found">You saw the danger yourself: %1$s. Well done!</string>
@@ -178,13 +184,13 @@
     <string name="update_reopen">When it is done, open %1$s again.</string>
     <string name="update_to">Update to %1$s</string>
     <string name="about_version">Version %1$s</string>
-    <string name="about_what">Chess with cards, for the Chessnut Evo board.</string>
+    <string name="about_what">Chess with cards, on a Chessnut board or on this screen.</string>
     <string name="about_made">Made for the family, for fun.</string>
     <string name="thanks">Thanks to</string>
     <string name="thanks_maia">Maia, the computer behind your opponents</string>
     <string name="thanks_engine">The chess engine and libraries</string>
     <string name="thanks_sounds">The sounds</string>
-    <string name="thanks_fonts">The letters</string>
+    <string name="thanks_fonts">The fonts</string>
     <string name="about_gpl">%1$s is free software (GPL-3.0). You may use it, share it and change it. It comes without warranty.</string>
     <string name="licences_full">Full licences</string>
     <string name="licences">Licences</string>
@@ -304,7 +310,6 @@
     <string name="use_shield">The Shield in your hand would have warned you.</string>
     <string name="use_loose_pieces">Loose Pieces in your hand would have shown this.</string>
     <string name="use_second_opinion">Second Opinion in your hand would have warned you.</string>
-    <string name="use_advisor">The Advisor in your hand could have helped you.</string>
     <plurals name="use_stopped"><item quantity="one">The Shield stopped %1$d mistake</item><item quantity="other">The Shield stopped %1$d mistakes</item></plurals>
     <string name="share_title">Share this game</string>
     <string name="share_line">The moves, for Lichess or another chess app.</string>
@@ -324,4 +329,6 @@
     <string name="freestyle">Freestyle</string>
     <string name="mode_freestyle">Freestyle</string>
     <string name="level_freestyle">The opponents are weaker in Freestyle, so this number may be too high.</string>
+    <string name="support_line">Do you like the game? You can support its maker.</string>
+    <string name="support_kofi">Support on Ko-fi</string>
 </resources>

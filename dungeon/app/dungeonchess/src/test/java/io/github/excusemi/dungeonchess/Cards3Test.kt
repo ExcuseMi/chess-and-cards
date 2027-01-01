@@ -52,7 +52,7 @@ class Cards3Test {
         assertEquals(setOf("e4"), lit(both, Status.LOOSE_TRADE)); assertEquals(setOf("h1"), lit(both, Status.LOOSE_YOURS)); assertEquals(setOf("h5"), lit(both, Status.LOOSE_HIS)); assertEquals("loose_all", both.dg.task()!!.msg.key)
         val even = table("4k3/8/5n2/8/4N3/3P4/8/4K3 w - - 0 1", 1, LOOSE); even.play(LOOSE); assertEquals(emptySet<String>(), lit(even, Status.LOOSE_TRADE))
     }
-    @Test fun nothingIsLoose() { val s = table(calm, 1, LOOSE); assertNull(s.dg.whyNot(W, LOOSE)); s.play(LOOSE); assertEquals(0, s.hand().mana); assertTrue(s.dg.marks.isEmpty()); assertEquals("loose_none", s.dg.task()!!.msg.key) }
+    @Test fun nothingIsLoose() { val s = table(calm, 1, LOOSE); assertNull(s.dg.whyNot(W, LOOSE)); s.play(LOOSE); assertEquals("the gem comes back", 1, s.hand().mana); assertTrue(s.dg.marks.isEmpty()); assertEquals("loose_none_back", s.dg.task()!!.msg.key) }
     @Test fun looseAgainstHimSaysHis() { val s = table(fen, 1, LOOSE, set = maia); s.play(LOOSE); assertTrue((s.dg.task()!!.msg.args[1] as Msg).key in listOf("loose_his", "loose_their")) }
     @Test fun looseIsOnlyForYourOwnTurn() { val s = table(fen, 1, LOOSE); s.hand(B).restore(listOf(LOOSE), 3); assertFalse(s.dg.playCard(B, 0)); assertEquals(3, s.hand(B).mana) }
 

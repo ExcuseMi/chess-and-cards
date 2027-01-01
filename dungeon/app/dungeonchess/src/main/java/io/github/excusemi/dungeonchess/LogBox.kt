@@ -12,7 +12,7 @@ object LogBox {
 
     fun text(c: Context): String {
         val m = android.app.ActivityManager.MemoryInfo().also { c.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }
-        return "memory free ${m.availMem shr 20} of ${m.totalMem shr 20} MB${if (m.lowMemory) ", LOW" else ""}, app ${android.os.Debug.getPss() / 1024} MB\nreads the screen (accessibility): ${Hidden.readers(c)}\n\n" + Replay.record(java.io.File(c.filesDir, "replays")) + StartLog.text(c) + "\n\nthe board (time, screen, squares, kind; newest first), battery now ${Power.line(c) ?: "unknown"}\n" + LedLog.text() + "\n\nthe connection, also from before (newest first)\n" + LedLog.kept() + "\n\n" +
+        return "memory free ${m.availMem shr 20} of ${m.totalMem shr 20} MB${if (m.lowMemory) ", LOW" else ""}, app ${android.os.Debug.getPss() / 1024} MB\nreads the screen (accessibility): ${Hidden.told(AidlBoard.installed(c, AidlBoard.EVO_PACKAGE), Hidden.readers(c))}\n${Took.line()?.let { "this game so far: $it\n" }.orEmpty()}\n" + Replay.record(java.io.File(c.filesDir, "replays")) + StartLog.text(c) + "\n\nthe board (time, screen, squares, kind; newest first), battery now ${Power.line(c) ?: "unknown"}\n" + LedLog.text() + "\n\nthe connection, also from before (newest first)\n" + LedLog.kept() + "\n\n" +
             io.github.excusemi.dungeonchess.fx.hand.HandLog.text(c).lineSequence().take(200).joinToString("\n")
     }
 

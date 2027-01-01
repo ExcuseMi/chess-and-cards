@@ -19,11 +19,11 @@ import android.view.View
  * stretched. A face of one size is drawn once, with its shadow, and kept as a bitmap.
  */
 object Painted {
-    /** [corner]: in the file; [scale]: of the corners at 720 wide; [calm]: the even tone under the words. */
-    enum class Face(val file: String, val corner: Int, val scale: Float, val calm: Int) {
-        IRON("ui_plate_iron", 34, 0.8f, 0x73282626), BRONZE("ui_plate_bronze", 34, 0.8f, 0x73C49E5C), RED("ui_plate_red", 60, 0.5f, 0x594A100E),
+    /** [corner]: in the file; [scale]: of the corners at 720 wide; [calm]: the even tone under the words. [sheet]: the metal inside the frame, a large painting that is never stretched (owner, 2026-12-31). */
+    enum class Face(val file: String, val corner: Int, val scale: Float, val calm: Int, val sheet: String? = null) {
+        IRON("ui_plate_frame", 34, 0.8f, 0, "ui_iron"), BRONZE("ui_plate_bronze", 34, 0.8f, 0x73C49E5C), RED("ui_plate_red", 60, 0.5f, 0x594A100E),
         PANEL("ui_panel", 110, 0.62f, 0x50141211), /** Behind a chart: the dents softened. */
-        SOFT("ui_plate_soft", 34, 0.8f, 0), PARCHMENT("ui_parchment", 90, 0.4f, 0), SQUARE("ui_square", 34, 0.8f, 0x73282626)
+        SOFT("ui_plate_frame", 34, 0.8f, 0x60201F20, "ui_iron"), PARCHMENT("ui_parchment", 90, 0.4f, 0), SQUARE("ui_square", 34, 0.8f, 0x73282626)
     }
     /** Room around a face for its shadow. */
     private val M get() = U.ipx(16)
@@ -35,17 +35,19 @@ object Painted {
     fun corners(f: Face, r: RectF) = if ((f == Face.IRON || f == Face.BRONZE) && minOf(r.width(), r.height()) < U.px(82)) 0.6f else f.scale
 
     /** [f] over [r]; [light] below 1 darker (pressed, off). [scale]: other corners than usual. */
-    fun draw(cv: Canvas, c: Context, f: Face, r: RectF, light: Float = 1f, scale: Float = f.scale, shadow: Boolean = true) {
+    fun draw(cv: Canvas, c: Context, f: Face, r: RectF, light: Float = 1f, scale: Float = f.scale, shadow: Boolean = true, /** Which piece of the [Face.sheet], so that plates under each other differ. */ part: Int = 0) {
         val w = r.width().toInt(); val h = r.height().toInt(); if (w < 4 || h < 4) return
-        val b = cache["$f/$w/$h/$scale/$shadow"] ?: (make(c, f, w, h, scale, shadow) ?: return).also { cache.put("$f/$w/$h/$scale/$shadow", it) }
+        val n = if (f.sheet == null) 0 else part.mod(PARTS); val key = "$f/$w/$h/$scale/$shadow/$n"
+        val b = cache[key] ?: (make(c, f, w, h, scale, shadow, n) ?: return).also { cache.put(key, it) }
         bp.colorFilter = if (light == 1f) null else (light * 255).toInt().let { android.graphics.LightingColorFilter(android.graphics.Color.rgb(it, it, it), 0) }
         cv.drawBitmap(b, r.left - M, r.top - M, bp)
     }
 
-    private fun make(c: Context, f: Face, w: Int, h: Int, scale: Float, shadow: Boolean): Bitmap? {
+    private fun make(c: Context, f: Face, w: Int, h: Int, scale: Float, shadow: Boolean, part: Int): Bitmap? {
         val s = U.raw(c, f.file) ?: return null; val o = Bitmap.createBitmap(w + 2 * M, h + 2 * M, Bitmap.Config.ARGB_8888); val cv = Canvas(o); val m = M.toFloat()
         val p = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
         if (shadow) { p.color = 0xB0000000.toInt(); p.maskFilter = BlurMaskFilter(U.px(6).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL); cv.drawRoundRect(m + 1, m + U.px(7), m + w + 1, m + h + U.px(7), U.px(8), U.px(8), p); p.maskFilter = null; p.color = -0x1000000 }
+        f.sheet?.let { sheet(cv, U.raw(c, it) ?: return null, RectF(m + U.px(3), m + U.px(3), m + w - U.px(3), m + h - U.px(3)), part) }
         val k = U.ipx(f.corner * scale).coerceAtMost(minOf(w, h) / 2); val q = f.corner
         val sx = intArrayOf(0, q, s.width - q, s.width); val sy = intArrayOf(0, q, s.height - q, s.height); val dx = intArrayOf(0, k, w - k, w); val dy = intArrayOf(0, k, h - k, h)
         for (i in 0..2) for (j in 0..2) cv.drawBitmap(s, Rect(sx[i], sy[j], sx[i + 1], sy[j + 1]), Rect(M + dx[i], M + dy[j], M + dx[i + 1], M + dy[j + 1]), p)
@@ -54,13 +56,33 @@ object Painted {
         return o
     }
 
+    private const val PARTS = 5
+    /** Piece [part] of the sheet [s] over [r], as large as it was painted; only a larger place gets it larger. A soft light from above, dark along the edge. */
+    private fun sheet(cv: Canvas, s: Bitmap, r: RectF, part: Int) {
+        val p = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG); val z = maxOf(U.u, r.width() / s.width, r.height() / s.height); val w = r.width() / z; val h = r.height() / z
+        val x = (s.width - w) * floatArrayOf(0.1f, 0.8f, 0.35f, 1f, 0.6f)[part]; val y = (s.height - h) * floatArrayOf(0.62f, 0.2f, 0.95f, 0.45f, 0.78f)[part]; val round = U.px(8)
+        cv.save(); cv.clipPath(android.graphics.Path().apply { addRoundRect(r, round, round, android.graphics.Path.Direction.CW) })
+        cv.drawBitmap(s, Rect(x.toInt(), y.toInt(), (x + w).toInt(), (y + h).toInt()), r, p)
+        p.shader = android.graphics.LinearGradient(0f, r.top, 0f, r.bottom, intArrayOf(0x1CFFF0DC, 0x06FFF0DC, 0x40000000), floatArrayOf(0f, 0.4f, 1f), android.graphics.Shader.TileMode.CLAMP); cv.drawRect(r, p); p.shader = null
+        val e = minOf(U.px(16), r.height() * 0.2f); p.style = Paint.Style.STROKE; p.strokeWidth = e; p.color = 0x90000000.toInt(); p.maskFilter = BlurMaskFilter((e * 0.6f).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL); cv.drawRoundRect(r, round, round, p); cv.restore()
+    }
+    /** A dark slot cut into the metal: under choices and numbers. */
+    fun slot(cv: Canvas, r: RectF) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG); val q = U.px(10)
+        p.color = 0x26FFFFFF; cv.drawRoundRect(r.left, r.top + U.px(2), r.right, r.bottom + U.px(2), q, q, p); p.color = 0xFF0D0C0D.toInt(); cv.drawRoundRect(r, q, q, p)
+        cv.save(); cv.clipPath(android.graphics.Path().apply { addRoundRect(r, q, q, android.graphics.Path.Direction.CW) })
+        p.shader = android.graphics.LinearGradient(0f, r.top, 0f, r.top + U.px(16), 0xD0000000.toInt(), 0, android.graphics.Shader.TileMode.CLAMP); cv.drawRect(r, p); p.shader = null; cv.restore()
+        p.style = Paint.Style.STROKE; p.strokeWidth = U.px(2); p.color = 0xB0000000.toInt(); cv.drawRoundRect(r, q, q, p)
+    }
+
     /** Words on painted metal: cut in, with a dark edge below. */
     const val CREAM = 0xFFFAE8C0.toInt(); const val SOFT = 0xFFE2D2B2.toInt(); const val DARK = 0xFF140A02.toInt(); const val AMBER = 0xFFFFC460.toInt()
 }
 
 /** A big iron plate with a round picture, a name and one plain line: one answer to the question of a page. */
 class Choose(context: Context, private val medal: String?, private val title: String, private val line: String, private val chosen: Boolean = false, private val size: Int = 226, private val letters: Int = 54, private val small: Int = 33) : View(context) {
-    private var down = false; private var text: StaticLayout? = null; private var at = -1
+    private var down = false; private var text: StaticLayout? = null; private var at = -1; private val part = made++
+    private companion object { var made = 0 }
     /** Room kept free at the right (keys that lie on the plate). */
     var margin = 26
     /** In place of the medal. */
@@ -71,7 +93,7 @@ class Choose(context: Context, private val medal: String?, private val title: St
     override fun onTouchEvent(e: MotionEvent): Boolean { if (isClickable) when (e.actionMasked) { MotionEvent.ACTION_DOWN -> { down = true; invalidate() }; MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { down = false; invalidate() } }; return super.onTouchEvent(e) }
     override fun onDraw(cv: Canvas) {
         val w = width.toFloat(); val h = height.toFloat(); cv.save(); if (down) cv.translate(0f, U.px(4))
-        Painted.draw(cv, context, Painted.Face.IRON, RectF(0f, 0f, w, h), if (down) 0.78f else 1f, scale = if (h < U.px(200)) 0.8f else 1f)
+        Painted.draw(cv, context, Painted.Face.IRON, RectF(0f, 0f, w, h), if (down) 0.78f else 1f, scale = if (h < U.px(200)) 0.8f else 1f, part = part)
         if (glow) cv.drawRoundRect(U.px(4), U.px(4), w - U.px(4), h - U.px(4), U.px(10), U.px(10), Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = android.graphics.RadialGradient(U.px(92), h / 2, w * 0.7f, 0x70FFB84A, 0x00FFB84A, android.graphics.Shader.TileMode.CLAMP) })
         // The one chosen last time: a lit rim.
         if (chosen) cv.drawRoundRect(U.px(5), U.px(5), w - U.px(5), h - U.px(5), U.px(10), U.px(10), Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = U.px(5); color = 0xFFD9A24A.toInt() })

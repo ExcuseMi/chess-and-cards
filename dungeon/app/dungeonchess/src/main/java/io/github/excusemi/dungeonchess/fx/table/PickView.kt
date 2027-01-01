@@ -1,7 +1,6 @@
 package io.github.excusemi.dungeonchess.fx.table
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
@@ -18,21 +17,23 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Pick a Card: three cards turn over on the dark table, each with its words on an iron plate; a tap takes one. Under each other,
+ * Pick a Card, and Upgrade with the cards of the hand (one to four): the cards turn over on the dark table, each with its words on an iron plate; a tap takes one. Under each other,
  * or in a [half] (two players) beside each other. The other two slide off the table before the chosen one goes to the hand.
  */
 class PickView(context: Context, private val title: String, private val cards: List<Lies>, private val half: Boolean, /** Mockup pixels. */ private val high: Int, private val onPick: (Int) -> Unit) : View(context) {
-    class Lies(val face: Bitmap, val name: String, val text: String)
+    class Lies(val face: io.github.excusemi.dungeonchess.fx.hand.CardFaces.Face, val name: String, val text: CharSequence)
 
     private val t0 = SystemClock.uptimeMillis(); private var taken = -1; private var takenAt = 0L; private var done = false
     private val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val top = if (half) 104f else 250f * high / 1920f
     private val rowH = if (half) 0f else (high - top - 60f) / cards.size
     private val cardW = if (half) 214f else minOf(290f, (rowH - 36f) / 1.5f)
+    /** Fewer than three stand in the middle. */
+    private val left = 11f + (3 - cards.size) * 118f
     /** Where card [i] lies and where its words stand, mockup pixels. */
-    private fun card(i: Int): RectF = if (half) (11f + i * 236f + (226f - cardW) / 2).let { x -> RectF(x, top, x + cardW, top + cardW * 1.5f) }
+    private fun card(i: Int): RectF = if (half) (left + i * 236f + (226f - cardW) / 2).let { x -> RectF(x, top, x + cardW, top + cardW * 1.5f) }
         else (top + i * rowH + (rowH - cardW * 1.5f) / 2).let { y -> RectF(28f, y, 28f + cardW, y + cardW * 1.5f) }
-    private fun words(i: Int): RectF = card(i).let { c -> if (half) RectF(11f + i * 236f, c.bottom + 14f, 11f + i * 236f + 226f, 686f) else RectF(c.right + 22f, c.centerY() - cardW * 0.5f, 700f, c.centerY() + cardW * 0.5f) }
+    private fun words(i: Int): RectF = card(i).let { c -> if (half) RectF(left + i * 236f, c.bottom + 14f, left + i * 236f + 226f, 686f) else RectF(c.right + 22f, c.centerY() - cardW * 0.5f, 700f, c.centerY() + cardW * 0.5f) }
     private fun px(r: RectF) = RectF(U.px(r.left), U.px(r.top), U.px(r.right), U.px(r.bottom))
     private fun shift() = (width - U.px(720)) / 2f
     /** Card [i] in this view. */
@@ -68,7 +69,7 @@ class PickView(context: Context, private val title: String, private val cards: L
             val flat = sin(open * Math.PI.toFloat() / 2).coerceAtLeast(0.03f); val up = if (i == taken) 1f + 0.05f * out else 1f
             val d = RectF(a.centerX() - a.width() / 2 * flat * up, a.centerY() - a.height() / 2 * up, a.centerX() + a.width() / 2 * flat * up, a.centerY() + a.height() / 2 * up)
             if (open >= 1f && taken < 0 || i == taken) Fire.glow(c, context, a.centerX(), a.centerY(), a.width() * 1.3f, a.height() * 1.04f, 0.30f + 0.06f * cos(now / 420f + i))
-            U.shadow(c, d, U.px(16)); c.drawBitmap(cards[i].face, null, d, p)
+            U.shadow(c, d, U.px(16)); cards[i].face.draw(c, d, p)
             val seen = if (i == taken) 1f - out else ((open - 0.6f) / 0.4f).coerceIn(0f, 1f)
             if (seen > 0f) { c.saveLayerAlpha(null, (255 * seen).toInt()); U.shadow(c, w, U.px(8)); U.plate(c, w); val l = texts[i]; c.translate(w.left + U.px(PAD), w.centerY() - l.height / 2f); l.draw(c); c.restore() }
             c.restore()

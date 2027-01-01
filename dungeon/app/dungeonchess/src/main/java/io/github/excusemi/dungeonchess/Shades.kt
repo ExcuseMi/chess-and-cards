@@ -9,7 +9,7 @@ object Shades {
     private val LOST = floatArrayOf(0.02f, 0.05f, 0.10f, 0.15f)
     /** Where the game is nearly won or lost the chance says too little: so many pawns less is no longer the best, no longer good. */
     private val PAWNS = floatArrayOf(0.35f, 0.9f)
-    private fun pawns(s: Float) = s.coerceIn(0.001f, 0.999f).let { ln(it / (1 - it)) / 0.368f }
+    fun pawns(s: Float) = s.coerceIn(0.001f, 0.999f).let { ln(it / (1 - it)) / 0.368f }
 
     /** [worth]: what the player may expect after each move, 0 to 1. */
     fun of(worth: Map<String, Float>): Map<String, Int> { val top = worth.values.maxOrNull() ?: return emptyMap()

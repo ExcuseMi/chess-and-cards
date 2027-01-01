@@ -5,6 +5,7 @@
     <string name="home_legend">Help</string>
     <string name="home_settings">Options</string>
     <string name="board_where">Where do you play?</string>
+    <string name="board_where_first">You can change this later.</string>
     <string name="board_real">Chessnut board</string>
     <string name="board_screen">This screen</string>
     <string name="board_screen_now">You play on this screen</string>
@@ -12,6 +13,9 @@
     <string name="board_none">No board found</string>
     <string name="board_found">%1$s found. Connecting...</string>
     <string name="board_not_allowed">The game may not use Bluetooth yet.</string>
+    <string name="board_not_allowed_location">Android finds the board through location. The game may not use that yet.</string>
+    <string name="board_tip_allow">On the next page: Permissions, Nearby devices, Allow.</string>
+    <string name="board_tip_allow_location">On the next page: Permissions, Location, Allow.</string>
     <string name="board_allow">Allow</string>
     <string name="board_bluetooth_off">Bluetooth is off.</string>
     <string name="board_turn_on">Turn on</string>
@@ -30,11 +34,25 @@
     <string name="you">You</string>
     <string name="player_n">Player %1$d</string>
     <string name="name_title">Name</string>
-    <string name="row_clock">Clock (minutes)</string>
     <string name="row_eval">Bar: who is better</string>
     <string name="row_eval_after">After</string>
     <string name="row_eval_always">Always</string>
     <string name="row_cards">Cards</string>
+    <string name="slider_row">Help</string>
+    <string name="slider_none">No help</string>
+    <string name="slider_no_cards">No cards</string>
+    <string name="slider_both">Cards for both</string>
+    <string name="slider_cards">Cards</string>
+    <string name="slider_some">Cards, %1$d stronger</string>
+    <string name="slider_all">Cards, all stronger</string>
+    <string name="slider_most">Cards, all at their strongest</string>
+    <string name="slider_too_far">Even the strongest cards are not enough</string>
+    <string name="slider_worth">%1$s: about %2$d points</string>
+    <string name="even_key">Make it even</string>
+    <string name="even_line">The game goes on from here. It only counts for your level if you still lose.</string>
+    <string name="even_line_two">The game goes on from here. It only counts if the one with the help still loses.</string>
+    <string name="even_go">Go on</string>
+    <string name="rating_not_even">Not counted: help came during the game.</string>
     <string name="row_seats">Seats</string>
     <string name="seats_opposite">Opposite</string>
     <string name="seats_side">Side by side</string>
@@ -52,7 +70,7 @@
     <string name="bonus_to">+2 attack for</string>
     <string name="start_game">Start</string>
     <string name="done">Done</string>
-    <string name="line_clock">clock %1$d minutes</string>
+    <string name="line_clock">clock %1$s</string>
     <string name="row_black_seat">As Black you sit</string>
     <string name="seat_white_end">White\'s end</string>
     <string name="seat_black_end">Black\'s end</string>
@@ -94,20 +112,27 @@
     <string name="boss_dragon">the Dragon</string>
     <string name="boss_unknown">your opponent</string>
     <string name="maia_strength">Level %1$d</string>
-    <string name="choose_cards_two">Who gets cards?</string>
-    <string name="amount_none_line">Plays without cards.</string>
+    <string name="choose_upgrades">Stronger cards</string>
+    <string name="choose_upgrades_line">Choose %1$d cards that begin stronger.</string>
+    <string name="choose_upgrades_count">%1$d of %2$d chosen</string>
     <string name="next">Next</string>
-    <string name="amount_empty_line">You start with the Shield. The next card comes on turn %1$d.</string>
-    <plurals name="amount_line"><item quantity="one">Start with one card. A new one every %2$d moves.</item><item quantity="other">Start with %1$d cards. A new one every %2$d moves.</item></plurals>
     <string name="players_what">A higher number means you play stronger.</string>
     <string name="rating_line">Your level: %1$d (%2$s)</string>
     <string name="recommended_short">Recommended</string>
     <string name="recommended">Recommended · Level %1$d</string>
     <string name="rating_no_games">no games yet</string>
     <string name="rating_reset_yes">Throw away</string>
-    <string name="msg_rating_off">You took a move back. This game does not count for your number.</string>
+    <string name="msg_rating_off">You took a move back. This game does not count for your level.</string>
     <plurals name="rating_games"><item quantity="one">%d game</item><item quantity="other">%d games</item></plurals>
     <string name="rating_seat">Level %1$d</string>
+    <string name="rating_about">Level about %1$d</string>
+    <string name="rating_about_short">About %1$d</string>
+    <string name="rating_both">Level %1$d, chess about %2$d</string>
+    <string name="rating_chess">Chess about %1$d</string>
+    <string name="rating_found">Level found from your moves: %1$d</string>
+    <string name="level_title">Level</string>
+    <string name="level_so_far">Level: about %1$d so far</string>
+    <string name="level_find">Find out</string>
     <string name="rating_not_back">Not counted: you took a move back.</string>
     <string name="rating_not_short">Not counted: the game was too short.</string>
     <string name="who_plays">Who is playing?</string>
@@ -133,8 +158,38 @@
     <string name="old_number">%1$d (%2$s)</string>
     <string name="rating_reset_ask_old">Throw this level away?</string>
     <string name="rating_not_guest">Not counted: a guest is playing.</string>
-    <plurals name="remove_games"><item quantity="one">The level of %d game goes.</item><item quantity="other">The level of %d games goes.</item></plurals>
+    <plurals name="remove_games"><item quantity="one">The level from %d game is lost.</item><item quantity="other">The level from %d games is lost.</item></plurals>
     <!-- Always these words, wherever it is said. -->
     <string name="level_cards">Your Card Chess level is not a real chess rating: your cards help you.</string>
     <string name="level_classic">Measured against the opponents in this app. Their numbers are close to rapid ratings on Lichess.</string>
+    <string name="clock_none">No clock</string>
+    <string name="clock_use">Clock</string>
+    <string name="clock_blitz">Blitz</string>
+    <string name="clock_rapid">Rapid</string>
+    <string name="clock_long">Long</string>
+    <string name="clock_of">Minutes: %1$s</string>
+    <string name="clock_minutes_own">Minutes</string>
+    <string name="clock_bonus">Extra seconds per move</string>
+    <string name="clock_told_bonus">%1$s: after every move you get %2$d seconds back.</string>
+    <string name="clock_told">%1$s: no seconds back after a move.</string>
+    <string name="clock_no_hourglass">Too short for the Hourglass card.</string>
+    <string name="improving">Am I improving?</string>
+    <string name="stats_start">since the start</string>
+    <string name="stats_last">Last %1$d games</string>
+    <string name="stats_weak">Weak spot</string>
+    <string name="stats_mistakes">Mistakes</string>
+    <string name="stats_none">No clear weak spot</string>
+    <string name="stats_slips">Mistakes per game</string>
+    <string name="stats_help">Extra help</string>
+    <string name="stats_saved">Saved by the Shield</string>
+    <plurals name="stats_few"><item quantity="one">After one more game\nyour mistakes are here too.</item><item quantity="other">After %d more games\nyour mistakes are here too.</item></plurals>
+    <string name="stats_what_slips">Big mistakes in a game, before and now. At most four in a game are counted.</string>
+    <string name="stats_what_help">How many points your stronger cards were worth, before and now. Lower is better: you need less help.</string>
+    <string name="stats_what_saved">How often the Shield warned you and you then played another move.</string>
+    <string name="slip_alone">Unprotected pieces</string>
+    <string name="slip_cheap">Bad trades</string>
+    <string name="slip_free">Missed captures</string>
+    <string name="slip_fork">Missed forks</string>
+    <string name="slip_mate">Missed mates</string>
+    <string name="slip_mated">Allowed mate</string>
 </resources>

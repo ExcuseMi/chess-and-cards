@@ -14,7 +14,7 @@ import io.github.excusemi.dungeonchess.fx.ui21.U
 import io.github.excusemi.dungeonchess.fx.ui21.kitText
 
 /** What the opening book shows: at most three answers under each other, or the next move alone. The one that is lit on the board is bronze, as everything that is chosen. */
-class BookRow(context: Context, /** Mockup pixels. */ private val wide: Int, /** On a phone: signs beside each other, the move and the name; why is told by whoever shows it ([onPick]). */ private val signs: Boolean = false) : LinearLayout(context) {
+class BookRow(context: Context, /** Mockup pixels. */ private val wide: Int, /** On a phone: signs beside each other, the move and the name; why is told by whoever shows it ([onPick]). */ private val signs: Boolean = false, /** On a low screen: the signs under each other, each as wide as the strip. */ private val column: Boolean = false) : LinearLayout(context) {
     private val moveWide = moveWide(wide)
     /** As large as fits in [lines] lines. */
     private fun words(t: String, sizes: IntProgression, color: Int, bold: Boolean, lines: Int, desc: String) = kitText(context, U.px(sizes.first), color, bold).apply { text = t; maxLines = lines; contentDescription = desc; val room = U.ipx(room(wide))
@@ -23,7 +23,7 @@ class BookRow(context: Context, /** Mockup pixels. */ private val wide: Int, /**
     var onPick: (Int?) -> Unit = {}
     var onFind: () -> Unit = {}
     private var lines: List<Line> = emptyList(); private var picked: Int? = null; private val plates = ArrayList<Plate>()
-    init { orientation = if (signs) HORIZONTAL else VERTICAL; contentDescription = "book_row" }
+    init { orientation = if (signs && !column) HORIZONTAL else VERTICAL; contentDescription = "book_row" }
 
     private inner class Plate(l: Line, i: Int, high: Int) : LinearLayout(context) {
         /** Turns to bronze and back in a moment, as softly as the light on the board goes to the next one. */
@@ -61,8 +61,10 @@ class BookRow(context: Context, /** Mockup pixels. */ private val wide: Int, /**
     /** [turn]: lit on the board now. [pick]: touched, the others step back. [below]: under the answers. */
     fun set(l: List<Line>, turn: Int?, pick: Int?, below: String, find: String? = null, /** How high a plate is; null: by how many there are. */ high: Int? = null) {
         if (l.map { it.name + it.says } != lines.map { it.name + it.says }) { lines = l; plates.clear(); removeAllViews()
-            if (signs) { l.forEachIndexed { i, x -> plates += Plate(x, i, LOW).also { p -> if (below.isNotEmpty()) p.setOnClickListener { onPick(if (picked == i) null else i) }; addView(p, LayoutParams(U.ipx(wide), U.ipx(LOW)).apply { if (i > 0) marginStart = U.ipx(4) }) } }
-                if (find != null) addView(io.github.excusemi.dungeonchess.fx.ui21.Key(context, io.github.excusemi.dungeonchess.fx.ui21.Key.Kind.SLATE, icon = "book", iconSize = 48f).apply { contentDescription = "book_find"; setOnClickListener { onFind() } }, LayoutParams(U.ipx(78), U.ipx(LOW)).apply { marginStart = U.ipx(4) }) }
+            val under = l.size + (if (find != null) 1 else 0); val low = if (column && under > 3) 71 else LOW
+            fun gap(p: LayoutParams) = p.apply { if (column) topMargin = U.ipx(4) else marginStart = U.ipx(4) }
+            if (signs) { l.forEachIndexed { i, x -> plates += Plate(x, i, low).also { p -> if (below.isNotEmpty()) p.setOnClickListener { onPick(if (picked == i) null else i) }; addView(p, LayoutParams(U.ipx(wide), U.ipx(low)).also { if (i > 0) gap(it) }) } }
+                if (find != null) addView(io.github.excusemi.dungeonchess.fx.ui21.Key(context, io.github.excusemi.dungeonchess.fx.ui21.Key.Kind.SLATE, icon = "book", iconSize = 48f).apply { contentDescription = "book_find"; setOnClickListener { onFind() } }, gap(LayoutParams(U.ipx(if (column) wide else 78), U.ipx(low)))) }
             else { val tall = high ?: if (l.size > 1) HIGH else ONE
             l.forEachIndexed { i, x -> plates += Plate(x, i, tall).also { p -> if (below.isNotEmpty()) p.setOnClickListener { onPick(if (picked == i) null else i) }; addView(p, LayoutParams(-1, U.ipx(tall)).apply { if (i > 0) topMargin = U.ipx(4) }) } }
             if (l.size > 1 && below.isNotEmpty()) addView(kitText(context, U.px(28), U.BONE, true).apply { text = below; gravity = Gravity.CENTER; contentDescription = "book_own"; background = android.graphics.drawable.GradientDrawable().apply { cornerRadius = U.px(8); setColor(0xA6100C0A.toInt()) }; setPadding(U.ipx(18), U.ipx(2), U.ipx(18), U.ipx(4)) }, LayoutParams(-2, -2).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = U.ipx(4) })

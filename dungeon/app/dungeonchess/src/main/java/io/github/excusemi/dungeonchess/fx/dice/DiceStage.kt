@@ -33,7 +33,7 @@ import io.github.excusemi.dungeonchess.fx.ui21.U
 class DiceStage(context: Context, root: ViewGroup, window: Window?, private val seat: Int, /** Whose table it rolls on. */ boss: Boss?,
                 private val line: String, /** Maia throws from the other end. */ private val far: Boolean,
                 /** Battle: both pieces and the number to throw. */ private val fight: Fight? = null, /** The other player sits opposite: the verdict for that side too. */ private val both: Boolean = false,
-                /** What the numbers do, from low to high. */ private val odds: List<Pair<IntRange, String>> = emptyList()) : BareTable(context, root, window, boss) {
+                /** What the numbers do, from low to high. */ private val odds: List<Pair<IntRange, String>> = emptyList(), /** An upgraded card: 2 or 3 dice, the highest counts. */ private val dice: Int = 1) : BareTable(context, root, window, boss) {
     val die = D20View(context)
     val fights get() = fight != null
     private val words = Words(context)
@@ -41,18 +41,22 @@ class DiceStage(context: Context, root: ViewGroup, window: Window?, private val 
     /** Where the wood before the opponent begins, 0 with two players. */
     private val back = if (boss != null && boss.table > 0f) U.px(boss.table - boss.up - 90) else 0f
     private val shade = Shade(context)
+    /** A low screen: the die has the left part, the words the right one, in the middle of its height. */
+    private val low = io.github.excusemi.dungeonchess.Look.broad(context)
+    private fun side(w: Int, x: Int) = LayoutParams(U.ipx(w), -1).apply { leftMargin = U.ipx(x) }
     private fun start(part: Float) = (root.height.takeIf { it > 0 } ?: U.ipx(1920)).toFloat().let { h -> (back + part * (h - back)) / h }
 
     init {
         val holder = RotateLayout(context, seat)
         val box = FrameLayout(context)
-        box.addView(words, LayoutParams(-1, -1))
-        if (fight != null && fight.rolls.size > 1) D20View(context).let { two -> die.pair(two); box.addView(two, LayoutParams(-1, -1)) }
-        box.addView(die, LayoutParams(-1, -1))
+        box.addView(words, if (low) side(720, 1150) else LayoutParams(-1, -1))
+        val n = fight?.rolls?.size ?: dice
+        if (n > 1) List((n - 1).coerceAtMost(2)) { D20View(context) }.let { l -> if (l.size == 1) die.pair(l[0]) else die.three(l[0], l[1]); for (d in l) box.addView(d, if (low) side(1130, 0) else LayoutParams(-1, -1)) }
+        box.addView(die, if (low) side(1130, 0) else LayoutParams(-1, -1))
         // The die has the whole screen. It starts on the wood before the opponent; while it rolls all that is behind the table is dark ([Shade]).
         if (back > 0f) addView(shade, LayoutParams(-1, -1))
         holder.addView(box, LayoutParams(-1, -1)); addView(holder, LayoutParams(-1, -1))
-        die.startAt = start(if (far) 0.3f else 0.7f); die.second?.startAt = die.startAt
+        die.startAt = start(if (far) 0.3f else 0.7f); for (d in die.others) d.startAt = die.startAt
     }
 
     /** The die lies still: [n] and [verdict] beside it, then away after [stayMs]; a tap is enough too. */
@@ -80,6 +84,10 @@ class DiceStage(context: Context, root: ViewGroup, window: Window?, private val 
             return StaticLayout.Builder.obtain(s, 0, s.length, p, w.toInt()).setAlignment(Layout.Alignment.ALIGN_CENTER).build()
         }
 
+        /** With several dice: the free place nearest to the middle for something [h] high; null with one. */
+        private fun between(h: Float): Float? { if (die.others.isEmpty() || low) return null; val at = listOf(die.diePoint()) + die.others.map { it.diePoint() }; val r = die.dieRadius * 1.2f; val n = 24; val room = height - h - U.px(60)
+            return (0..n).map { U.px(30) + room * it / n }.sortedBy { kotlin.math.abs(it + h / 2 - height / 2f) }.firstOrNull { y -> at.all { y + h < it.y - r || y > it.y + r } } }
+        private fun beside(h: Float, y: Float) = if (low) (height - h) / 2 else y
         /** [t] on an iron plate, [y] its top: no loose letters on the wood. */
         private fun iron(c: Canvas, t: StaticLayout, y: Float) {
             val w = (0 until t.lineCount).maxOf { t.getLineWidth(it) } / 2 + U.px(30); val m = width / 2f
@@ -95,9 +103,9 @@ class DiceStage(context: Context, root: ViewGroup, window: Window?, private val 
         private fun plate(c: Canvas, f: Fight, t: StaticLayout) {
             // The words keep their size; the pieces and the number give way when three lines need the room.
             val at = height * die.startAt; val away = die.dieRadius * 1.5f; val free = (if (far) height - (at + away + U.px(40)) else at - away - U.px(50)) - U.px(30)
-            val small = ((free - t.height - U.px(34)) / U.px(400)).coerceIn(0.5f, 1f)
+            val small = if (low) 0.8f else ((free - t.height - U.px(34)) / U.px(400)).coerceIn(0.5f, 1f)
             val s = U.px(210) * small; val big = U.px(190) * small; val h = s + U.px(24) + big + U.px(10) + t.height
-            val y = if (far) height * die.startAt + die.dieRadius * 1.5f + U.px(40) else height * die.startAt - die.dieRadius * 1.5f - h - U.px(50)
+            val y = beside(h, if (far) height * die.startAt + die.dieRadius * 1.5f + U.px(40) else height * die.startAt - die.dieRadius * 1.5f - h - U.px(50))
             val mid = width / 2f
             shape.color = 0x2EFFF4DC
             c.drawRoundRect(RectF(mid - U.px(320), y - U.px(20), mid + U.px(320), y + s + U.px(20)), U.px(40), U.px(40), shape)
@@ -124,11 +132,11 @@ class DiceStage(context: Context, root: ViewGroup, window: Window?, private val 
             val k = ((System.currentTimeMillis() - born) / 220f).coerceIn(0f, 1f)
             val color = if (fight!!.good(n)) io.github.excusemi.dungeonchess.Meaning.GOOD.screen else io.github.excusemi.dungeonchess.Meaning.DANGER.screen
             val size = U.px(180); val word = U.fit(context, verdict, U.px(190), w); val h = size + word
-            val dice = listOfNotNull(a, die.second?.diePoint())
+            val dice = listOf(a) + die.others.map { it.diePoint() }
             fun open(top: Float, r: Float) = dice.all { top + h < it.y - r || top > it.y + r }
             val near = if (a.y > height / 2f) a.y - die.dieRadius * 1.25f - U.px(20) - h else a.y + die.dieRadius * 1.25f + U.px(20)
             // Two dice: the free place nearest to the middle.
-            val y = if (dice.size == 1) near else { val n = 24; val room = height - h - U.px(60)
+            val y = if (low) beside(h, 0f) else if (dice.size == 1) near else { val n = 24; val room = height - h - U.px(60)
                 (0..n).map { U.px(30) + room * it / n }.sortedBy { kotlin.math.abs(it + h / 2 - height / 2f) }.let { l -> l.firstOrNull { open(it, die.dieRadius * 1.2f) } ?: near } }
             box.set(U.px(40), y, U.px(40) + w, y + h)
             fun words(top: Float) {
@@ -171,7 +179,7 @@ class DiceStage(context: Context, root: ViewGroup, window: Window?, private val 
                 val more = if (odds.isEmpty()) 0f else U.px(18) + ROW * odds.size; val h = t.height + more
                 val up = height * die.startAt - die.dieRadius * 1.5f - h - U.px(50)
                 // Maia's die lies at the far end: no room above it for the rows.
-                val y = if (odds.isNotEmpty() && up < back + U.px(10)) height * die.startAt + die.dieRadius * 1.5f + U.px(40) else up
+                val y = if (low) beside(h, 0f) else if (odds.isNotEmpty() && up < back + U.px(10)) height * die.startAt + die.dieRadius * 1.5f + U.px(40) else up
                 iron(c, t, y)
                 rows(c, U.px(80), y + t.height + U.px(18), width - U.px(160))
                 box.set(U.px(40), y, U.px(40) + w, y + h)
@@ -183,7 +191,7 @@ class DiceStage(context: Context, root: ViewGroup, window: Window?, private val 
             if (odds.isNotEmpty()) {
                 // The number left, what each number does right, the verdict under both.
                 val tall = ROW * odds.size.coerceAtLeast(4); val h = tall + U.px(12) + t.height
-                val y = (if (a.y > height / 2f) a.y - die.dieRadius * 1.25f - U.px(16) - h else a.y + die.dieRadius * 1.25f + U.px(16)).coerceIn(U.px(10), (height - h - U.px(10)).coerceAtLeast(U.px(10)))
+                val y = between(h) ?: if (low) beside(h, 0f) else (if (a.y > height / 2f) a.y - die.dieRadius * 1.25f - U.px(16) - h else a.y + die.dieRadius * 1.25f + U.px(16)).coerceIn(U.px(10), (height - h - U.px(10)).coerceAtLeast(U.px(10)))
                 box.set(U.px(20), y, width - U.px(20), y + h)
                 U.display(c, context, "$n", U.px(125), y + tall / 2, U.px(170) * (0.6f + 0.4f * k), if (n == 1) io.github.excusemi.dungeonchess.Meaning.DANGER.screen else 0xFFF2CF7A.toInt())
                 rows(c, U.px(230), y + (tall - ROW * odds.size) / 2, width - U.px(250))
@@ -193,7 +201,7 @@ class DiceStage(context: Context, root: ViewGroup, window: Window?, private val 
             }
             val size = U.px(200); val h = size + U.px(16) + t.height
             // Above the die when it lies in the lower half, else below it: never under it.
-            val y = if (a.y > height / 2f) a.y - die.dieRadius * 1.25f - U.px(20) - h else a.y + die.dieRadius * 1.25f + U.px(20)
+            val y = between(h) ?: beside(h, if (a.y > height / 2f) a.y - die.dieRadius * 1.25f - U.px(20) - h else a.y + die.dieRadius * 1.25f + U.px(20))
             box.set(U.px(40), y, U.px(40) + w, y + h)
             U.display(c, context, "$n", width / 2f, y + size / 2, size * (0.6f + 0.4f * k), if (n == 1) io.github.excusemi.dungeonchess.Meaning.DANGER.screen else 0xFFF2CF7A.toInt())
             iron(c, t, y + size + U.px(16))
@@ -228,7 +236,7 @@ abstract class BareTable(context: Context, protected val root: ViewGroup, privat
         if (boss != null) { picture = TableView.load(context, boss.picture); main.postDelayed({ if (!gone) hideTable() }, 200); return }
         w ?: return
         // One frame from the screen, small (it is dark anyway).
-        val all = w.decorView.width; val col = io.github.excusemi.dungeonchess.Look.column(context).coerceAtMost(all); val b = Bitmap.createBitmap((col / 3).coerceAtLeast(1), (w.decorView.height / 3).coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        val all = w.decorView.width; val col = io.github.excusemi.dungeonchess.Look.span(context, all); val b = Bitmap.createBitmap((col / 3).coerceAtLeast(1), (w.decorView.height / 3).coerceAtLeast(1), Bitmap.Config.ARGB_8888)
         runCatching {
             PixelCopy.request(w, android.graphics.Rect((all - col) / 2, 0, (all + col) / 2, w.decorView.height), b, { r ->
                 if (r == PixelCopy.SUCCESS && !gone) { picture = b; invalidate(); main.postDelayed({ if (!gone) hideTable() }, 220) }

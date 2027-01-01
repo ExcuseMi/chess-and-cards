@@ -132,7 +132,7 @@ class FxSlots(
     /** What a card costs and why it cannot be played now. */
     val cardLines: (PieceColor, CardType) -> String = { _, _ -> "" },
     /** What a card does, in a few words. */
-    val cardHelp: (CardType, Boolean) -> String = { _, _ -> "" },
+    val cardHelp: (CardType, Boolean, Int) -> String = { _, _, _ -> "" },
     /** Each player's fire bowl; [burn] throws a card in (false: it says why not), [fireKey] is the key for it in the card zoom and whether it burns now. */
     val fires: Map<PieceColor, io.github.excusemi.dungeonchess.fx.ui21.FireBowl> = emptyMap(),
     val burn: (PieceColor, CardType) -> Boolean = { _, _ -> false },
@@ -169,7 +169,10 @@ class FxSlots(
  */
 /** One due throw: the plain [line] above the die and what a number gives, shown next to it. */
 /** Battle: [fight] shows both pieces and the number to throw; [thrown] when the die leaves the hand. */
-class Throw(val line: Msg, val card: CardType? = null, val fight: Fight? = null, val thrown: () -> Unit = {}, /** More lines under [line]. */ val extra: List<Msg> = emptyList(), /** The number is known: the same throw as before a take-back. */ val forced: Int? = null, /** What the numbers do, from low to high: shown under the line, the thrown one lit at rest. */ val odds: List<Pair<IntRange, Msg>> = emptyList(), val outcome: (Int) -> Msg)
+class Throw(val line: Msg, val card: CardType? = null, val fight: Fight? = null, val thrown: () -> Unit = {}, /** More lines under [line]. */ val extra: List<Msg> = emptyList(), /** The numbers are known: the same throw as before a take-back, or an upgraded card's 2 or 3 dice that roll together. */ val rolls: List<Int> = emptyList(), /** What the numbers do, from low to high: shown under the line, the thrown one lit at rest. */ val odds: List<Pair<IntRange, Msg>> = emptyList(), val outcome: (Int) -> Msg) {
+    /** The number that counts, when it is known: the highest. */
+    val forced: Int? get() = rolls.maxOrNull()
+}
 
 /** A Duel on the table: the challenger (0) throws first, then the other (1). [auto]: thrown for the boss. [already]: dice that lay there before the game was left. */
 class DuelThrow(val fight: Fight, val sides: List<PieceColor>, val auto: List<Boolean>, val already: Int, /** This die leaves the hand. */ val thrown: (Int) -> Unit, /** This one is next. */ val turn: (Int) -> Unit, /** The end, as the player of that side reads it. */ val outcome: (PieceColor) -> Msg)
@@ -183,6 +186,8 @@ interface GameFx {
     /** Shows [side]'s hand; [onPlay] gets the index of a card dropped in the middle and says whether the game took it. */
     /** [mana] of [manaMax] crystals; cards costing more are dimmed and refuse the drag. So are [blocked] ones, which would do nothing now. */
     fun showHand(side: PieceColor, cards: List<CardType>, playable: Boolean, mana: Int, manaMax: Int, blocked: Set<CardType> = emptySet(), onPlay: (Int) -> Boolean)
+    /** How strong [side]'s cards are, for the next [showHand] and all that is drawn of them: 2 or 3, a plain card is not here. */
+    fun versions(side: PieceColor, of: Map<CardType, Int>) {}
     /** Throws the d20 over the whole screen. [auto]: thrown for the player (Maia). [onResult] when it lies still. */
     fun showDice(side: PieceColor, auto: Boolean, t: Throw, onResult: (Int) -> Unit)
     /** Both sides of a Duel throw, one after the other; [done] when both numbers lie there. */

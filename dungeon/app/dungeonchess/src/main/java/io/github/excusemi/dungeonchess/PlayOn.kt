@@ -16,7 +16,7 @@ class PlayOn(val old: GameSetup, val fen: String, val plies: Int, val state: JSO
     /** As it was in that game; the opponent, the sides and the players can be changed from here. */
     fun choices(): NewGame { val a = was(me); val b = was(me.opposite); val cards = old.mode == Mode.ALLIES
         return NewGame(two = old.twoHumans, name1 = a.name, who1 = a.who, name2 = if (old.twoHumans) b.name else "", who2 = if (old.twoHumans) b.who else "", side = if (me == PieceColor.WHITE) Side.WHITE else Side.BLACK,
-            level = if (old.twoHumans) GameSetup.ELO_MIN else b.elo, help = if (cards) HelpChoice.ALLIES else HelpChoice.NONE, clock = old.clock, clockMinutes = old.clockMinutes, blackSeat = old.blackSeat, board = old.board, botSpeed = old.botSpeed, bar = a.help.eval,
+            level = if (old.twoHumans) GameSetup.ELO_MIN else b.elo, help = if (cards) HelpChoice.ALLIES else HelpChoice.NONE, clock = old.clock, clockMinutes = old.minutes(me == PieceColor.WHITE), clockOther = if (old.clockBlack == 0) 0 else old.minutes(me != PieceColor.WHITE), clockBonus = old.clockBonus, blackSeat = old.blackSeat, board = old.board, botSpeed = old.botSpeed, bar = a.help.eval,
             amount1 = if (a.help.cards || !old.twoHumans) Amount.ON else Amount.NONE, amount2 = if (b.help.cards || !old.twoHumans) Amount.ON else Amount.NONE) }
 
     /** Who sits there with these choices: the same animal as in that game while the level is the same, also one that left the list since. */
@@ -42,9 +42,9 @@ class PlayOn(val old: GameSetup, val fen: String, val plies: Int, val state: JSO
     /** The practice game for these choices. */
     fun setup(n: NewGame, rules: Rules): GameSetup {
         val s = n.copy(side = if (white(n)) Side.WHITE else Side.BLACK).build(rules); val from = hands(n)
-        fun one(c: PieceColor): PlayerSetup { val p = s[c == PieceColor.WHITE]; val o = from[c]?.let(::was)?.help ?: return p
+        fun one(c: PieceColor): PlayerSetup { val p = s[c == PieceColor.WHITE]; val w = from[c]?.let(::was) ?: return p; val o = w.help
             // His cards keep the rules they had: how many, how often, how many gems.
-            return if (p.kind != PlayerKind.HUMAN || old.mode != Mode.ALLIES) p else p.copy(help = (if (o.cards) rules.allies(Amount.ON).withCardsOf(o) else rules.allies(Amount.NONE)).copy(eval = p.help.eval)) }
+            return if (p.kind != PlayerKind.HUMAN || old.mode != Mode.ALLIES) p else p.copy(help = (if (o.cards) rules.allies(Amount.ON).withCardsOf(o) else rules.allies(Amount.NONE)).copy(eval = p.help.eval), versions = w.versions) }
         return s.copy(white = one(PieceColor.WHITE), black = one(PieceColor.BLACK), practice = true, random = false)
             .let { if (n.two || boss(n) != old.boss || n.level != bot?.elo) it else it.copy(foe = old.foe, first = old.first) }.capped()
     }
@@ -86,7 +86,7 @@ class PlayOn(val old: GameSetup, val fen: String, val plies: Int, val state: JSO
         private val OVER = setOf(Ev.CHECKMATE, Ev.STALEMATE, Ev.DRAW_MATERIAL, Ev.DRAW_REPETITION, Ev.DRAW_50, Ev.TIMEOUT)
 
         /** From position [n] of game [r] with the [lines] of its tape. */
-        fun of(r: Replay, lines: List<JSONObject>, n: Int, me: PieceColor): PlayOn { val fen = r.positions[n].fen; return PlayOn(r.setup, fen, r.from + n, moment(r, lines, n), me) }
+        fun of(r: Replay, lines: List<JSONObject>, n: Int, me: PieceColor): PlayOn { val fen = r.positions[n].fen; return PlayOn(r.setupAt(n), fen, r.from + n, moment(r, lines, n), me) }
         fun open(dir: File, r: Replay, n: Int, me: PieceColor): PlayOn = of(r, runCatching { Tape.read(dir, r.info.getString("id")) }.getOrDefault(emptyList()), n, me)
         /** Practice game [id] from its own beginning once more, with the moment it began with. */
         fun again(dir: File, id: String): PlayOn? { val r = Replay.open(dir, id) ?: return null; val me = if (r.setup.white.kind == PlayerKind.HUMAN && (!r.setup.twoHumans || r.setup.white.slot == 1)) PieceColor.WHITE else PieceColor.BLACK; return open(dir, r, 0, me) }
@@ -104,7 +104,7 @@ class PlayOn(val old: GameSetup, val fen: String, val plies: Int, val state: JSO
         }
         /** Two moves that were made on the board as one: the moment before them, with those moves counted. */
         private fun later(s: JSONObject, k: Int, r: Replay, n: Int): JSONObject = JSONObject(s.toString()).also { o ->
-            for (i in k - r.from until n) o.optJSONObject(r.positions[i].sideToMove.name)?.let { b -> b.put("moves", b.optInt("moves") + 1); for (x in listOf("burnt", "gemmed", "pouched", "foxEnd", "regrow", "burntAt")) if (b.has(x)) b.put(x, b.optInt(x) - 1) }
+            for (i in k - r.from until n) o.optJSONObject(r.positions[i].sideToMove.name)?.let { b -> b.put("moves", b.optInt("moves") + 1); for (x in listOf("burnt", "gemmed", "pouched", "foxEnd", "regrow", "burntAt")) if (b.has(x)) b.put(x, b.optInt(x) - 1); b.optJSONObject("runs")?.let { l -> for (x in l.keys().asSequence().toList()) l.put(x, l.optInt(x) - 1) } }
             for (c in PieceColor.entries) o.optJSONObject(c.name)?.remove("taken"); o.remove("prey") }
     }
 }

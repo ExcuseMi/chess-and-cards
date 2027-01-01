@@ -12,7 +12,9 @@ data class Person(val id: String, val name: String, val pic: String,
     /** His last opponent, side and help ([NewGame.own]); null: nothing chosen yet. */
     val choices: JSONObject? = null,
     /** Language, brightness and sound as he left them ([Device]). */
-    val device: JSONObject? = null)
+    val device: JSONObject? = null,
+    /** How strong he is, said by hand; null: the app finds out ([Known]). */
+    val level: Int? = null)
 
 /** The players of this device, at most [MAX]. A guest is nobody: the id is empty and nothing is kept. */
 class Players(text: String? = null) {
@@ -24,12 +26,12 @@ class Players(text: String? = null) {
         runCatching { JSONObject(text ?: "{}") }.getOrNull()?.let { o ->
             asked = o.optBoolean("asked")
             o.optJSONArray("list")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let { p -> val id = p.optString("id")
-                if (id.isNotEmpty()) all[id] = Person(id, p.optString("name"), p.optString("pic"), p.optJSONObject("choices"), p.optJSONObject("device")) } }
+                if (id.isNotEmpty()) all[id] = Person(id, p.optString("name"), p.optString("pic"), p.optJSONObject("choices"), p.optJSONObject("device"), if (p.has("level")) p.optInt("level") else null) } }
         }
     }
 
     fun json(): JSONObject = JSONObject().put("asked", asked).put("list", JSONArray(all.values.map { p ->
-        JSONObject().put("id", p.id).put("name", p.name).put("pic", p.pic).also { o -> p.choices?.let { o.put("choices", it) }; p.device?.let { o.put("device", it) } } }))
+        JSONObject().put("id", p.id).put("name", p.name).put("pic", p.pic).also { o -> p.choices?.let { o.put("choices", it) }; p.device?.let { o.put("device", it) }; p.level?.let { o.put("level", it) } } }))
 
     val list: List<Person> get() = all.values.toList()
     val full get() = all.size >= MAX
@@ -74,7 +76,7 @@ class Players(text: String? = null) {
             prefs(c).edit().putString("players", p.json().toString()).putString("ratings", r.json().toString()).commit()
             return p
         }
-        @Synchronized fun save(c: Context, p: Players) { prefs(c).edit().putString("players", p.json().toString()).commit() }
+        @Synchronized fun save(c: Context, p: Players) { prefs(c).edit().putString("players", p.json().toString()).apply() }
 
         /** The old numbers without a name are [id]'s; [old]: the kinds of game where they replace his own. A game that waits without a name goes along. */
         @Synchronized fun claim(c: Context, id: String, old: Set<Mode>) {
@@ -84,9 +86,9 @@ class Players(text: String? = null) {
         }
         /** Everything of [id] goes: his numbers, his choices and the game that waits. */
         @Synchronized fun drop(c: Context, id: String) {
-            Ratings.load(c).let { it.reset(id); Ratings.save(c, it) }
+            Ratings.load(c).let { it.reset(id); Ratings.save(c, it) }; Levels.load(c).let { it.drop(id); Levels.save(c, it) }; Pairs.load(c).let { it.drop(id); Pairs.save(c, it) }
             load(c).let { it.remove(id); save(c, it) }
-            First.prefs(c).edit().remove("stage_$id").remove("games_$id").apply(); Saved.drop(c, id); PastBook.open(c).drop(id)
+            First.prefs(c).edit().remove("stage_$id").remove("games_$id").apply(); Saved.drop(c, id); PastBook.open(c).drop(id); FactBook.open(c).drop(id)
         }
     }
 }
@@ -95,6 +97,11 @@ class Players(text: String? = null) {
 object First {
     fun prefs(c: Context): SharedPreferences = c.getSharedPreferences("first", Context.MODE_PRIVATE)
     fun key(s: GameSetup, white: Boolean) = s[white].who.ifEmpty { if (white) "seat_white" else "seat_black" }
+    /** The line [key] of "ui.first" for pieces that are moved on the [screen], not lifted; null: nothing to say there. */
+    fun line(key: String, screen: Boolean): String? = if (!screen) key else when (key) { "lift", "targets", "danger" -> key + "_screen"; "bot" -> null; else -> key }
+    /** A phone, the very first start: the game waits until it is known where it is played ([BoardChoice]). */
+    fun waits(c: Context) = prefs(c).getBoolean("waits", false)
+    fun waits(c: Context, on: Boolean) = prefs(c).edit().putBoolean("waits", on).apply()
     /** [id] has not seen it yet. */
     fun fresh(c: Context, id: String) = prefs(c).edit().putInt("stage_$id", 0).putInt("games_$id", 0).apply()
     /** [id] is the one who played here without a name. */

@@ -45,7 +45,7 @@ class MsgTextTest {
         val src = File("src/main/java").walk().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
         val filled = Regex("R\\.string\\.([a-z_]+)(?:, [^,\n]*pair == true\\))?, (?:nameOf|setup\\.nameOf|who)\\(").findAll(src).map { it.groupValues[1] }.toSet()
         // tip_lead_other: only for the other player, the player himself reads tip_lead_you.
-        assertEquals(setOf("vs", "tip_lead_other"), filled)
+        assertEquals(setOf("vs", "tip_lead_other", "clock_of"), filled)
     }
 
     /** The sounds of the app come with plain words. */
@@ -114,7 +114,7 @@ class MsgTextTest {
         val start = ChessPosition.fromFen("1k1B1b1r/1p3ppp/p7/8/3PRnq1/Q2P4/PP4PP/6K1 w - - 0 1"); val uci = "a3d6"
         assertEquals(Tactics.Threat('b', "f8", 'Q', "d6"), Tactics.threat(start, start.move(uci)!!))
         val (s, msg) = warn(start.fen, uci)
-        assertEquals("De loper van Zwart kan je dame pakken. Zeker weten?", read("nl", msg)); assertEquals("Black's bishop can take your queen. Sure?", read("en", msg))
+        assertEquals("De loper van Zwart kan je dame pakken.", read("nl", msg)); assertEquals("Black's bishop can take your queen.", read("en", msg))
         assertTrue(s.dg.guardPrompt)
         assertEquals(mapOf("d6" to Colors.GUARD, "f8" to Colors.ATTACKER), lit(s).filterKeys { it in setOf("d6", "f8") })
         assertEquals("only these and her check", setOf("d6", "f8", "b8"), lit(s).keys)
@@ -122,8 +122,8 @@ class MsgTextTest {
 
     @Test fun aQueenThatTookAKnightFirst() {
         val (_, msg) = warn("3r2k1/5ppp/8/3n4/8/8/3Q1PPP/6K1 w - - 0 1", "d2d5")
-        assertEquals("De toren van Zwart kan je dame pakken. Je wint wel een paard. Zeker weten?", read("nl", msg))
-        assertEquals("Black's rook can take your queen. You do win a knight. Sure?", read("en", msg))
+        assertEquals("De toren van Zwart kan je dame pakken. Je wint wel een paard.", read("nl", msg))
+        assertEquals("Black's rook can take your queen. You do win a knight.", read("en", msg))
     }
 
     @Test fun aForkNamesThePieceThatFalls() {
@@ -131,7 +131,7 @@ class MsgTextTest {
         val p = ChessPosition.fromFen("6k1/5ppp/8/8/3Q4/8/P1n2PPP/R5K1 w - - 0 1")
         assertEquals(Tactics.Threat('n', "c2", 'Q', "d4"), Tactics.threat(p, p.move("h2h3")!!))
         val (s, msg) = warn(p.fen, "h2h3")
-        assertEquals("Het paard van Zwart kan je dame pakken. Zeker weten?", read("nl", msg)); assertEquals(Colors.ATTACKER, lit(s)["c2"]); assertEquals(Colors.GUARD, lit(s)["d4"])
+        assertEquals("Het paard van Zwart kan je dame pakken.", read("nl", msg)); assertEquals(Colors.ATTACKER, lit(s)["c2"]); assertEquals(Colors.GUARD, lit(s)["d4"])
     }
 
     @Test fun aMateSaysMate() = assertEquals("guard_mate", warn("rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2", "g2g4").second.key)
@@ -147,7 +147,7 @@ class MsgTextTest {
         assertEquals(1, Tactics.blunderLoss(p, m, 1)); assertEquals("f5", Tactics.threat(p, m)!!.to)
         val t = Tactics.realThreat(p, m); assertEquals(Tactics.Threat('n', "f6", 'P', "d5", "f5"), t)
         val msg = Msg("guard_black_after", "piece_n", "piece_p", "piece_the_n", "f5", "d5")
-        assertEquals("Na de ruil op F5 kan het paard van Zwart je pion op D5 pakken. Zeker weten?", read("nl", msg)); assertEquals("After the trade on F5, Black's knight can take your pawn on D5. Sure?", read("en", msg))
+        assertEquals("Na de ruil op F5 kan het paard van Zwart je pion op D5 pakken.", read("nl", msg)); assertEquals("After the trade on F5, Black's knight can take your pawn on D5.", read("en", msg))
         // With the pawn covered the same move costs nothing.
         val q = ChessPosition.fromFen("3qr1k1/3b1pp1/3p1n1p/3P4/2P1p1P1/4B1NP/5P2/6K1 w - - 0 1"); assertEquals(0, Tactics.blunderLoss(q, q.move("g3f5")!!, 1))
     }
@@ -156,7 +156,7 @@ class MsgTextTest {
     @Test fun theOwnersKnight() {
         val p = ChessPosition.fromFen("r1q1r1k1/1p1b1pp1/p2p1n1p/3P4/2P1p1P1/1P2B1NP/P1PQ1P2/R3K2R w KQ - 0 17"); val m = p.move("g3f5")!!
         assertEquals(1, Tactics.blunderLoss(p, m, 1)); assertEquals(Tactics.Threat('b', "d7", 'N', "f5"), Tactics.realThreat(p, m))
-        assertEquals("Bij de ruil op F5 verlies je een pion. Zeker weten?", read("nl", Msg("guard_pawn", "f5"))); assertEquals("You lose a pawn in the trade on F5. Sure?", read("en", Msg("guard_pawn", "f5")))
+        assertEquals("Bij de ruil op F5 verlies je een pion.", read("nl", Msg("guard_pawn", "f5"))); assertEquals("You lose a pawn in the trade on F5.", read("en", Msg("guard_pawn", "f5")))
     }
 
     @Test fun notACaptureIsGeneral() {
@@ -165,7 +165,7 @@ class MsgTextTest {
         val t = Tactics.threat(p, p.move("h2h3")!!)
         assertTrue("$t", t == null || t.piece == 'B')
         assertNull(Tactics.threat(ChessPosition.fromFen("6k1/5ppp/8/8/8/8/p4PPP/6K1 w - - 0 1"), ChessPosition.fromFen("6k1/5ppp/8/8/8/8/p4PPP/6K1 w - - 0 1").move("h2h3")!!))
-        check(Msg("guard_loses"))
+        check(Msg("guard_loses")); check(Msg("loose_none_back")); for (g in 1..3) { check(Msg("guard_worse_$g")); check(Msg("guard_grade_$g", Msg("guard_loses"))) }
     }
 
     /** A piece right after "Stekels!" begins a sentence too. */

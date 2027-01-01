@@ -59,6 +59,7 @@ class Sheets(private val a: AppCompatActivity, private val below: () -> Unit) {
      * Every key closes it first. [angle]: turned to who asked. [onClose] also runs when it is closed without a choice.
      */
     fun dialog(host: FrameLayout, title: String?, line: String?, keys: List<Choice>, angle: Int = 0, body: View? = null, bodyHeight: Int = 0, high: Boolean = false, onClose: () -> Unit = {}): View {
+        val low = Look.low(a)
         val dim = FrameLayout(a).apply { setBackgroundColor(0xD006040C.toInt()); isClickable = true }
         val root: View = if (angle != 0) RotateLayout(a, angle).apply { addView(dim, FrameLayout.LayoutParams(-1, -1)) } else dim
         fun shut() { close(root); onClose() }
@@ -68,11 +69,12 @@ class Sheets(private val a: AppCompatActivity, private val below: () -> Unit) {
         }
         if (title != null) col.addView(Engraved(a, title.uppercase(), 50f, io.github.excusemi.dungeonchess.fx.ui21.Painted.CREAM), LinearLayout.LayoutParams(-1, U.ipx(76)))
         if (line != null) col.addView(kitText(a, U.px(36), U.BONE, true).apply { text = line; gravity = Gravity.CENTER; setPadding(0, U.ipx(14), 0, U.ipx(10)) }, LinearLayout.LayoutParams(-1, -2))
-        if (body != null) col.addView(body, LinearLayout.LayoutParams(-1, if (bodyHeight > 0) U.ipx(bodyHeight) else -2).apply { topMargin = U.ipx(12) })
+        if (body != null) col.addView(body, LinearLayout.LayoutParams(-1, if (bodyHeight > 0) U.ipx(if (low && body is android.widget.ScrollView) minOf(bodyHeight, 400) else bodyHeight) else -2).apply { topMargin = U.ipx(12) })
         for (k in keys) col.addView(Key(a, k.kind, k.label, labelSize = 44f).apply { contentDescription = k.desc; setOnClickListener { shut(); k.go() } },
             LinearLayout.LayoutParams(-1, U.ipx(108)).apply { topMargin = U.ipx(18) })
         // Clear of the back key; higher when the keyboard comes.
-        dim.addView(col, FrameLayout.LayoutParams(U.ipx(680), -2, if (high) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.CENTER).apply { topMargin = U.ipx(if (high) 150 else 0) })
+        // Higher than a low screen: it scrolls.
+        dim.addView(if (low) android.widget.ScrollView(a).apply { isVerticalScrollBarEnabled = false; addView(col) } else col, FrameLayout.LayoutParams(U.ipx(680), -2, if (high) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.CENTER).apply { topMargin = U.ipx(if (high && !low) 150 else 0) })
         dim.setOnClickListener { shut() }
         BackKey.add(dim) { back() }
         host.addView(root, FrameLayout.LayoutParams(-1, -1))

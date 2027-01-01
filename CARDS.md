@@ -1,6 +1,6 @@
 # The cards
 
-Sixteen cards for Card Chess. None of them changes the rules of chess. You pay with gems, which you earn while you play. The blue stone on a card shows its price.
+Seventeen cards for Card Chess. None of them changes the rules of chess. You pay with gems, which you earn while you play. The blue stone on a card shows its price.
 
 [Back to the front page](README.md)
 
@@ -12,7 +12,7 @@ See more before you move.
 |---|---|---|---|
 | <img src="pictures/cards/spy.webp" width="150" alt="Spy"> | **Spy** | 2 | You see the move your opponent wants to play next. They really play it, unless you stop them. |
 | <img src="pictures/cards/crystal_ball.webp" width="150" alt="Crystal Ball"> | **Crystal Ball** | 2 | Try a move and see the answer. Then play it, or take it back. |
-| <img src="pictures/cards/loose_pieces.webp" width="150" alt="Loose Pieces"> | **Loose Pieces** | 1 | Red: your pieces that nobody protects. Orange: protected, but you lose the trade. Green: pieces that you can take. |
+| <img src="pictures/cards/loose_pieces.webp" width="150" alt="Loose Pieces"> | **Loose Pieces** | 1 | Red: your pieces that you can lose. Orange: protected, but you lose the trade. Green: pieces that you can win, now or in a few moves. When nothing is loose, the gem comes back. |
 
 ## Help with your move
 
@@ -46,6 +46,31 @@ Gems pay for your cards.
 | <img src="pictures/cards/bigger_pouch.webp" width="150" alt="Bigger Pouch"> | **Bigger Pouch** | all your gems | Room for one more gem, up to 10. Every second turn you get an extra gem. |
 | <img src="pictures/cards/double_or_nothing.webp" width="150" alt="Double or Nothing"> | **Double or Nothing** | 1 or 2 as a stake | Roll the die. 1 to 9: gone. 10 to 19: doubled. 20: tripled. |
 | <img src="pictures/cards/pick_a_card.webp" width="150" alt="Pick a Card"> | **Pick a Card** | 1 | Three cards lie on the table. Choose one, it comes into your hand. |
+
+## Stronger cards
+
+| | Card | Gems | What it does |
+|---|---|---|---|
+| <img src="pictures/cards/upgrade.webp" width="150" alt="Upgrade"> | **Upgrade** | 3 | Choose a card in your hand. It goes through the fire and comes back stronger, for the rest of this game. |
+
+Every other card has three versions: normal, + and ++. When a weaker player meets a stronger one, some or all of their cards start stronger. The Upgrade card is then left out.
+
+| Card | Normal | + | ++ |
+|---|---|---|---|
+| Spy | next move | next 2 | next 3 |
+| Crystal Ball | try 1 move | 3 | 5 |
+| Loose Pieces | this turn | 3 turns | 6 turns |
+| True Colors | 1 turn | 2 turns | 3 turns |
+| Advisor, Shield, Double or Nothing, Hourglass | 1 die | 2 dice, the best counts | 3 dice |
+| Three Choices | 2 gems | the worst wrong frog hops away | the same, for 1 gem |
+| Second Opinion | take back once | twice | three times |
+| Ambush | 3 gems | 2 gems | 1 gem |
+| Marching Orders, Payday | 3 turns | 5 turns | 8 turns |
+| Treasure Chest | 2 extra gems | 3, what does not fit is lost | 4, what does not fit is lost |
+| Bigger Pouch | room for 1 more | 2 more | 3 more |
+| Pick a Card | 1 of 3 | 2 of 3 | all 3 |
+
+The + and ++ Shield also warn you before small mistakes, and the hints of stronger cards look deeper.
 
 ## With a clock
 

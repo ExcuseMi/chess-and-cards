@@ -485,7 +485,7 @@
     "id": "first_strike",
     "title": "De eerste klap",
     "text": "Sla als eerste iets in dit spel.",
-    "check": "De eerste slagzet van de partij wordt door deze speler gedaan.",
+    "check": "De eerste slagzet van het spel wordt door deze speler gedaan.",
     "rule": {
      "goal": "do",
      "event": "first_blood"
@@ -686,7 +686,7 @@
     "id": "sleeping_queen",
     "title": "Slapende dame",
     "text": "Win zonder je dame te zetten voor zet 15.",
-    "check": "De speler doet geen damezet in zijn eerste 14 zetten, en wint de partij.",
+    "check": "De speler doet geen damezet in zijn eerste 14 zetten, en wint het spel.",
     "rule": {
      "goal": "avoid",
      "event": "move",
@@ -735,7 +735,7 @@
     "id": "no_castle_win",
     "title": "Koning zonder huis",
     "text": "Win zonder rokade.",
-    "check": "De speler rokeert nooit, en wint de partij.",
+    "check": "De speler rokeert nooit, en wint het spel.",
     "rule": {
      "goal": "avoid",
      "event": "castle",
@@ -779,7 +779,7 @@
     "id": "gentle_queen",
     "title": "Zachte reus",
     "text": "Sla het hele spel lang niets met je dame.",
-    "check": "De speler slaat de hele partij niets met een dame (gecontroleerd op het einde).",
+    "check": "De speler slaat het hele spel niets met een dame (gecontroleerd op het einde).",
     "rule": {
      "goal": "avoid",
      "event": "capture",
@@ -822,7 +822,7 @@
     "id": "before_bedtime",
     "title": "Voor bedtijd",
     "text": "Win binnen 40 zetten.",
-    "check": "De speler wint en de partij eindigt ten laatste op zijn veertigste zet.",
+    "check": "De speler wint en het spel eindigt ten laatste op zijn veertigste zet.",
     "rule": {
      "goal": "do",
      "event": "game_end",
@@ -1263,7 +1263,7 @@
    "previous": "Terug",
    "rematch": "Nog een keer",
    "rematch_swap": "Kleuren wisselen",
-   "export_pgn": "Partij bewaren (PGN)",
+   "export_pgn": "Spel bewaren (PGN)",
    "share_log": "Log delen",
    "home": "Terug naar het begin"
   },
@@ -1322,7 +1322,7 @@
    "save_failed": "Het spel kon niet bewaard worden.",
    "restore_failed": "Het bewaarde spel kon niet geopend worden.",
    "position_mismatch": "De stukken kloppen niet met het spel. Zet ze zoals de lichtjes tonen.",
-   "export_failed": "De partij kon niet geëxporteerd worden.",
+   "export_failed": "Het spel kon niet geëxporteerd worden.",
    "unknown": "Er ging iets mis in de kerker. Probeer het nog eens."
   },
   "first": {
@@ -1338,6 +1338,9 @@
    "tip": "Groen: dat is de tip.",
    "danger": "Ik voel gevaar. Welk stuk? Til het op.",
    "mission": "Een opdracht voor jou.",
+   "lift_screen": "Tik op een stuk.",
+   "targets_screen": "Witte velden: daar mag het heen.",
+   "danger_screen": "Ik voel gevaar. Welk stuk? Tik erop.",
    "eval": "Deze balk zegt wie beter staat."
   }
  },

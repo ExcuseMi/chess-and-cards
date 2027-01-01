@@ -24,8 +24,8 @@ object AutoThrow {
     private var last: Style? = null
     @Synchronized fun next(random: Random): Style = Style.entries.filter { it != last }.random(random).also { last = it }
 
-    /** The die lies at [x], [y], turned [q]. [clear]: where another die comes to rest. */
-    fun plan(style: Style, x: Double, y: Double, q: Quat, table: Table, random: Random, forced: Int? = null, clear: Pair<Double, Double>? = null, /** No longer than this over the choice. */ most: Long = Long.MAX_VALUE): ThrowPlan {
+    /** The die lies at [x], [y], turned [q]. [clear]: where other dice come to rest. */
+    fun plan(style: Style, x: Double, y: Double, q: Quat, table: Table, random: Random, forced: Int? = null, clear: List<Pair<Double, Double>> = emptyList(), /** No longer than this over the choice. */ most: Long = Long.MAX_VALUE): ThrowPlan {
         val from = System.nanoTime()
         var best: ThrowPlan? = null; var least = Double.MAX_VALUE; var k = 0
         // The way it goes stays the same over the tries, so none of them is a rare one.
@@ -54,7 +54,7 @@ object AutoThrow {
     }
 
     /** How far [p] is from what its way should look like; 0 is right. About time and place only. */
-    private fun cost(s: Style, p: ThrowPlan, t: Table, clear: Pair<Double, Double>?): Double {
+    private fun cost(s: Style, p: ThrowPlan, t: Table, clear: List<Pair<Double, Double>>): Double {
         val r = t.radius; val sec = p.durationSeconds; val end = p.frames.last(); val tips = p.impacts.filter { it.tip }
         var c = 2 * max(0.0, SHORT - sec) + 2 * max(0.0, sec - LONG) + (if (p.settledNaturally) 0.0 else 9.0)
         // The end is one slow tip: it hangs on an edge for a moment and falls over.
@@ -75,7 +75,7 @@ object AutoThrow {
             Style.CURVE -> 0.2 * walls
             Style.DROP -> 0.2 * walls + (if (p.impacts.count { it.floor && !it.tip } >= 2) 0.0 else 0.5)
         }
-        if (clear != null) c += max(0.0, 2.7 - kotlin.math.hypot(end.x - clear.first, end.y - clear.second) / r)
+        for (o in clear) c += max(0.0, 2.7 - kotlin.math.hypot(end.x - o.first, end.y - o.second) / r)
         return c
     }
     /** Frames of the last tip; at most from the last side to rest; sides that were on top. */

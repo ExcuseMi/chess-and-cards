@@ -49,10 +49,14 @@ class D20View(context: Context, skin: String = material) : View(context) {
     /** Middle of the die before the throw, as a part of the height. */
     var startAt = 0.7f
     var startX = 0.5f
-    /** Two dice (card Lucky throw): this one is thrown with [lead], which takes the touches and gives the result when both lie still. */
-    var second: D20View? = null; private set
+    /** Two or three dice (Lucky throw, upgraded cards): these are thrown with [lead], which takes the touches and gives the result when all lie still. */
+    var others: List<D20View> = emptyList(); private set
+    val second get() = others.firstOrNull()
     private var lead: D20View? = null
-    fun pair(o: D20View) { second = o; o.lead = this; startX = 0.29f; o.startX = 0.71f }
+    private val group get() = (lead ?: this).let { listOf(it) + it.others }
+    fun pair(o: D20View) { others = listOf(o); o.lead = this; startX = 0.29f; o.startX = 0.71f }
+    /** Three, a little smaller so that they lie apart. */
+    fun three(o: D20View, p: D20View) { others = listOf(o, p); for ((i, d) in group.withIndex()) { if (i > 0) d.lead = this; d.startX = 0.18f + 0.32f * i; d.part = 0.13 } }
     private var held: D20View? = null
     var onRelease: (() -> Unit)? = null
     var onThrow: (() -> Unit)? = null
@@ -139,8 +143,8 @@ class D20View(context: Context, skin: String = material) : View(context) {
     private fun table() = Table(width.toDouble(), height.toDouble(), radius, margin = radius * 0.9)
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
-        val o = second ?: return handle(e)
-        if (e.actionMasked == MotionEvent.ACTION_DOWN) held = if (hypot(e.x - x, e.y - y) <= hypot(e.x - o.x, e.y - o.y)) this else o
+        if (others.isEmpty()) return handle(e)
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) held = group.minByOrNull { hypot(e.x - it.x, e.y - it.y) }
         return (held ?: this).handle(e)
     }
 
@@ -213,20 +217,19 @@ class D20View(context: Context, skin: String = material) : View(context) {
     private var due = false
     /** The die of a player who has it thrown ("Roll the die automatically"), in [wait] ms: one of the ways of [AutoThrow]. That time is for finding a good throw, beside the screen; a finger may still be first. */
     fun throwItself(wait: Long) {
-        val o = second; if (due || state != State.IDLE || o != null && o.state != State.IDLE) return
+        val all = group; if (due || all.any { it.state != State.IDLE }) return
         if (width == 0 || height == 0) { postDelayed({ throwItself(wait - 50) }, 50); return }
         due = true
-        val from = android.os.SystemClock.uptimeMillis(); val most = (wait - 150).coerceAtLeast(100) / (if (o == null) 1 else 2)
-        val t = table(); val f = forceNext; val of = o?.forceNext; val rnd = Random(random.nextLong()); val style = AutoThrow.next(rnd); val a = Triple(x, y, q); val b = o?.let { Triple(it.x, it.y, it.q) }
+        val from = android.os.SystemClock.uptimeMillis(); val most = (wait - 150).coerceAtLeast(100) / all.size
+        val t = table(); val force = all.map { it.forceNext }; val rnd = Random(random.nextLong()); val style = AutoThrow.next(rnd); val at = all.map { Triple(it.x, it.y, it.q) }
         Thread {
-            val p = AutoThrow.plan(style, a.first, a.second, a.third, t, rnd, f, most = most)
-            val p2 = b?.let { AutoThrow.plan(style, it.first, it.second, it.third, t, rnd, of, p.frames.last().let { e -> e.x to e.y }, most) }
+            val plans = ArrayList<ThrowPlan>(); for ((i, d) in at.withIndex()) plans += AutoThrow.plan(style, d.first, d.second, d.third, t, rnd, force[i], plans.map { p -> p.frames.last().let { e -> e.x to e.y } }, most)
             postDelayed({
-                due = false; if (!isAttachedToWindow || state == State.ROLL || state == State.DONE || o != null && o.state != State.IDLE) return@postDelayed
+                due = false; if (!isAttachedToWindow || state == State.ROLL || state == State.DONE || (all - this).any { it.state != State.IDLE }) return@postDelayed
                 // It was taken up and put down, or lies elsewhere now: again, from there.
-                if (state != State.IDLE || Triple(x, y, q) != a || o != null && Triple(o.x, o.y, o.q) != b || table() != t) { postDelayed({ throwItself(500) }, 500); return@postDelayed }
+                if (state != State.IDLE || all.map { Triple(it.x, it.y, it.q) } != at || table() != t) { postDelayed({ throwItself(500) }, 500); return@postDelayed }
                 android.util.Log.i("DungeonFx", "d20_itself ${style.name.lowercase()}")
-                forceNext = null; plan = p; roll(); if (o != null) { o.forceNext = null; o.plan = p2; o.roll() }
+                for ((i, d) in all.withIndex()) { d.forceNext = null; d.plan = plans[i]; d.roll() }
                 onRelease?.invoke(); onThrow?.invoke()
             }, (wait - (android.os.SystemClock.uptimeMillis() - from)).coerceAtLeast(0))
         }.start()
@@ -243,18 +246,18 @@ class D20View(context: Context, skin: String = material) : View(context) {
         val first = lead ?: this
         plan = DicePhysics.plan(input, table(), random, forceNext).also { forceNext = null }
         roll()
-        (lead ?: second)?.follow(this, vx, vy, spin)
+        val gone = arrayListOf(this); for (o in group) if (o !== this) { o.follow(gone, vx, vy, spin); gone += o }
         first.onRelease?.invoke(); first.onThrow?.invoke()
     }
 
-    /** The other die leaves the hand with this one, a little aside, and comes to rest beside it. */
-    private fun follow(o: D20View, vx: Double, vy: Double, spin: Double) {
-        val end = o.plan!!.frames.last(); val force = forceNext; forceNext = null
+    /** This die leaves the hand with [gone], a little aside, and comes to rest beside them. */
+    private fun follow(gone: List<D20View>, vx: Double, vy: Double, spin: Double) {
+        val ends = gone.map { it.plan!!.frames.last() }; val force = forceNext; forceNext = null
         plan = (0 until 14).asSequence().map { i ->
             val a = (if (i % 2 == 0) 0.25 else -0.25) * (1 + i / 4.0); val c = Math.cos(a); val s = Math.sin(a)
             table().let { t -> DicePhysics.plan(DicePhysics.flick(x, y, vx * c - vy * s, vx * s + vy * c, -spin, q, t), t, random, force) }
         }.let { l -> var best: ThrowPlan? = null; var far = -1.0
-            for (p in l) { val f = p.frames.last(); val d = hypot(f.x - end.x, f.y - end.y); if (d > far) { far = d; best = p }; if (d > radius * 2.7) break }
+            for (p in l) { val f = p.frames.last(); val d = ends.minOf { hypot(f.x - it.x, f.y - it.y) }; if (d > far) { far = d; best = p }; if (d > radius * 2.7) break }
             best }
         roll()
     }
@@ -309,14 +312,14 @@ class D20View(context: Context, skin: String = material) : View(context) {
         result = n; resultAge = 0f
         TableSounds.rest()
         haptics.tick(0.5f)
-        val a = lead ?: this; val b = a.second
-        if (b == null) { effect(n); onResult?.invoke(n); return }
-        if (a.state != State.DONE || b.state != State.DONE) return
-        // Both lie still: only the best one counts.
-        val best = if (a.result >= b.result) a else b
-        if (a.result != b.result) (if (best === a) b else a).alpha = 0.35f
+        val all = group
+        if (all.size == 1) { effect(n); onResult?.invoke(n); return }
+        if (all.any { it.state != State.DONE }) return
+        // All lie still: only the best one counts, the others go dark.
+        val best = all.maxByOrNull { it.result }!!
+        for (d in all) if (d.result != best.result) d.alpha = 0.35f
         best.effect(best.result)
-        a.onResult?.invoke(best.result)
+        all[0].onResult?.invoke(best.result)
     }
 
     private fun effect(n: Int) {

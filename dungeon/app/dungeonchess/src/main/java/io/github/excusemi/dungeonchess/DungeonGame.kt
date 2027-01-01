@@ -46,7 +46,13 @@ interface Host {
     /** Short work off the screen's thread that must not wait for Maia: what the cards can say. */
     fun check(block: () -> Unit) = background(block)
     /** What the side to move may expect after each of its moves, by a program that calculates; not on the screen's thread. Null: there is none here. */
-    fun worth(p: ChessPosition): Map<String, Float>? = null
+    fun worth(p: ChessPosition, nodes: Int = 400_000): Map<String, Float>? = null
+    /** What the best move and [m] are worth; not on the screen's thread. Null: nobody here who can say it. */
+    fun compare(p: ChessPosition, m: ChessMove, nodes: Int): Pair<Float, Float>? = worth(p, nodes)?.takeIf { it.size == p.legalMoves.size }?.let { w -> w[m.uci]?.let { w.values.max() to it } }
+    /** What can be won and lost now, for [side]; not on the screen's thread. Null: nobody here who can say it. */
+    fun loose(p: ChessPosition, side: PieceColor): Loose.Seen? = null
+    /** How long the "opponent" or the "shield" thought, for the log. */
+    fun took(what: String, ms: Long) {}
     fun changed()
     fun fx(): GameFx
     /** Maia's move is on the LEDs (the automation hook moves the emulator's pieces). */
@@ -123,8 +129,8 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     var tookBack = false
         private set
     val game = OtbGame(OtbConfig(startFen = if (setup.freestyle) Freestyle.fen(setup.row) else STANDARD_START_FEN, allowFlip = false, autoFlip = false, showLastMove = false, coach = false, flashPeriodMs = Long.MAX_VALUE, startSignalMs = 0 /* the wave says it */, palette = Status.palette, battle = setup.battle))
-    private val deck = Deck(rules, setup.clock, rnd, setup.battle, setup.twoHumans)
-    val hands = PieceColor.entries.associateWith { Hand(setup[it == PieceColor.WHITE].help, rules) }
+    private val deck = Deck(rules, setup.hourglass, rnd, setup.battle, setup.twoHumans)
+    val hands = PieceColor.entries.associateWith { c -> Hand(setup[c == PieceColor.WHITE].help, rules).also { it.versions += Hand.versions(setup[c == PieceColor.WHITE].versions) } }
     val missions = mutableMapOf<PieceColor, Mission>()
     /** Missions from the texts file (set by the screen before [start]). */
     var missionPool: List<MissionDef> = emptyList(); set(v) { field = if (rules.missions) v else emptyList() }
@@ -139,13 +145,15 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     /** Which moves (by ply) took a turn off a card that lies on the table: a move that is taken back gives it back. */
     private val spent = mutableSetOf<Pair<CardType, Int>>()
     private val marchLeft = mutableMapOf(PieceColor.WHITE to 0, PieceColor.BLACK to 0)
+    /** The first square that paid, per move (by ply): taken back it has not paid. */
+    private val marchPaid = mutableMapOf<Int, String>()
     private val marched = mutableMapOf(PieceColor.WHITE to mutableSetOf<String>(), PieceColor.BLACK to mutableSetOf())
     /** Payday: own turns left, what this one brought in so far, and per move (by ply) the gems it paid: a move that is taken back gives them back. */
     private val payLeft = mutableMapOf(PieceColor.WHITE to 0, PieceColor.BLACK to 0)
     private val payGot = mutableMapOf(PieceColor.WHITE to 0, PieceColor.BLACK to 0)
     private val paid = mutableMapOf<Int, Int>()
     /** Pick a Card: the three on the table for [Pick.side], until one is chosen; per side the two that stay away for some draws; what lay there, by ply. */
-    private class Pick(val cards: List<CardType>)
+    private class Pick(val cards: List<CardType>, /** So many may still be chosen. */ val left: Int = 1)
     private val picks = mutableMapOf<PieceColor, Pick>()
     private val rest = mutableMapOf<PieceColor, Pair<List<CardType>, Int>>()
     private val offers = mutableMapOf<String, List<CardType>>()
@@ -162,7 +170,9 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     private val helped = mutableMapOf(PieceColor.WHITE to mutableListOf<String>(), PieceColor.BLACK to mutableListOf())
     /** Analysis at [Rules.evalElo] of the position after each ply; index 0 = start position. */
     private val evals = mutableListOf<Analysis?>()
-    val clockMs = mutableMapOf(PieceColor.WHITE to setup.clockMinutes * 60_000L, PieceColor.BLACK to setup.clockMinutes * 60_000L)
+    val clockMs = mutableMapOf(PieceColor.WHITE to setup.minutes(true) * 60_000L, PieceColor.BLACK to setup.minutes(false) * 60_000L)
+    /** The moves that gave seconds back. */
+    private val ticked = HashSet<Int>()
     private var clockAt = -1L
     private val log = StringBuilder(); private var logged: String? = null
     private var epoch = 0
@@ -715,14 +725,16 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         }
         put("plays", org.json.JSONArray(plays.filter { it.ply >= pliesPlayed - cut && it !== inPlay?.play && it !== unfinished(it.side) }.map { it.save() }))
         put("kept", org.json.JSONObject(kept.toMap<String, Any>())); spied?.let { put("spied", it.move.uci); put("spiedPly", it.ply) }
-        put("luck", org.json.JSONObject(luck.filterKeys { it.substringBefore('-').toInt() >= pliesPlayed - cut }.toMap<String, Any>()))
+        put("luck", org.json.JSONObject(luck.filterKeys { it.substringBefore('-').toInt() >= pliesPlayed - cut }.mapValues<String, List<Int>, Any> { (_, l) -> l.singleOrNull() ?: org.json.JSONArray(l) }))
         put("offers", org.json.JSONObject(offers.filterKeys { it.substringBefore('-').toInt() >= pliesPlayed - cut }.mapValues { (_, l) -> l.joinToString(",") { it.id } }))
         for (c in PieceColor.entries) put(c.name, org.json.JSONObject().apply {
             // A card that still waits for the board is not played yet.
             val h = inPlay?.takeIf { it.side == c && !it.spent && !isBot(c) }?.let { p -> Hand(player(c).help, rules).also { x -> x.back(hands.getValue(c).keep()); x.copySwap(hands.getValue(c)); x.back(p.was) } } ?: hands.getValue(c)
             put("mission", missions[c]?.save() ?: org.json.JSONObject()); put("moves", missionMove(c) - (if (t?.color == c) 1 else 0)); put("ahead", ahead.getValue(c).joinToString(",") { it.id }); put("drew", minOf(drawnAt.getValue(c), missionMove(c) - (if (t?.color == c) 1 else 0))); put("taken", if (t == null) taken(c).pieces else Taken.of(c, takenBefore.getValue(c), game.moves.dropLast(1), ChessPosition.fromFen(t.fenBefore).board).pieces)
             val open = unfinished(c)
-            put("clock", clockMs.getValue(c)); put("cards", (h.cards + listOfNotNull(choice?.takeIf { it.side == c && it.card == CardType.DOUBLE_OR_NOTHING }?.card, open?.card)).joinToString(",") { it.id }); put("mana", h.mana + (open?.let { h.price(it.card) + (if (it.card == CardType.DOUBLE_OR_NOTHING) stakes[c] ?: 0 else 0) } ?: 0)); burnt[c]?.let { put("burnt", it - ownMoves(c)) }; put("gemmed", gemmed.getValue(c) - ownMoves(c)); put("guards", guardsUsed.getValue(c)); put("played", cardsPlayed.getValue(c)); put("reveals", reveals.getValue(c)); put("shield", shieldLeft.getValue(c)); put("march", marchLeft.getValue(c)); put("pay", payLeft.getValue(c)); put("payGot", payGot.getValue(c)); if (h.extra > 0) { put("pouch", h.extra); pouched[c]?.let { put("pouched", it - ownMoves(c)) } }; picks[c]?.let { put("pick", it.cards.joinToString(",") { k -> k.id }); put("hold", h.hold ?: h.cards.size) }; rest[c]?.takeIf { it.second > 0 }?.let { (l, n) -> put("rest", l.joinToString(",") { it.id }); put("rest_n", n) }; put("marched", marched.getValue(c).joinToString(",")); if (foxAsleep(c)) foxes.getValue(c).let { f -> put("fox", f.ply); f.end?.let { put("foxEnd", it - ownMoves(c)) }; f.turns?.let { put("foxTurns", it) } }; regrow[c]?.let { put("regrow", it - ownMoves(c)) }; burntAt[c]?.let { put("burntAt", it - ownMoves(c)) }; if (ball?.let { it.side == c && (it.answer == null || tryMove != null) } == true) put("ball", true); if (scales?.let { it.side == c && (it.verdict == null || tryMove != null) } == true) put("scales", true); chests[c]?.let { put("chest", it) }; put("gone", listOf(h.played, h.swapped).joinToString(",") { it?.id ?: "" })
+            runs.getValue(c).filterKeys { it != unfinished(c)?.card }.mapValues { it.value - ownMoves(c) }.filterValues { it > 0 }.takeIf { it.isNotEmpty() }?.let { m -> put("runs", org.json.JSONObject().apply { for ((k, n) in m) put(k.id, n) }) }
+            Hand.save(h.versions).takeIf { it.isNotEmpty() }?.let { put("versions", it) }; Hand.save(laid.getValue(c)).takeIf { it.isNotEmpty() }?.let { put("laid", it) }
+            put("clock", clockMs.getValue(c)); put("cards", (h.cards + listOfNotNull(choice?.takeIf { it.side == c && it.card == CardType.DOUBLE_OR_NOTHING }?.card, open?.card)).joinToString(",") { it.id }); put("mana", h.mana + (open?.let { h.price(it.card) + (if (it.card == CardType.DOUBLE_OR_NOTHING) stakes[c] ?: 0 else 0) } ?: 0)); burnt[c]?.let { put("burnt", it - ownMoves(c)) }; put("gemmed", gemmed.getValue(c) - ownMoves(c)); put("guards", guardsUsed.getValue(c)); put("played", cardsPlayed.getValue(c)); put("reveals", reveals.getValue(c)); put("shield", shieldLeft.getValue(c)); put("march", marchLeft.getValue(c)); put("pay", payLeft.getValue(c)); put("payGot", payGot.getValue(c)); if (h.extra > 0) { put("pouch", h.extra); pouched[c]?.let { put("pouched", it - ownMoves(c)) } }; picks[c]?.let { put("pick", it.cards.joinToString(",") { k -> k.id }); if (it.left > 1) put("pickLeft", it.left); put("hold", h.hold ?: h.cards.size) }; rest[c]?.takeIf { it.second > 0 }?.let { (l, n) -> put("rest", l.joinToString(",") { it.id }); put("rest_n", n) }; put("marched", marched.getValue(c).joinToString(",")); if (foxAsleep(c)) foxes.getValue(c).let { f -> put("fox", f.ply); f.end?.let { put("foxEnd", it - ownMoves(c)) }; f.turns?.let { put("foxTurns", it) } }; regrow[c]?.let { put("regrow", it - ownMoves(c)) }; burntAt[c]?.let { put("burntAt", it - ownMoves(c)) }; if (ball?.let { it.side == c && (it.answer == null || tryMove != null) } == true) { put("ball", true); if (ball!!.tries > 1) put("ballTries", ball!!.tries) }; if (scales?.let { it.side == c && (it.verdict == null || tryMove != null) } == true) { put("scales", true); if (scales!!.tries > 1) put("scalesTries", scales!!.tries) }; chests[c]?.let { put("chest", it) }; put("gone", listOf(h.played, h.swapped).joinToString(",") { it?.id ?: "" })
         })
     }
 
@@ -733,7 +745,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     val saveFen: String get() = tail()?.fenBefore ?: game.position.fen
     /** A card that was paid but has not done anything yet (it lands, or its die rolls): saved as not played; the die keeps its number. */
     private fun unfinished(c: PieceColor): Play? = if (ended != null) null else plays.lastOrNull { it.side == c && it.ply == pliesPlayed && (!setup.battle || it.card == CardType.FIRE_DRAGON) && it.card !in hands.getValue(c).cards }
-        ?.takeIf { p -> (rolling == c || circling == c || answering && c == sideToMove) && hintNow?.takeIf { it.ply == pliesPlayed }?.card != p.card && choice?.card != p.card }
+        ?.takeIf { p -> p.card == CardType.UPGRADE && choice?.card == p.card || (rolling == c || circling == c || answering && c == sideToMove) && hintNow?.takeIf { it.ply == pliesPlayed }?.card != p.card && choice?.card != p.card }
 
     private fun Mark.save() = org.json.JSONObject().put("to", to).put("color", color).apply { from?.let { put("from", it) } }
     private fun marksOf(a: org.json.JSONArray?) = a?.let { l -> (0 until l.length()).map { l.getJSONObject(it) }.map { Mark(if (it.has("from")) it.getString("from") else null, it.getString("to"), it.getInt("color")) } } ?: emptyList()
@@ -746,11 +758,12 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         if (tail == null) (swapAt ?: game.lastMove?.takeIf { isBot(it.color) && it.move.promotion != null && it.move.card == null }?.move?.to)
             ?.takeIf { pawnStep(it, game.position.board[BoardFen.index(it)]) == PawnStep.SWAP }?.let { o.put("swap", it) }
         if (tail != null && tryMove == null && guardSquare == null) o.put("promotion", promotionNow?.chosen == true)
-        else if (tail != null && tryMove == null) o.put("guard", org.json.JSONObject().put("sq", guardSquare).put("light", guardLight ?: guardSquare).put("status", status.save()).put("marks", org.json.JSONArray(marks.map { it.save() })).apply { detail?.let { put("detail", it.save()) } })
+        else if (tail != null && tryMove == null) o.put("guard", org.json.JSONObject().put("sq", guardSquare).put("shield", shieldLooks != null).put("light", guardLight ?: guardSquare).put("status", status.save()).put("marks", org.json.JSONArray(marks.map { it.save() })).apply { detail?.let { put("detail", it.save()) } })
         expected?.takeIf { it.second.card == null }?.let { (c, m) -> o.put("expected", org.json.JSONObject().put("side", c.name).put("uci", m.uci).put("forced", expectedForced)) }
         if (tail != null) return
+        looseSave()?.let { o.put("loose", it) }
         
-        doors?.let { d -> o.put("doors", org.json.JSONObject().put("moves", org.json.JSONArray(d.moves.map { it.uci })).put("best", d.best)) }
+        doors?.let { d -> o.put("doors", org.json.JSONObject().put("moves", org.json.JSONArray(d.moves.map { it.uci })).put("best", d.best).apply { d.away?.let { put("away", it) } }) }
         foxes.entries.firstOrNull { it.value.sprung == pliesPlayed && it.value.catch != null }?.let { (c, f) -> val k = f.catch!!
             o.put("prey", org.json.JSONObject().put("side", c.name).put("ply", f.ply).put("uci", k.move.uci).put("kind", k.kind.name).put("at", org.json.JSONArray(k.targets)).put("gain", k.gain)) }
         hintNow?.let { if (it.ply == pliesPlayed) it.keep(marks, note?.msg) }
@@ -761,6 +774,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
 
     /** Before the start: the move that waited, and Maia's move that is half done. */
     private fun restoreMoment(o: org.json.JSONObject) {
+        o.optJSONObject("loose")?.let(::looseLoad)
         swapAt = o.optString("swap").takeIf { it.isNotEmpty() }
         o.optString("stand_ins").takeIf { it.isNotEmpty() }?.let { game.resumeStandIns(it.split(',').toSet()) }
         o.optString("tail").takeIf { it.isNotEmpty() }?.let { if (game.resumeMove(it) == null) o.remove("tail") }
@@ -780,7 +794,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         val g = o.optJSONObject("guard")
         if (g == null) { if (ball == null && scales == null) ball = Ball(pm.color, pliesPlayed - 1); onMove(pm, now, false); return true }
         rewarded[pm.color] = 1
-        guardSquare = g.optString("sq"); guardLight = g.optString("light"); status = Msg.of(g.getJSONObject("status")); detail = g.optJSONObject("detail")?.let(Msg::of); marks = marksOf(g.optJSONArray("marks")); takebacksAllowed = 1
+        guardSquare = g.optString("sq"); shieldLooks = pm.color.takeIf { g.optBoolean("shield") }; guardLight = g.optString("light"); status = Msg.of(g.getJSONObject("status")); detail = g.optJSONObject("detail")?.let(Msg::of); marks = marksOf(g.optJSONArray("marks")); takebacksAllowed = 1
         host.changed(); return true
     }
 
@@ -788,7 +802,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     private fun resumeTurn(o: org.json.JSONObject) {
         if (expected != null) return
         val side = sideToMove
-        o.optJSONObject("doors")?.let { d -> val l = d.getJSONArray("moves").let { a -> (0 until a.length()).mapNotNull { game.option(a.getString(it)) } }; if (l.size == 3) doors = Doors(l, d.optInt("best"), pliesPlayed) }
+        o.optJSONObject("doors")?.let { d -> val l = d.getJSONArray("moves").let { a -> (0 until a.length()).mapNotNull { game.option(a.getString(it)) } }; if (l.size == 3) doors = Doors(l, d.optInt("best"), pliesPlayed, if (d.has("away")) d.optInt("away") else null) }
         o.optJSONObject("colors")?.let { c -> colors = Colored(side, pliesPlayed, c.keys().asSequence().associateWith { c.getInt(it) }) }
         o.optJSONArray("hints")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).let { h ->
             val card = CardType.entries.firstOrNull { it.id == h.optString("card") } ?: return@let; if (card == CardType.AMBUSH || h.optString("side") != side.name) return@let
@@ -824,19 +838,22 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         state.optJSONArray("plays")?.let { a -> for (i in 0 until a.length()) a.optJSONObject(i)?.let(Play::of)?.let { plays += it } }
         state.optJSONObject("kept")?.let { o -> for (k in o.keys()) kept[k] = o.optString(k) }
         state.optString("spied").takeIf { it.isNotEmpty() }?.let { u -> PieceColor.entries.firstOrNull(::isBot)?.let { CardSense.forSide(game.position, it) }?.move(u)?.let { spied = Spied(it, state.optInt("spiedPly")) } }
-        state.optJSONObject("luck")?.let { o -> for (k in o.keys()) luck[k] = o.optInt(k) }
+        state.optJSONObject("luck")?.let { o -> for (k in o.keys()) luck[k] = o.optJSONArray(k)?.let { a -> (0 until a.length()).map(a::getInt) } ?: listOf(o.optInt(k)) }
         state.optJSONObject("offers")?.let { o -> for (k in o.keys()) offers[k] = typesOf(o.optString(k)) }
         for (c in PieceColor.entries) state.optJSONObject(c.name)?.let { o ->
+            // "fresh": he was not in the game this one goes on from.
+            if (!o.optBoolean("fresh")) { hands.getValue(c).versions.let { it.clear(); it += Hand.versions(o.optString("versions")) }; laid.getValue(c) += Hand.versions(o.optString("laid")) }
+            o.optJSONObject("runs")?.let { l -> for (k in RUNS) if (l.has(k.id)) runs.getValue(c)[k] = l.optInt(k.id) }
             if (o.has("pouched")) pouched[c] = o.optInt("pouched")
-            typesOf(o.optString("pick")).takeIf { it.isNotEmpty() }?.let { picks[c] = Pick(it) }
+            typesOf(o.optString("pick")).takeIf { it.isNotEmpty() }?.let { picks[c] = Pick(it, o.optInt("pickLeft", 1)) }
             typesOf(o.optString("rest")).takeIf { it.isNotEmpty() }?.let { rest[c] = it to o.optInt("rest_n") }
             clockMs[c] = o.optLong("clock", clockMs.getValue(c)); guardsUsed[c] = o.optInt("guards"); cardsPlayed[c] = o.optInt("played"); reveals[c] = o.optInt("reveals")
             if (o.has("chest")) chests[c] = o.optInt("chest")
             shieldLeft[c] = o.optInt("shield"); marchLeft[c] = o.optInt("march"); payLeft[c] = o.optInt("pay"); payGot[c] = o.optInt("payGot"); marched.getValue(c) += o.optString("marched").split(',').filter { it.isNotEmpty() }
             if (o.has("fox")) foxes[c] = Fox(o.optInt("fox"), if (o.has("foxEnd")) o.optInt("foxEnd") else null, if (o.has("foxTurns")) o.optInt("foxTurns") else null)
             if (o.has("regrow")) regrow[c] = o.optInt("regrow"); if (o.has("burntAt")) burntAt[c] = o.optInt("burntAt")
-            if (o.optBoolean("ball")) ball = Ball(c, pliesPlayed)
-            if (o.optBoolean("scales")) scales = Scales(c, pliesPlayed)
+            if (o.optBoolean("ball")) ball = Ball(c, pliesPlayed, o.optInt("ballTries", 1))
+            if (o.optBoolean("scales")) scales = Scales(c, pliesPlayed, o.optInt("scalesTries", 1))
         }
         state.optJSONObject("opening")?.let { o -> opening = Opening(o.optString("eco"), o.optString("name")); openingBefore = opening
             for (c in PieceColor.entries) o.optJSONObject("told")?.optJSONArray(c.name)?.let { a -> openingTold.getOrPut(c) { HashSet() } += (0 until a.length()).map(a::getString) } }
@@ -846,7 +863,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
 
     /** Changes with everything that may not be undone by leaving: a throw, a card, a swap. */
     fun saveKey(): String? = if (!setup.battle) (if (pliesPlayed == 0 && cardsPlayed.values.all { it == 0 } && burnt.isEmpty() && tryMove == null) null else buildString {
-        append(pliesPlayed); for ((c, h) in hands) if (h.enabled) append(h.cards).append(h.mana).append(burnt[c]).append(shieldLeft[c]).append(marchLeft[c]).append(payLeft[c]).append(h.extra).append(picks[c]?.cards).append(foxes[c]?.sprung).append(unfinished(c)?.card).append(guardsUsed[c])
+        append(pliesPlayed); for ((c, h) in hands) if (h.enabled) append(h.cards).append(h.mana).append(Hand.save(h.versions)).append(RUNS.map { runLeft(c, it) }).append(burnt[c]).append(shieldLeft[c]).append(marchLeft[c]).append(payLeft[c]).append(h.extra).append(picks[c]?.cards).append(foxes[c]?.sprung).append(unfinished(c)?.card).append(guardsUsed[c])
         append(spied?.move?.uci).append(guardSquare).append(tryMove?.move?.uci).append(ball?.answer?.uci).append(scales?.side).append(scales?.verdict).append(expected?.second?.uci).append(question?.side).append(choice?.card).append(hintNow?.card).append(marks.hashCode()).append(note?.msg?.key).append(game.lastMove?.move?.promotion).append(choosing).append(promotion?.chosen)
     }) else (listOfNotNull(game.lastMove?.move?.promotion?.toString(), game.landing?.uci, (chance ?: fight?.takeIf { sure })?.let { "${it.move.uci}${it.rolls}${chance != null}${if (it.duel != null) duelThrown else ""}" }) +
         (if (cardPly >= 0 || cardsPlayed.values.any { it > 0 }) hands.values.filter { it.enabled }.map { "${it.cards}${it.mana}" } + "${armours.size}${PieceColor.entries.map { unfinished(it)?.card }}${choice?.card}" + game.position.fen + "$wolf" /* Ram, Bodyguard, Rescue: another board, no move */ else emptyList())).joinToString(" ").ifEmpty { null }
@@ -861,6 +878,14 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     /** The boss's move that the hands do now, with the board before it: it stands on a plate. Null while something else has to be said first. */
     val carry: Pair<ChessMove, CharArray>? get() = if (ended != null || fight != null || !(status.key.startsWith("bot_") && status.key != "bot_thinking" || status.key == "castle_way")) null
         else changeMove?.let { m -> changeBoard?.let { m to it } } ?: expected?.takeIf { isBot(it.first) && !expectedForced }?.let { it.second to game.position.board }
+    /** Where a board that moves its own pieces has to bring them now, and whether some may have to come from beside it; null: nowhere, or that is for the hands. */
+    val drivesTo: Pair<String, Boolean>? get() = when {
+        ended != null -> if (guide != null) SetupGuide.START to true else null
+        fight != null || question != null || rolling != null || joining || lostAt >= 0 || game.liftedPiece != null -> null
+        game.phase == OtbPhase.SETUP -> game.position.placement to true
+        game.setupDifferences.isNotEmpty() -> game.position.placement to false
+        else -> expected?.takeIf { isBot(it.first) && !expectedForced && it.second.card == null }?.let { BoardFen.boardOnly(it.second.fenAfter) to false }
+    }
     private var checkOf: Pair<ChessMove, Char?>? = null
     /** The king that stands in check after [m], the move of [carry]. */
     fun checked(m: ChessMove): Char? { checkOf?.takeIf { it.first === m }?.let { return it.second }
@@ -1384,6 +1409,8 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     var firstRun: FirstRun? = null
     /** Speaks a line of texts "ui.first.<key>" (set by the screen). */
     var onFirstLine: ((key: String, side: PieceColor) -> Unit)? = null
+    /** The first own move in it: from now on it counts as seen. Not before, the game can be made again or left ([First]). */
+    var onFirstMove: (() -> Unit)? = null
     /** Fixed start hand ([Rules.startHand]) in her first games; null = deal from the deck. */
     var startHandFixed: Boolean? = null
     private fun forcedOf(c: PieceColor) = if (c == PieceColor.WHITE) forcedHand else forcedHandBlack
@@ -1475,7 +1502,9 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         endBlocked()
         if (setup.battle && inPlay == null) noCard(now)
         if (ended != null || game.phase != OtbPhase.PLAYING) return
-        choice = null; doors = null; if (ball?.ply != pliesPlayed) ball = null; if (scales?.ply != pliesPlayed) scales = null; if (tracking?.ply != pliesPlayed) tracking = null
+        choice?.takeIf { it.card == CardType.UPGRADE }?.let { notUsed(it.side, it.card, Msg("card_kept")) }
+        // The three stay open while the move is only tried: the answer comes with the real one.
+        choice = null; if (doors?.ply != pliesPlayed) doors = null; if (ball?.ply != pliesPlayed) ball = null; if (scales?.ply != pliesPlayed) scales = null; if (tracking?.ply != pliesPlayed) tracking = null
         if (spied?.let { it.ply != pliesPlayed && it.ply + 1 != pliesPlayed } == true) spied = null
         askCards()
         // The board already shows the answer to it: rewards and counters go on, but no question, warning or tip any more.
@@ -1509,7 +1538,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         }
         // No "White to move" line (BUILD-SPEC 7): lit gems and the jiggling hand say whose turn it is.
         if (isBot(side)) (restUntil - now).let { wait -> val e = epoch; if (wait > 0) { val until = restUntil; host.post(wait) { if (epoch == e && restUntil == until && ended == null && sideToMove == side && expected == null && fight == null) botTurn(host.now()) } } else botTurn(now) }
-        else { status = Msg("none"); if (!answered) hunt(side); if (wolf != null) say(side, wolfLine(), -1); tellOpening(side) }
+        else { status = Msg("none"); if (!answered) { hunt(side); goOn(side) }; if (doors != null) hintsNow().lastOrNull { it.card == CardType.THREE_DOORS }?.let(::showHint); if (wolf != null) say(side, wolfLine(), -1); tellOpening(side) }
         openPick(side)
         settle()
         host.changed()
@@ -1627,7 +1656,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
                 host.post((900 - (host.now() - started)).coerceAtLeast(0)) { if (epoch == myEpoch && game.position.fen == fen && ended == null) { spring(side, fox, c); host.post(2200) { if (epoch == myEpoch && game.position.fen == fen && ended == null) expectBot(side, c.move) } } }
                 return@background
             }
-            var move = pick(pos, a, pliesPlayed, side) ?: return@background
+            var move = pick(pos, a, pliesPlayed, side).also { host.took("opponent", host.now() - started) } ?: return@background
             val loss = rules.guardLossPawns
             fun safe(first: ChessMove): ChessMove =
                 (listOf(first) + a.moves.take(5).map { it.first }).firstOrNull { Tactics.blunderLoss(pos, it, loss) == 0 } ?: first
@@ -1638,7 +1667,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             if (shield) move = safe(move)
             var prey: Hunt.Catch? = null; var door: Doors? = null
             // A sure card gives her its move, the Advisor only on a high roll; a low one a safe version of her own.
-            fun strongFor(c: CardType) = if (c in PLANNED) analyzeSafe(pos, hintElo(side)) else null
+            fun strongFor(c: CardType) = if (c in PLANNED) analyzeSafe(pos, hintElo(side, c)) else null
             /** [card]: null when nothing on the board is about it: she keeps it, so its line on the screen is always true. */
             fun plan(c: CardType?): Triple<CardType, ChessMove?, ChessMove>? {
                 if (c == null) return null
@@ -1911,7 +1940,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         // Nothing was taken, so the lucky throw was not used: it stays hers.
         inPlay?.takeIf { it.side == side }?.let { p -> if (!p.spent) { handBack(p); say(side, Msg("card_unused", "card_" + p.card.id), 5000) } else inPlay = null }
         // Clock
-        if (setup.clock) emit(Ev.CLOCK_SWITCH, side.opposite)
+        if (setup.clock) { emit(Ev.CLOCK_SWITCH, side.opposite); if (setup.clockBonus > 0 && ticked.add(pliesPlayed - 1)) clockMs[side] = clockMs.getValue(side) + setup.clockBonus * 1000L }
         if (!isBot(side) && now - turnStart < 2000 && game.moves.size > 2 && rnd.nextInt(4) == 0) emit(Ev.QUICK_MOVE, side)
         // Rewards once per own move number (code review 4): an amend, a forced replay or a take-back and the same
         // move again give no second crystal, shield charge, mission count or capture streak.
@@ -1919,6 +1948,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         val fresh = own > rewarded.getValue(side)
         if (fresh) rewarded[side] = own
         freshMove = fresh
+        if (firstRun?.side == side) onFirstMove?.let { onFirstMove = null; it() }
         moveEvents(pm, before, after, side)
         // She found what the fox smelled.
         if (!isBot(side) && foxes[side]?.let { it.sprung == pliesPlayed - 1 && it.catch?.move?.uci == m.uci } == true) emit("fox_found", side)
@@ -1946,7 +1976,8 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         if (player(side).help.eval == EvalMode.AFTER_MOVE) evalShowUntil = now + 5000
         // Blunder guard
         // The Shield protects (0.6.2): while it lies there every move is checked, also without guard help or with all warnings used.
-        val guardOn = !kept && !isBot(side) && (shieldedMove || help.threats == ThreatHelp.GUARD && guardsUsed.getValue(side) < help.guardMax)
+        // Also a move kept after the Crystal Ball: that showed one answer, the Shield says whether the move is good.
+        val guardOn = !isBot(side) && (shieldedMove && game.position.fen == pm.fenAfter || !kept && help.threats == ThreatHelp.GUARD && guardsUsed.getValue(side) < help.guardMax)
         marks = litDoor; detail = null
         if (game.phase != OtbPhase.PLAYING) { analyzeEval(pm.ply, after, before); return }
         ball = null
@@ -1955,25 +1986,29 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             val fen = after.fen
             val myEpoch = epoch
             val shielded = shieldedMove
-            status = Msg("checking")
+            // Upgraded it also speaks of small mistakes.
+            val least = if (laid(side, CardType.SHIELD) > 1) 1 else 2
+            status = Msg("checking"); val asked = host.now()
             host.background {
                 // The Shield also warns for a pawn.
                 val from = if (shielded) rules.shieldLossPawns else rules.guardLossPawns
-                val loss = if (warns(before, m, after, from)) Tactics.blunderLoss(before, m, from) else 0
+                // The Shield asks Stockfish: counting the exchanges saw a quarter of the really bad moves (CARDS-ELO.md). Without it the count, as before.
+                val bad = if (shielded) runCatching { grade(before, m) }.getOrNull().also { host.took("shield", host.now() - asked) } else null; val worse = bad?.let { it >= least }
+                val loss = if (worse == false && Tactics.blunderLoss(before, m, from) < 100) 0 else if (worse == true || warns(before, m, after, from)) Tactics.blunderLoss(before, m, from) else 0
                 val threat = if (loss in 1..99) runCatching { Tactics.realThreat(before, m) }.getOrNull() else null
                 host.post(0) {
                     if (epoch != myEpoch || game.position.fen != fen || ended != null) return@post
                     // Answered already: too late for a warning.
-                    if (loss > 0 && !game.replying) {
+                    if ((loss > 0 || worse == true) && !game.replying) {
                         if (!shielded) guardsUsed[side] = guardsUsed.getValue(side) + 1
                         guardSquare = m.to; guardLight = threat?.to ?: m.to
                         pendingTurn = false  // the check is done; else the watchdog closed the warning after 15 s
                         takebacksAllowed = 1
                         note = null
-                        emit(Ev.BLUNDER_GUARD_FIRE, side, "square" to m.to, "loss" to loss, "shield" to shielded)
+                        emit(Ev.BLUNDER_GUARD_FIRE, side, "square" to m.to, "loss" to loss, "shield" to shielded, *(bad?.let { arrayOf("grade" to if (loss >= 100) 3 else it) } ?: emptyArray()))
                         val d = Tactics.dangers(after.withSide(side), side).firstOrNull()
                         helped.getValue(side) += d?.idea ?: Ev.HANGING_PIECE
-                        status = if (loss >= 100) Msg("guard_mate") else guardMsg(threat, m, side, loss)
+                        status = if (loss >= 100) Msg("guard_mate") else if (loss == 0) Msg("guard_worse_$bad") else guardMsg(threat, m, side, loss).let { x -> if (bad == null) x else Msg("guard_grade_$bad", x) }
                         detail = d?.let { Msg("idea_" + it.idea) }
                         marks = listOf(threat?.let { Mark(it.from, it.to, Colors.HANGING) } ?: Mark(null, m.to, Colors.GUARD))
                         host.changed()
@@ -1996,6 +2031,12 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         if (loss == 1 && t.trade == null && t.piece.lowercaseChar() != 'p') return Msg("guard_pawn", t.to)
         t.trade?.let { return Msg("guard_${by}_after", name(t.taker), name(t.piece), the, it, t.to) }
         return m.captured?.let { Msg("guard_${by}_won", name(t.taker), name(t.piece), name(it), the) } ?: Msg("guard_$by", name(t.taker), name(t.piece), the)
+    }
+
+    /** How bad [m] is, as the Shield says it: 0 not worth a word, 1 a small mistake, 2 a mistake, 3 a big one; null: nobody here who can say it (worker thread). */
+    private fun grade(before: ChessPosition, m: ChessMove): Int? {
+        val (top, mine) = runCatching { host.compare(before, m, rules.shieldNodes) }.getOrNull() ?: return null
+        return shieldGrade(rules, before, m, top, mine)
     }
 
     /**
@@ -2052,7 +2093,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     }
 
     /** A card played this game: [ply] is how many moves were made then. */
-    class Play(val side: PieceColor, val card: CardType, val ply: Int, /** The shield before it. */ val shield: Int) {
+    class Play(val side: PieceColor, val card: CardType, val ply: Int, /** The shield before it. */ val shield: Int, /** How strong it was ([Hand.version]). */ val v: Int = 1) {
         var roll: Int? = null
         /** The card came back by itself (a 20). */
         var free = false
@@ -2063,13 +2104,15 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         var fixed = false
         /** Gems it brought in (or cost beside its price); Fire Dragon: who lost [lost], and whether it was [stolen]. */
         var gems = 0; var victim: PieceColor? = null; var lost: CardType? = null; var stolen = false
-        /** Pick a Card: the one that was chosen. */
-        var got: CardType? = null
-        fun save(): org.json.JSONObject = org.json.JSONObject().put("side", side.name).put("card", card.id).put("ply", ply).put("shield", shield).put("free", free).put("whole", whole).put("gems", gems).put("stolen", stolen).apply { victim?.let { put("victim", it.name) }; lost?.let { put("lost", it.id) }; got?.let { put("got", it.id) }; roll?.let { put("roll", it) }; told?.let { put("told", it) } }
+        /** Pick a Card: what was chosen. */
+        var got: List<CardType> = emptyList()
+        /** Bigger Pouch: so many places it added. */
+        var places = 1
+        fun save(): org.json.JSONObject = org.json.JSONObject().put("side", side.name).put("card", card.id).put("ply", ply).put("shield", shield).put("free", free).put("whole", whole).put("gems", gems).put("stolen", stolen).apply { if (v > 1) put("v", v); victim?.let { put("victim", it.name) }; lost?.let { put("lost", it.id) }; if (got.isNotEmpty()) put("got", got.joinToString(",") { it.id }); if (places > 1) put("places", places); roll?.let { put("roll", it) }; told?.let { put("told", it) } }
         companion object {
             fun of(o: org.json.JSONObject): Play? = CardType.entries.firstOrNull { it.id == o.optString("card") }?.let { c ->
-                Play(enumOr(o.optString("side"), PieceColor.WHITE), c, o.optInt("ply"), o.optInt("shield")).apply { if (o.has("roll")) roll = o.optInt("roll"); free = o.optBoolean("free"); whole = o.optBoolean("whole"); told = o.optString("told").ifEmpty { null }; gems = o.optInt("gems"); stolen = o.optBoolean("stolen")
-                    lost = CardType.entries.firstOrNull { it.id == o.optString("lost") }; got = CardType.entries.firstOrNull { it.id == o.optString("got") }; if (o.has("victim")) victim = enumOr(o.optString("victim"), PieceColor.WHITE) }
+                Play(enumOr(o.optString("side"), PieceColor.WHITE), c, o.optInt("ply"), o.optInt("shield"), o.optInt("v", 1)).apply { if (o.has("roll")) roll = o.optInt("roll"); free = o.optBoolean("free"); whole = o.optBoolean("whole"); told = o.optString("told").ifEmpty { null }; gems = o.optInt("gems"); stolen = o.optBoolean("stolen")
+                    lost = CardType.entries.firstOrNull { it.id == o.optString("lost") }; got = o.optString("got").split(',').mapNotNull { id -> CardType.entries.firstOrNull { it.id == id } }; places = o.optInt("places", 1); if (o.has("victim")) victim = enumOr(o.optString("victim"), PieceColor.WHITE) }
             }
         }
     }
@@ -2077,7 +2120,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     /** The cards [side] played in this turn. */
     fun playsNow(side: PieceColor) = plays.filter { it.side == side && it.ply == pliesPlayed }
     /** What a luck card threw, by ply: after a take-back the same card throws the same number again. */
-    private val luck = mutableMapOf<String, Int>()
+    private val luck = mutableMapOf<String, List<Int>>()
     private fun luckKey(side: PieceColor, card: CardType) = "$pliesPlayed-${side.name}-${card.id}"
 
     /** After a take-back: every card of the turns that are gone comes home with its gems, and what it did is undone. */
@@ -2095,11 +2138,14 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
                 CardType.MARCHING_ORDERS -> marchLeft[p.side] = 0
                 CardType.PAYDAY -> payLeft[p.side] = 0
                 CardType.PICK_A_CARD -> { picks -= p.side; if (choice?.card == p.card) choice = null; hands.getValue(p.side).hold = null
-                    // The chosen card goes back; burnt meanwhile: then this one was used up.
-                    p.got?.let { c -> rest -= p.side; if (!hands.getValue(p.side).lose(c)) p.free = true } }
-                CardType.BIGGER_POUCH -> if (p.whole) hands.getValue(p.side).let { h -> h.extra--; if (h.extra == 0) pouched -= p.side }
+                    // The chosen cards go back; one burnt meanwhile: then this one was used up.
+                    if (p.got.isNotEmpty()) { rest -= p.side; if (p.got.map { hands.getValue(p.side).drop(it) }.any { !it }) p.free = true } }
+                CardType.BIGGER_POUCH -> if (p.whole) hands.getValue(p.side).let { h -> h.extra = (h.extra - p.places).coerceAtLeast(0); if (h.extra == 0) pouched -= p.side }
                 CardType.AMBUSH -> foxes -= p.side
-                CardType.SPY -> spied = null
+                CardType.UPGRADE -> { if (choice?.card == p.card) choice = null; hands.getValue(p.side).let { h -> for (c in p.got) h.make(c, h.version(c) - 1) } }
+                CardType.THREE_DOORS -> doors = null
+                CardType.SPY -> { spied = null; runs.getValue(p.side) -= p.card }
+                CardType.LOOSE_PIECES, CardType.TRUE_COLORS -> runs.getValue(p.side) -= p.card
                 CardType.CRYSTAL_BALL -> ball = null
                 CardType.SECOND_OPINION -> scales = null
                 CardType.TRACKER -> tracking = null
@@ -2111,7 +2157,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             hands.getValue(p.side).let { h -> if (p.gems > 0) h.spend(p.gems) else if (p.gems < 0) h.gainMana(-p.gems) }
             if (!p.free) hands.getValue(p.side).refund(p.card)
             cardsPlayed[p.side] = cardsPlayed.getValue(p.side) - 1
-            emit("card_back", p.side, "card" to p.card.id)
+            emit("card_back", p.side, "card" to p.card.id, *(if (p.v > 1) arrayOf("version" to p.v) else emptyArray()))
         }
         for (f in foxes.values) if (f.sprung > pliesPlayed) f.sprung = -1
         hints.clear()
@@ -2120,14 +2166,21 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     }
 
     private fun onTakeBack(m: PlayedMove, now: Long) {
+        val tried = tryMove != null
         if (tryMove != null) { tryMove = null; pendingTurn = false; tryBack = game.setupDifferences.isNotEmpty(); emit("ball_back", m.color, "uci" to m.move.uci) } else emit(Ev.TAKEBACK, m.color, "uci" to m.move.uci)
         for ((card, left) in listOf(CardType.SHIELD to shieldLeft, CardType.MARCHING_ORDERS to marchLeft, CardType.PAYDAY to payLeft)) if (spent.remove(card to pliesPlayed)) left[m.color] = left.getValue(m.color) + 1
-        paid.remove(pliesPlayed)?.let { n -> hands.getValue(m.color).spend(n); payGot[m.color] = payGot.getValue(m.color) - n
+        if (ticked.remove(pliesPlayed)) clockMs[m.color] = (clockMs.getValue(m.color) - setup.clockBonus * 1000L).coerceAtLeast(1000)
+        // The piece stands at home again: it can still pay.
+        val out = marchPaid.remove(pliesPlayed)?.also { sq -> marched.getValue(m.color) -= sq; plays.lastOrNull { it.side == m.color && it.card == CardType.MARCHING_ORDERS }?.let { it.gems-- } }
+        val pay = paid.remove(pliesPlayed) ?: 0
+        if (pay > 0 || out != null) { hands.getValue(m.color).spend(pay + if (out != null) 1 else 0); payGot[m.color] = payGot.getValue(m.color) - pay
             // The gem of the next turn found no room because of these: it comes after all.
             if (gemmed.getValue(m.color) > ownMoves(m.color) + 1 && noRoom[m.color] == ownMoves(m.color) + 1) gemmed[m.color] = ownMoves(m.color) + 1 }
         // A capture that is taken back pays nothing.
         if (loot.getValue(m.color).remove("capture")) lootCaptures[m.color] = lootCaptures.getValue(m.color) - 1
         while (evals.size > game.moves.size + 1) evals.removeAt(evals.size - 1)
+        // The Shield did its work: it and the other cards of this turn stay played, and it looks at the next try too.
+        val warned = guardSquare != null && shieldLooks == m.color
         guardSquare = null; mismatchSince = null; if (promotion?.mine == true) restUntil = 0
         promotion = null; ending = null; promotionFixed = -1
         if (inPlay?.let { isBot(it.side) } == true) inPlay = null
@@ -2138,7 +2191,12 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         } else if (takebacksAllowed > 0) {
             takebacksAllowed--
             // The Crystal Ball only looked ahead: it is used, and the other cards of this turn stay played.
-            if (ball?.answer != null) ball = null else if (scales?.verdict != null) scales = null else refund()
+            // Upgraded there are more tries.
+            // Put back before the answer: nothing was tried yet, the ball or the scales wait for the next move.
+            if (tried && ball != null && ball?.answer == null) ball = ball!!.let { Ball(it.side, pliesPlayed, it.tries) }
+            else if (tried && scales != null && scales?.verdict == null) scales = scales!!.let { Scales(it.side, pliesPlayed, it.tries) }
+            else if (ball?.answer != null) ball = ball!!.let { b -> if (b.tries > 1) Ball(b.side, pliesPlayed, b.tries - 1) else null }
+            else if (scales?.verdict != null) scales = scales!!.let { s -> if (s.tries > 1) Scales(s.side, pliesPlayed, s.tries - 1) else null } else if (!warned) refund()
             if (expected?.first != m.color) expected = null
         } else if (exp != null && exp.first == m.color && exp.second.uci != m.move.uci) {
             // A wrong (Maia) move put back by hand: keep expecting the right one, not a replay of the wrong one.
@@ -2265,6 +2323,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         CardType.MARCHING_ORDERS -> marchLeft.getValue(side) <= 0 && say(card)
         CardType.PAYDAY -> payLeft.getValue(side) <= 0
         CardType.FIRE_DRAGON -> dragonWhy(side) == null
+        CardType.SPY, CardType.LOOSE_PIECES, CardType.TRUE_COLORS -> runLeft(side, card) <= 0 && say(card)
         CardType.ADVISOR -> reveals.getValue(side) < rules.revealsMax
         // Only when the last own move went wrong: then a take-back is worth something.
         CardType.TIME_TRAVELLER -> game.moves.size >= 4 && !isBot(side) && (expectedFor(evals.size - 1, side) ?: 1f) + 0.15f < (expectedFor(evals.size - 3, side) ?: 0f)
@@ -2281,7 +2340,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
 
     private fun ask(side: PieceColor): CardAnswers {
         asked[side]?.let { if (it.fen == game.position.fen) return it }
-        val a = CardAnswers(game.position, side, if (setup.battle) taken(side.opposite).pieces else null, rules.raiseBehind, if (setup.battle) marksNow() else emptyMap(), if (setup.battle) fell(side) else null)
+        val a = CardAnswers(game.position, side, if (setup.battle) taken(side.opposite).pieces else null, rules.raiseBehind, if (setup.battle) marksNow() else emptyMap(), if (setup.battle) fell(side) else null, if (setup.freestyle) Freestyle.row(setup.row) else CardSense.ROW)
         asked[side] = a
         host.check { a.work(); host.post(0) { answered(a) } }
         return a
@@ -2403,7 +2462,9 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         val h = hands.getValue(side); val saving = h.cards.filterIndexed { i, c -> i != burned && !h.affordable(c) }.isNotEmpty()
         val chest = if (saving && !(isBot(side) && setup.preset == Preset.LEARNER)) emptyList() else listOf(CardType.TREASURE_CHEST)
         val teacher = isBot(side) && setup.preset == Preset.LEARNER
-        return chest + picks[side]?.cards.orEmpty() + rest[side]?.takeIf { it.second > 0 }?.first.orEmpty() + (if (h.manaMax >= rules.gemsMost) listOf(CardType.BIGGER_POUCH) else emptyList()) + (if (teacher) listOf(CardType.MARCHING_ORDERS, CardType.PAYDAY) else emptyList()) + (if (!hands.getValue(side.opposite).enabled) listOf(CardType.FIRE_DRAGON) else emptyList()) + (if (reveals.getValue(side) >= rules.revealsMax) listOf(CardType.ADVISOR) else emptyList()) + (if (isBot(side)) rules.botNever else emptyList())
+        // The Upgrade: only in Card Chess, not while a player learns the cards, not beside cards that began stronger, and only with a card it can be used on.
+        val upgrade = if (setup.allies && player(side).versions.isEmpty() && startHandFixed != true && firstRun == null && upgradable(side, burned).isNotEmpty()) emptyList() else listOf(CardType.UPGRADE)
+        return chest + upgrade + picks[side]?.cards.orEmpty() + rest[side]?.takeIf { it.second > 0 }?.first.orEmpty() + (if (h.manaMax >= rules.gemsMost) listOf(CardType.BIGGER_POUCH) else emptyList()) + (if (teacher) listOf(CardType.MARCHING_ORDERS, CardType.PAYDAY) else emptyList()) + (if (!hands.getValue(side.opposite).enabled) listOf(CardType.FIRE_DRAGON) else emptyList()) + (if (reveals.getValue(side) >= rules.revealsMax) listOf(CardType.ADVISOR) else emptyList()) + (if (isBot(side)) rules.botNever else emptyList())
     }
 
     /** A card was drawn: the two that were not chosen may come back one draw sooner. */
@@ -2473,12 +2534,15 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         emit(Ev.DICE_THROW, side)
         host.changed()
         val key = luckKey(side, card)
-        host.fx().showDice(side, auto = isBot(side), Throw(Msg("throw_" + if (isBot(side)) "bot" else card.id), card, forced = luck[key], odds = odds(card, isBot(side))) { if (card == CardType.AMBUSH && !isBot(side)) foxTurns(it)?.let { n -> Msg("roll_ambush", n) } ?: Msg("roll_ambush_all") else if (card == CardType.SHIELD) Msg("roll_shield", shieldFor(it)) else Msg("roll_${if (isBot(side)) "bot" else card.id}_${D20.result(it, rules).tier.ordinal}") }) { roll ->
+        // More dice: their numbers are known before they roll, and leaving the game does not change them.
+        val n = rules.dice(card, laid(side, card)); val was = luck[key].orEmpty()
+        val rolls = if (n == 1) was.take(1) else (was + List((n - was.size).coerceAtLeast(0)) { host.fx().nextRoll() ?: (1 + rnd.nextInt(20)) }).take(n).also { luck[key] = it }
+        host.fx().showDice(side, auto = isBot(side), Throw(Msg("throw_" + if (isBot(side)) "bot" else card.id), card, rolls = rolls, odds = odds(card, isBot(side))) { if (card == CardType.AMBUSH && !isBot(side)) foxTurns(it)?.let { n -> Msg("roll_ambush", n) } ?: Msg("roll_ambush_all") else if (card == CardType.SHIELD) Msg("roll_shield", shieldFor(it)) else Msg("roll_${if (isBot(side)) "bot" else card.id}_${D20.result(it, rules).tier.ordinal}") }) { lies ->
             rolling = null; throwing = false
             if (epoch != myEpoch || ended != null) return@showDice
-            val r = D20.result(roll, rules)
-            luck[key] = roll; playsNow(side).lastOrNull { it.card == card }?.roll = roll
-            diceEvents(side, r)
+            val roll = rolls.maxOrNull() ?: lies; val r = D20.result(roll, rules)
+            if (n == 1) luck[key] = listOf(roll); playsNow(side).lastOrNull { it.card == card }?.roll = roll
+            diceEvents(side, r, rolls)
             emit(Ev.cardEffect(card), side)
             then(r)
             showHands(); host.changed()
@@ -2517,19 +2581,20 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     /** Treasure Chest: the ply it was played at, per side; the gems come at the start of the next own turn. */
     private val chests = mutableMapOf<PieceColor, Int>()
     /** Gems on their way for [side]. */
-    fun coming(side: PieceColor) = if (side in chests && ended == null) rules.chestGems else 0
-    /** Every gem has to fit: the price goes off, the normal gem of the move and those of the chest come on. */
-    private fun chestWhy(side: PieceColor): Msg? = hands.getValue(side).let { h -> when {
+    fun coming(side: PieceColor) = if (side in chests && ended == null) chestGems(side) else 0
+    private fun chestGems(side: PieceColor) = rules.power(CardType.TREASURE_CHEST, laid(side, CardType.TREASURE_CHEST))
+    /** Every gem has to fit: the price goes off, the normal gem of the move and those of the chest come on. Upgraded at least one: with a pouch of five all of them nearly never did, and what does not fit is lost (owner, 01-01). */
+    private fun chestWhy(side: PieceColor): Msg? = hands.getValue(side).let { h -> val n = rules.power(CardType.TREASURE_CHEST, h.version(CardType.TREASURE_CHEST)); when {
         side in chests -> Msg("no_use_treasure_chest")
-        h.mana - rules.cost(CardType.TREASURE_CHEST) + 1 + rules.chestGems > h.manaMax -> Msg("no_use_treasure_chest_full")
+        h.mana - h.price(CardType.TREASURE_CHEST) + 1 + (if (h.version(CardType.TREASURE_CHEST) > 1) 1 else n) > h.manaMax -> Msg("no_use_treasure_chest_full", n)
         else -> null
     } }
     private fun payChest(side: PieceColor) {
         val at = chests[side] ?: return
         if (pliesPlayed < at + 2) return
         chests -= side
-        hands.getValue(side).gainMana(rules.chestGems)
-        emit("chest_open", side, "gems" to rules.chestGems, "mana" to hands.getValue(side).mana)
+        val n = hands.getValue(side).gainMana(chestGems(side))
+        emit("chest_open", side, "gems" to n, "mana" to hands.getValue(side).mana)
     }
 
     private fun payLoot(side: PieceColor) {
@@ -2618,6 +2683,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
 
     /** A card of this turn told the same already: the piece or the move, the free piece that is that move, or the same card once more. */
     private fun nothingNew(side: PieceColor, card: CardType): Boolean {
+        if (card in RUNS && runLeft(side, card) > 0) return true
         val now = playsNow(side).ifEmpty { return false }
         val move = now.firstOrNull { it.whole }?.told
         return when (card) {
@@ -2653,6 +2719,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             CardType.PAYDAY -> return if (payLeft.getValue(side) > 0) Msg("no_use_payday") else null
             CardType.TREASURE_CHEST -> return chestWhy(side)
             CardType.LOOSE_PIECES, CardType.TRUE_COLORS -> return null
+            CardType.UPGRADE -> return if (upgradable(side).isEmpty()) Msg("no_use_upgrade") else null
             CardType.PICK_A_CARD -> return if (pickable(side, hands.getValue(side).let { it.mana - it.price(card) }).size < PICKS) Msg("no_use_pick_a_card") else null
             CardType.BIGGER_POUCH -> return if (hands.getValue(side).manaMax >= rules.gemsMost) Msg("no_use_bigger_pouch", rules.gemsMost) else null
             CardType.ARMOUR, CardType.HASTE, CardType.RESURRECT, CardType.LUCKY_THROW, CardType.SECOND_CHANCE, CardType.DUEL, CardType.WOLVERINE, CardType.RAM, CardType.HAWK, CardType.TELEPORT, CardType.BUNNY_HOP, CardType.FREEZE,
@@ -2722,15 +2789,17 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             // Eerste avontuur: no hand and no mana row until the cards are handed out.
             if (firstHidesHand && c == firstRun?.side || isBot(c) && firstRun?.guided == true) { host.fx().showHand(c, emptyList(), false, 0, 0, emptySet()) { false }; continue }
             val blocked = if (isBot(c)) emptySet() else h.cards.filterTo(HashSet()) { whyNot(c, it) != null || chance != null && it != CardType.SECOND_CHANCE }
+            host.fx().versions(c, h.versions.toMap())
             host.fx().showHand(c, h.cards.toList(), playable, h.mana, h.manaMax, blocked) { i -> playCard(c, i) }
         }
     }
 
     private fun cardPlayed(side: PieceColor, card: CardType, bot: Boolean) {
         // A second chance follows a throw and a Time Traveller is the take-back itself: neither ever comes home.
-        if (card != CardType.SECOND_CHANCE && card != CardType.TIME_TRAVELLER) plays += Play(side, card, pliesPlayed, shieldLeft.getValue(side))
+        val v = hands.getValue(side).version(card); lay(side, card, v)
+        if (card != CardType.SECOND_CHANCE && card != CardType.TIME_TRAVELLER) plays += Play(side, card, pliesPlayed, shieldLeft.getValue(side), v)
         cardsPlayed[side] = cardsPlayed.getValue(side) + 1
-        emit(Ev.CARD_PLAY, side, "card" to card.id)
+        emit(Ev.CARD_PLAY, side, "card" to card.id, *(if (v > 1) arrayOf("version" to v) else emptyArray()))
         emit(if (bot) Ev.BOT_CARD_PLAY else Ev.OPPONENT_CARD_PLAY, side, "card" to card.id)
         // The card's own sound comes when it works ([land], [throwDice]); in Battle at once.
         if (card.battle) emit(Ev.cardEffect(card), side)
@@ -2738,8 +2807,8 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         showHands()
     }
 
-    private fun diceEvents(side: PieceColor, r: RollResult) {
-        emit(Ev.DICE_LAND, side, "roll" to r.roll)
+    private fun diceEvents(side: PieceColor, r: RollResult, all: List<Int> = emptyList()) {
+        emit(Ev.DICE_LAND, side, "roll" to r.roll, *(if (all.size > 1) arrayOf("rolls" to all) else emptyArray()))
         emit(r.eventId, side, "roll" to r.roll)
     }
 
@@ -2767,20 +2836,21 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             CardType.SHIELD -> if (throws(side, card)) throwDice(side, card) { r ->
                 shieldLeft[side] = shieldFor(r.roll); hint(side, card) { showAttacked(side) }
             } else { shieldLeft[side] = rules.shieldTurns; land(side, card) { hint(side, card) { showAttacked(side) } } }
-            CardType.MARCHING_ORDERS -> { marchLeft[side] = rules.marchTurns; land(side, card) {} }
-            CardType.PAYDAY -> { payLeft[side] = rules.payTurns; payGot[side] = 0; land(side, card) {} }
-            CardType.LOOSE_PIECES -> { answering = true; land(side, card) { answering = false; showLoose(side) } }
-            CardType.TRUE_COLORS -> { answering = true; val e = epoch; val pos = game.position; land(side, card) { trueColors(side, pos, e) } }
+            CardType.MARCHING_ORDERS -> { marchLeft[side] = rules.power(card, laid(side, card)); land(side, card) {} }
+            CardType.PAYDAY -> { payLeft[side] = rules.power(card, laid(side, card)); payGot[side] = 0; land(side, card) {} }
+            CardType.LOOSE_PIECES -> { answering = true; run(side, card); land(side, card) { looseSearch(side) } }
+            CardType.TRUE_COLORS -> { answering = true; run(side, card); val e = epoch; val pos = game.position; land(side, card) { trueColors(side, pos, e) } }
             CardType.PICK_A_CARD -> { answering = true; val e = epoch; val pos = game.position; land(side, card) { withCards(side) { if (!moved(pos, side, card, e)) layPick(side) } } }
             CardType.BIGGER_POUCH -> { val own = ownMoves(side); land(side, card) { growPouch(side, own) } }
             CardType.AMBUSH -> throwDice(side, card) { r -> fox(side, r).let { f -> say(side, f.turns?.let { Msg("res_ambush", it) } ?: Msg("res_ambush_all"), 5000) }; if (side == sideToMove) hunt(side) }
-            CardType.SPY -> { answering = true; val e = epoch; val pos = game.position; land(side, card) { spy(side, pos, e) } }
-            CardType.CRYSTAL_BALL -> { ball = Ball(side, pliesPlayed); land(side, card) {} }
-            CardType.SECOND_OPINION -> { scales = Scales(side, pliesPlayed); land(side, card) {} }
+            CardType.SPY -> { answering = true; run(side, card); val e = epoch; val pos = game.position; land(side, card) { spy(side, pos, e) } }
+            CardType.CRYSTAL_BALL -> { ball = Ball(side, pliesPlayed, rules.power(card, laid(side, card))); land(side, card) {} }
+            CardType.SECOND_OPINION -> { scales = Scales(side, pliesPlayed, rules.power(card, laid(side, card))); land(side, card) {} }
             CardType.TRACKER -> { answering = true; val e = epoch; val pos = game.position; land(side, card) { track(side, pos, e) } }
             CardType.THREE_DOORS -> { answering = true; val e = epoch; val pos = game.position; land(side, card) { showDoors(side, pos, e) } }
             CardType.FIRE_DRAGON -> land(side, card) { fixPlay(side); cardPly = game.moves.size; dragon(side) }
             CardType.DOUBLE_OR_NOTHING -> land(side, card) { stake(side) }
+            CardType.UPGRADE -> land(side, card) { askUpgrade(side) }
             CardType.HOURGLASS -> throwDice(side, card) { r ->
                 val n = rules.hourglassRoll[r.tier.ordinal]; clockMs[side] = clockMs.getValue(side) + n * 1000L; say(side, Msg("res_hourglass", n / 60))
             }
@@ -2789,9 +2859,9 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
                 hintRun = run; answering = true; val e = epoch
                 if (card.luck) throwDice(side, card) { r -> run.roll = r; if (run.plan == null) status = Msg("moment"); reveal(run) }
                 else land(side, card) { run.landed = true; if (run.plan == null) status = Msg("moment"); reveal(run) }
-                val had = hadBefore(side); val taken = takenAt()
+                val had = hadBefore(side); val taken = takenAt(); val elo = hintElo(side, card)
                 host.background {
-                    val m = advice.best(run.pos, had, analyzeSafe(run.pos, hintElo(side))); val why = Why.of(run.pos, m, taken)
+                    val m = advice.best(run.pos, had, analyzeSafe(run.pos, elo)); val why = Why.of(run.pos, m, taken)
                     val idea = runCatching { Tactics.ideaOf(run.pos, m) }.getOrDefault("develop")
                     host.post(0) { run.plan = m; run.idea = idea; run.why = why; if (epoch == e) reveal(run) }
                 }
@@ -2817,7 +2887,9 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     var hintNow: Hint? = null; private set
     /** The hints of this turn, oldest first: only one is shown at a time, a tap on the others brings them back. */
     fun hintsNow(): List<Hint> = if (ended != null || game.phase != OtbPhase.PLAYING) emptyList() else hints.filter { it.ply == pliesPlayed && it.side == sideToMove }
-    private fun hint(side: PieceColor, card: CardType, show: () -> Unit) { hintNow?.let { if (it.ply == pliesPlayed) it.keep(marks, note?.msg) }; val h = Hint(side, card, pliesPlayed, show); hints.removeAll { it.ply != pliesPlayed }; hints += h; hintNow = h; show() }
+    private fun hint(side: PieceColor, card: CardType, /** Of a card from an earlier turn: not over what is shown already. */ on: Boolean = false, show: () -> Unit) {
+        val busy = hintNow?.takeIf { it.ply == pliesPlayed }; busy?.keep(marks, note?.msg); val h = Hint(side, card, pliesPlayed, show); hints.removeAll { it.ply != pliesPlayed }; hints += h
+        if (!on || busy == null) { hintNow = h; show() } }
     fun showHint(h: Hint) {
         if (h !in hintsNow() || rolling != null || answering || choice != null || question != null || guardSquare != null || inPlay != null || fight != null || expected != null || game.liftedPiece != null) return
         tour = null; marks = emptyList(); note = null; detail = null; hintNow = h; h.show(); host.changed()
@@ -2915,8 +2987,8 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     private var hintRun: HintRun? = null
     private val reveals = mutableMapOf(PieceColor.WHITE to 0, PieceColor.BLACK to 0)
 
-    private fun hintElo(side: PieceColor) = if (isBot(side)) player(side).elo + (if (setup.preset == Preset.LEARNER) rules.botHintBonusLearner else rules.botHintBonus)
-        else maxOf(player(side).elo + rules.hintEloBonus, rules.hintEloMin)
+    private fun hintElo(side: PieceColor, card: CardType) = if (isBot(side)) player(side).elo + (if (setup.preset == Preset.LEARNER) rules.botHintBonusLearner else rules.botHintBonus)
+        else rules.hintElo(player(side).elo, laid(side, card))
 
     /** Seer: the piece with a good move. Advisor: low the piece, high the whole checked move, 20 the card back too. */
     private fun reveal(run: HintRun) {
@@ -2948,7 +3020,11 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     // ------------------------------------------------------------------ the new cards (0.6.2, V062)
 
     /** A card that lies on the table: [left] own turns (the number on its badge), null when it waits for something. */
-    data class Lying(val side: PieceColor, val card: CardType, val left: Int?)
+    data class Lying(val side: PieceColor, val card: CardType, val left: Int?, /** As strong as it was played. */ val version: Int = 1)
+    /** How strong the last one of each card was when it was played: that one works, also when its type is upgraded meanwhile. */
+    private val laid = PieceColor.entries.associateWith { HashMap<CardType, Int>() }
+    private fun lay(side: PieceColor, card: CardType, v: Int) { laid.getValue(side).let { if (v > 1) it[card] = v else it -= card } }
+    fun laid(side: PieceColor, card: CardType) = laid.getValue(side)[card] ?: 1
     /** What lies on the table for [side]. */
     fun lying(side: PieceColor): List<Lying> = if (ended != null) emptyList() else listOfNotNull(
         Lying(side, CardType.AMBUSH, foxLeft(side)).takeIf { foxAsleep(side) },
@@ -2956,8 +3032,30 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         shieldLeft.getValue(side).let { if (it == 0 && shieldLooks == side && (pendingTurn || guardSquare != null)) 1 else it }.takeIf { it > 0 }?.let { Lying(side, CardType.SHIELD, it) },
         marchLeft.getValue(side).takeIf { it > 0 }?.let { Lying(side, CardType.MARCHING_ORDERS, it) },
         payLeft.getValue(side).takeIf { it > 0 }?.let { Lying(side, CardType.PAYDAY, it) },
-        Lying(side, CardType.TREASURE_CHEST, null).takeIf { side in chests })
+        *RUNS.map { c -> runLeft(side, c).takeIf { it > 0 }?.let { Lying(side, c, it) } }.toTypedArray(),
+        Lying(side, CardType.TREASURE_CHEST, null).takeIf { side in chests }).map { it.copy(version = laid(side, it.card)) }
     private var shieldLooks: PieceColor? = null
+    /** Upgraded cards that go on after this turn ([RUNS]): the own moves made when each is over. From the moves, so a move taken back gives its turn back. */
+    private val runs = PieceColor.entries.associateWith { HashMap<CardType, Int>() }
+    /** In how many own turns [card] still shows something, this one too. */
+    private fun runLeft(side: PieceColor, card: CardType) = ((runs.getValue(side)[card] ?: 0) - ownMoves(side)).coerceAtLeast(0)
+    private fun run(side: PieceColor, card: CardType) { val n = rules.power(card, laid(side, card)); if (n > 1) runs.getValue(side)[card] = ownMoves(side) + n }
+    /** The start of an own turn: what goes on shows itself again, for this position. */
+    private fun goOn(side: PieceColor) {
+        if (isBot(side) || setup.battle) return; val pos = game.position; val e = epoch
+        fun shown(c: CardType) = hintsNow().any { it.card == c }
+        /** When nothing else is going on; the first of them has the lights, a tap brings the others. */
+        fun quietly(c: CardType, show: () -> Unit) {
+            if (epoch != e || ended != null || game.position.fen != pos.fen || expected != null || game.replying || shown(c) || runLeft(side, c) <= 0) return
+            if (rolling != null || answering || question != null || guardSquare != null || choice != null || tryMove != null || game.liftedPiece != null) { host.post(600) { quietly(c, show) }; return }
+            show(); showHands(); host.changed()
+        }
+        for (c in RUNS) if (runLeft(side, c) > 0 && playsNow(side).none { it.card == c } && !shown(c)) when (c) {
+            CardType.SPY -> host.background { val p = plan(pos, side); if (p != null) host.post(0) { quietly(c) { showPlan(side, p, on = true) } } }
+            CardType.LOOSE_PIECES -> host.background { val s = runCatching { host.loose(pos, side) }.getOrNull(); host.post(0) { quietly(c) { looseFound(pos, side, s); showLoose(side, on = true) } } }
+            else -> host.background { val w = shadesOf(pos); host.post(0) { quietly(c) { showColors(side, w, on = true) } } }
+        }
+    }
 
     /** Who has to answer something first, whoever is to move: his own move, a question, a second chance. */
     val answers: PieceColor? get() = (if (guardPrompt) game.lastMove?.color else null) ?: question?.side ?: chance?.let { if (it.move.piece.isUpperCase()) PieceColor.WHITE else PieceColor.BLACK }
@@ -2973,20 +3071,21 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             fight != null || inPlay != null || game.setupDifferences.isNotEmpty() || game.illegal != null || blocked != null || firstRun?.guided == true) return null
         fun turns(key: String, n: Int) = if (n == 1) Msg(key + "_one") else Msg(key, n)
         val play = plays.lastOrNull { it.side == side && it.ply == pliesPlayed }
-        val card = hintNow?.takeIf { it in hintsNow() }?.card ?: play?.card ?: if (payLeft.getValue(side) > 0 && (marchLeft.getValue(side) <= 0 || marchers(side).isEmpty())) CardType.PAYDAY else CardType.MARCHING_ORDERS
+        val card = hintNow?.takeIf { it in hintsNow() }?.card ?: play?.card ?: CardType.CRYSTAL_BALL.takeIf { ball?.side == side } ?: CardType.SECOND_OPINION.takeIf { scales?.side == side } ?: if (payLeft.getValue(side) > 0 && (marchLeft.getValue(side) <= 0 || marchers(side).isEmpty())) CardType.PAYDAY else CardType.MARCHING_ORDERS
         return when (card) {
             CardType.MARCHING_ORDERS -> marchLeft.getValue(side).takeIf { it > 0 && marchers(side).isNotEmpty() }?.let { if (marchersNow(side).isEmpty()) Msg("task_march_pawn") else turns("task_marching", it) }
             CardType.PAYDAY -> payLeft.getValue(side).takeIf { it > 0 }?.let { turns("task_payday", it) }
             CardType.SHIELD -> shieldLeft.getValue(side).takeIf { it > 0 }?.let { turns("task_shield", it) }
             CardType.AMBUSH -> foxes[side]?.let { f -> if (f.sprung == pliesPlayed) f.catch?.msg else if (foxAsleep(side)) foxLeft(side)?.let { turns("task_fox", it) } ?: Msg("task_ambush") else null }
             CardType.SPY -> Msg("task_spy")
-            CardType.THREE_DOORS -> Msg("task_three_doors")
-            CardType.CRYSTAL_BALL -> Msg("task_crystal_ball").takeIf { ball?.side == side && ball?.answer == null }
-            CardType.SECOND_OPINION -> Msg("task_second_opinion").takeIf { scales?.side == side && scales?.verdict == null }
+            CardType.THREE_DOORS -> Msg(if (doors?.away != null) "task_two_doors" else "task_three_doors")
+            CardType.CRYSTAL_BALL -> (ball?.tries ?: 1).let { if (it > 1) Msg("task_crystal_ball_more", it) else Msg("task_crystal_ball") }.takeIf { ball?.side == side && ball?.answer == null }
+            CardType.SECOND_OPINION -> (scales?.tries ?: 1).let { if (it > 1) Msg("task_second_opinion_more", it) else Msg("task_second_opinion") }.takeIf { scales?.side == side && scales?.verdict == null }
             CardType.ADVISOR -> Msg(if (play?.whole == true || plays.lastOrNull { it.card == card }?.whole == true) "task_advisor" else "task_advisor_piece")
-            CardType.TREASURE_CHEST -> Msg("task_treasure", rules.chestGems)
+            CardType.TREASURE_CHEST -> Msg("task_treasure", chestGems(side))
             CardType.LOOSE_PIECES -> looseNow(side)
             CardType.TRUE_COLORS -> Msg(if (shades().isEmpty()) "task_true_colors" else "true_colors_up").takeIf { colored() != null }
+            CardType.UPGRADE -> Msg("task_upgrade").takeIf { plays.lastOrNull { it.side == side && it.card == card }?.whole == true }
             CardType.BIGGER_POUCH -> Msg("task_bigger_pouch", hands.getValue(side).manaMax)
             CardType.FIRE_DRAGON, CardType.DOUBLE_OR_NOTHING -> Msg("task_move")
             else -> null
@@ -3000,7 +3099,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     fun marchers(side: PieceColor): List<String> {
         val home = if (side == PieceColor.WHITE) '1' else '8'
         return homes.filter { (f, k) -> val sq = "$f$home"
-            game.position.board[BoardFen.index(sq)].let { it != ' ' && it.lowercaseChar() == k && pieceColor(it) == side } && sq !in marched.getValue(side) && game.moves.none { it.color == side && (it.move.from == sq || it.move.castle && it.move.from[1] == home) }
+            game.position.board[BoardFen.index(sq)].let { it != ' ' && it.lowercaseChar() == k && pieceColor(it) == side } && sq !in marched.getValue(side) && game.moves.none { it.color == side && (it.move.from == sq || it.move.castle && it.move.rookFrom == sq) }
         }.map { "${it.first}$home" }
     }
     private var marchKey = ""; private var marchSquares = emptyList<String>()
@@ -3107,37 +3206,45 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     private fun moved(run: ChessPosition, side: PieceColor, card: CardType, e: Int): Boolean {
         if (epoch != e || ended != null) return true
         answering = false
-        if (game.position.fen == run.fen) return false
+        // The same board, but the card came home meanwhile (a move taken back): no answer either.
+        if (game.position.fen == run.fen) return playsNow(side).none { it.card == card }
         notUsed(side, card, Msg("card_kept")); return true
     }
     private fun notUsed(side: PieceColor, card: CardType, why: Msg) {
-        hands.getValue(side).giveBack(card); plays.remove(plays.lastOrNull { it.side == side && it.card == card }); say(side, why); showHands(); host.changed()
+        runs.getValue(side) -= card; hands.getValue(side).giveBack(card); plays.remove(plays.lastOrNull { it.side == side && it.card == card }); say(side, why); showHands(); host.changed()
     }
 
     private fun spy(side: PieceColor, pos: ChessPosition, e: Int) {
         status = Msg("moment")
-        val foe = side.opposite
         host.background {
-            val his = CardSense.forSide(pos, foe)?.takeIf { it.legalMoves.isNotEmpty() }; val m = his?.let { botMove(it, foe) }; val word = m?.let { Why.word(his, it) }
+            val p = plan(pos, side)
             host.post(0) {
                 if (moved(pos, side, CardType.SPY, e)) return@post
                 status = Msg("none")
-                if (m == null) { notUsed(side, CardType.SPY, Msg("no_use_spy")); return@post }
-                spied = Spied(m, pliesPlayed)
+                if (p == null) { notUsed(side, CardType.SPY, Msg("no_use_spy")); return@post }
                 playsNow(side).lastOrNull { it.card == CardType.SPY }?.told = null
-                hint(side, CardType.SPY) {
-                    marks = listOf(Mark(m.from, m.to, Colors.ATTACKER)) + listOfNotNull(m.captureSquare?.let { Mark(null, it, Colors.HANGING) })
-                    val from = Pieces(listOf(m.piece.lowercaseChar() to m.from), dots = true)
-                    val plan = m.captured?.let { Msg("res_spy_takes", from, "piece_the_" + it.lowercaseChar(), m.to) } ?: Msg("res_spy", from, m.to)
-                    say(side, word?.let { Msg("spy_word", it, plan) } ?: plan, -1)
-                }
-                emit("hint_shown", side, "card" to CardType.SPY.id, "foe" to m.uci); showHands(); host.changed()
+                showPlan(side, p); showHands(); host.changed()
             }
         }
     }
+    /** What the other one wants to play in [pos], where [side] is to move, and a word for it (worker thread). */
+    private fun plan(pos: ChessPosition, side: PieceColor): Pair<ChessMove, String?>? {
+        val his = CardSense.forSide(pos, side.opposite)?.takeIf { it.legalMoves.isNotEmpty() } ?: return null; val m = botMove(his, side.opposite) ?: return null
+        return m to Why.word(his, m)
+    }
+    private fun showPlan(side: PieceColor, p: Pair<ChessMove, String?>, on: Boolean = false) {
+        val (m, word) = p; spied = Spied(m, pliesPlayed)
+        hint(side, CardType.SPY, on) {
+            marks = listOf(Mark(m.from, m.to, Colors.ATTACKER)) + listOfNotNull(m.captureSquare?.let { Mark(null, it, Colors.HANGING) })
+            val from = Pieces(listOf(m.piece.lowercaseChar() to m.from), dots = true)
+            val plan = m.captured?.let { Msg("res_spy_takes", from, "piece_the_" + it.lowercaseChar(), m.to) } ?: Msg("res_spy", from, m.to)
+            say(side, word?.let { Msg("spy_word", it, plan) } ?: plan, -1)
+        }
+        emit("hint_shown", side, "card" to CardType.SPY.id, "foe" to m.uci)
+    }
 
     // Three Choices
-    class Doors(val moves: List<ChessMove>, val best: Int, val ply: Int) { val right get() = moves[best] }
+    class Doors(val moves: List<ChessMove>, val best: Int, val ply: Int, /** Upgraded: this one, the worst, hops away before she chooses. */ val away: Int? = null) { val right get() = moves[best] }
     /** The doors that are open now. */
     var doors: Doors? = null; private set
     private var doorsAt = 0L
@@ -3145,10 +3252,10 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     var doorPicked: Int? = null; private set
     private var doorMarks: List<Mark>? = null
     /** After the move: which door was the best ([Doors.best]) and which one was taken, null: none of the three. [side]: whose card it was. On the screen for [ANSWER_MS] or until a tap. */
-    class DoorAnswer(val side: PieceColor, val moves: List<ChessMove>, val best: Int, val taken: Int?) { val good get() = best == taken; /** Why it is the best one, [Why]. */ var why: String? = null }
+    class DoorAnswer(val side: PieceColor, val moves: List<ChessMove>, val best: Int, val taken: Int?, val away: Int? = null) { val good get() = best == taken; /** Why it is the best one, [Why]. */ var why: String? = null }
     var doorAnswer: DoorAnswer? = null; private set
     private fun answerDoors(side: PieceColor, d: Doors, m: ChessMove, pos: ChessPosition? = null) {
-        val a = DoorAnswer(side, d.moves, d.best, d.moves.indexOfFirst { it.uci == m.uci }.takeIf { it >= 0 }); doorAnswer = a
+        val a = DoorAnswer(side, d.moves, d.best, d.moves.indexOfFirst { it.uci == m.uci }.takeIf { it >= 0 && it != d.away }, d.away); doorAnswer = a
         pos?.let { p -> val taken = takenAt(p); host.check { val w = Why.of(p, d.right, taken); if (w != null) host.post(0) { a.why = w; if (doorAnswer === a) host.changed() } } }
         host.post(ANSWER_MS) { if (doorAnswer === a) closeAnswer() }
     }
@@ -3158,21 +3265,21 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     fun openDoors(now: Long): List<Int> {
         val d = doors ?: return emptyList(); if (marks !== doorMarks || ended != null || question != null || guardSquare != null || expected != null) return emptyList()
         val up = game.liftedPiece?.sourceSquare ?: underway()?.let { m -> m.captureSquare ?: m.to }
-        return d.moves.indices.filter { i -> d.moves[i].let { up == null || it.from == up || it.captureSquare == up } && (up != null || doorPicked == null || doorPicked == i) }
+        return d.moves.indices.filter { i -> i != d.away && d.moves[i].let { up == null || it.from == up || it.captureSquare == up } && (up != null || doorPicked == null || doorPicked == i) }
     }
     private fun doorAge(now: Long) = now - doorsAt
     /** The only door that is lit, null while there are more. */
     fun doorNow(now: Long): Int? = openDoors(now).singleOrNull()
 
     private fun openDoors(pos: ChessPosition, side: PieceColor, ranked: Analysis, had: Int): Doors? {
-        val (l, i) = advice.doors(pos, had, analyzeSafe(pos, hintElo(side)), ranked.moves.map { it.first }) ?: return null
-        return Doors(l, i, pliesPlayed)
+        val (l, i) = advice.doors(pos, had, analyzeSafe(pos, hintElo(side, CardType.THREE_DOORS)), ranked.moves.map { it.first }) ?: return null
+        return Doors(l, i, pliesPlayed, if (rules.power(CardType.THREE_DOORS, laid(side, CardType.THREE_DOORS)) > 0) advice.worst(pos, l, i) else null)
     }
     private fun openDoors(side: PieceColor, d: Doors) {
         doorsAt = host.now(); doorPicked = null
         hint(side, CardType.THREE_DOORS) {
-            marks = d.moves.flatMapIndexed { i, m -> listOf(Mark(null, m.from, Colors.door(i)), Mark(null, m.to, Colors.door(i))) }; doorMarks = marks
-            say(side, Msg("res_three_doors"), -1)
+            marks = d.moves.flatMapIndexed { i, m -> if (i == d.away) emptyList() else listOf(Mark(null, m.from, Colors.door(i)), Mark(null, m.to, Colors.door(i))) }; doorMarks = marks
+            say(side, Msg(if (d.away != null) "res_two_doors" else "res_three_doors"), -1)
         }
     }
     /** The door Maia takes: the likeliest of the three at her own level. */
@@ -3231,7 +3338,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         val first = m.castle || from[1] == home && (from[0] to m.piece.lowercaseChar()) in homes
         val card = plays.lastOrNull { it.side == side && it.card == CardType.MARCHING_ORDERS }
         val pays = first && game.moves.dropLast(1).none { it.color == side && it.move.from == from } && marched.getValue(side).add(from) && hands.getValue(side).gainMana(1) > 0
-        if (pays) { card?.let { it.gems++ }; emit("march_gem", side, "left" to left - 1) }
+        if (pays) { marchPaid[pliesPlayed - 1] = from; card?.let { it.gems++ }; emit("march_gem", side, "left" to left - 1) }
         if (isBot(side)) return
         val n = card?.gems ?: 0
         if (left == 1) say(side, if (n == 1) Msg("march_done_one") else Msg("march_done", n), 6000) else if (pays) say(side, Msg("march_gem"), 4000)
@@ -3252,7 +3359,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
 
     // Crystal Ball
     /** Played at [ply]: the next move is a try; then [answer] is what Maia would play. */
-    class Ball(val side: PieceColor, val ply: Int) { var answer: ChessMove? = null }
+    class Ball(val side: PieceColor, val ply: Int, /** So many moves can be tried, this one too. */ val tries: Int = 1) { var answer: ChessMove? = null }
     var ball: Ball? = null; private set
 
     /** The tried move [m] stands on the board: Maia's answer, and the choice to keep it or take it back (as with the guard). */
@@ -3262,7 +3369,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         host.background {
             val reply = kept[after.fen]?.let(after::move) ?: botMove(after, foe)
             host.post(0) {
-                fun gone() = epoch != e || game.position.fen != after.fen || ended != null
+                fun gone() = epoch != e || ball !== b || game.position.fen != after.fen || ended != null
                 if (gone()) return@post
                 if (reply == null) { pendingTurn = false; ball = null; startTurn(host.now()); return@post }
                 kept[after.fen] = reply.uci
@@ -3284,7 +3391,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
 
     // Second Opinion
     /** Played at [ply]: the next move is weighed. */
-    class Scales(val side: PieceColor, val ply: Int) { var verdict: Advice.Verdict? = null }
+    class Scales(val side: PieceColor, val ply: Int, /** So many moves may be taken back. */ val tries: Int = 1) { var verdict: Advice.Verdict? = null }
     var scales: Scales? = null; private set
     /** What the scales said of the move that was just played, for [WEIGHED_MS]. */
     private class Weighed(val side: PieceColor, val msg: Msg, val ply: Int)
@@ -3301,7 +3408,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
             val v = runCatching { host.worth(before) }.getOrNull()?.takeIf { it.size == before.legalMoves.size }?.let { Shades.of(it)[pm.move.uci] }?.let(Shades::verdict)
                 ?: runCatching { advice.weigh(before, pm.move) }.getOrDefault(Advice.Verdict.FINE)
             host.post(0) {
-                if (epoch != e || game.position.fen != pm.fenAfter || ended != null) return@post
+                if (epoch != e || scales !== s || game.position.fen != pm.fenAfter || ended != null) return@post
                 pendingTurn = false; s.verdict = v
                 plays.remove(plays.lastOrNull { it.side == s.side && it.card == CardType.SECOND_OPINION })
                 emit("weighed", s.side, "uci" to pm.move.uci, "verdict" to v.name.lowercase())
@@ -3340,12 +3447,51 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     fun dropChoice() {
         // The three cards stay: they lie there again at the next own turn.
         if (choice?.card == CardType.PICK_A_CARD) { choice = null; return }
-        val c = choice?.takeIf { it.card == CardType.DOUBLE_OR_NOTHING } ?: return; choice = null; notUsed(c.side, c.card, Msg("card_kept"))
+        val c = choice?.takeIf { it.card == CardType.DOUBLE_OR_NOTHING || it.card == CardType.UPGRADE } ?: return; choice = null; notUsed(c.side, c.card, Msg(if (c.card == CardType.UPGRADE) "upgrade_kept" else "card_kept"))
+    }
+
+    // Upgrade
+    /** The cards in the hand of [side] that can still get stronger; [but]: without the one at that place. */
+    fun upgradable(side: PieceColor, but: Int = -1): List<CardType> = hands.getValue(side).let { h -> h.cards.filterIndexed { i, c -> i != but && rules.upgrades(c) && h.version(c) < Hand.TOP } }
+    private fun askUpgrade(side: PieceColor) {
+        val l = upgradable(side); if (side != sideToMove || l.isEmpty()) { notUsed(side, CardType.UPGRADE, Msg("card_kept")); return }
+        choice = Choice(side, CardType.UPGRADE, l) { i -> val h = hands.getValue(side); val c = l[i]; h.make(c, h.version(c) + 1)
+            plays.lastOrNull { it.side == side && it.card == CardType.UPGRADE }?.let { it.got = listOf(c); it.whole = true }
+            emit("card_upgraded", side, "card" to c.id, "version" to h.version(c)) }
+        emit("choice_open", side, "card" to CardType.UPGRADE.id); showHands(); host.changed()
     }
 
     // Loose Pieces
     /** What can be taken at a profit: the pieces of [side] and those of the other. */
-    private fun loose(side: PieceColor) = Tactics.dangers(game.position, side) to Tactics.dangers(game.position, side.opposite)
+    private fun loose(side: PieceColor) = looseSeen?.takeIf { it.side == side && it.fen == game.position.fen }?.let { it.of.yours to it.of.his } ?: (Tactics.dangers(game.position, side) to Tactics.dangers(game.position, side.opposite))
+    /** What Stockfish saw ([Loose]). Without it, and before a card asked: the exchanges alone. */
+    private class LooseSeen(val fen: String, val side: PieceColor, val of: Loose.Seen)
+    private var looseSeen: LooseSeen? = null
+    private fun looseFound(pos: ChessPosition, side: PieceColor, s: Loose.Seen?) { looseSeen = s?.let { LooseSeen(pos.fen, side, it) }; looseKey = "" }
+    private fun looseSearch(side: PieceColor) {
+        val e = epoch; val pos = game.position; status = Msg("moment"); host.changed()
+        host.background {
+            val s = runCatching { host.loose(pos, side) }.getOrNull()
+            host.post(0) { if (moved(pos, side, CardType.LOOSE_PIECES, e)) return@post
+                status = Msg("none"); looseFound(pos, side, s); loosePaid(side); showLoose(side)
+                showHands(); host.changed() }
+        }
+    }
+    /** Nothing to show when it is played: what it cost comes back (owner, 12-31). */
+    private fun loosePaid(side: PieceColor) {
+        val (a, b) = loose(side); if (a.isNotEmpty() || b.isNotEmpty()) return
+        val p = plays.lastOrNull { it.side == side && it.card == CardType.LOOSE_PIECES && it.ply == pliesPlayed }?.takeIf { !it.free && it.gems == 0 } ?: return
+        p.gems = hands.getValue(side).gainMana(rules.cost(p.card, p.v)); looseKey = ""
+        // Upgraded: paid back it is over, it does not go on for nothing.
+        if (p.gems > 0) { runs.getValue(side) -= p.card; emit("loot", side, "gems" to p.gems, "card" to false) }
+    }
+    private fun looseSave(): org.json.JSONObject? = looseSeen?.takeIf { it.fen == game.position.fen }?.let { l ->
+        fun list(d: List<Danger>) = org.json.JSONArray(d.map { org.json.JSONObject().put("sq", it.square).put("p", it.piece.toString()).put("trade", it.trade) })
+        org.json.JSONObject().put("fen", l.fen).put("side", l.side.name).put("yours", list(l.of.yours)).put("his", list(l.of.his)) }
+    private fun looseLoad(o: org.json.JSONObject) {
+        fun list(k: String) = o.getJSONArray(k).let { a -> (0 until a.length()).map { a.getJSONObject(it) }.map { Danger(it.getString("sq"), it.getString("p")[0], emptyList(), "", it.optBoolean("trade")) } }
+        looseSeen = LooseSeen(o.getString("fen"), PieceColor.valueOf(o.getString("side")), Loose.Seen(list("yours"), list("his"))); looseKey = ""
+    }
     private var looseKey = ""; private var looseLine = Msg("loose_none")
     private fun looseWords(side: PieceColor): Msg {
         val key = game.position.fen + side; if (key == looseKey) return looseLine
@@ -3354,13 +3500,13 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         val theirs = "loose_" + if (boss != null) (if (boss.pair) "their" else "his") else if (side == PieceColor.WHITE) "black" else "white"
         val (trade, free) = yours.partition { it.trade }
         val words = listOfNotNull(free.takeIf { it.isNotEmpty() }?.let { line("loose_yours", it) }, trade.takeIf { it.isNotEmpty() }?.let { line("loose_trade", it) }, his.takeIf { it.isNotEmpty() }?.let { line(theirs, it) })
-        looseKey = key; looseLine = when (words.size) { 0 -> Msg("loose_none"); 1 -> words[0]; 2 -> Msg("loose_both", words[0], words[1]); else -> Msg("loose_all", words[0], words[1], words[2]) }; return looseLine
+        looseKey = key; looseLine = when (words.size) { 0 -> Msg(if (plays.any { it.side == side && it.card == CardType.LOOSE_PIECES && it.ply == pliesPlayed && it.gems > 0 }) "loose_none_back" else "loose_none"); 1 -> words[0]; 2 -> Msg("loose_both", words[0], words[1]); else -> Msg("loose_all", words[0], words[1], words[2]) }; return looseLine
     }
     /** The words of Loose Pieces while its lights are on ([task]). */
     private fun looseNow(side: PieceColor) = hintNow?.takeIf { it.card == CardType.LOOSE_PIECES && it.side == side && it in hintsNow() }?.let { looseWords(side) }
-    private fun showLoose(side: PieceColor) {
+    private fun showLoose(side: PieceColor, on: Boolean = false) {
         val (yours, his) = loose(side); emit("hint_shown", side, "card" to CardType.LOOSE_PIECES.id, "yours" to yours.size, "his" to his.size)
-        hint(side, CardType.LOOSE_PIECES) { marks = light(yours.filter { !it.trade }.map { it.square }, Status.LOOSE_YOURS.color) + light(yours.filter { it.trade }.map { it.square }, Status.LOOSE_TRADE.color) + light(his.map { it.square }, Status.LOOSE_HIS.color) }
+        hint(side, CardType.LOOSE_PIECES, on) { marks = light(yours.filter { !it.trade }.map { it.square }, Status.LOOSE_YOURS.color) + light(yours.filter { it.trade }.map { it.square }, Status.LOOSE_TRADE.color) + light(his.map { it.square }, Status.LOOSE_HIS.color) }
     }
 
     // True Colors
@@ -3371,15 +3517,16 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     private fun trueColors(side: PieceColor, pos: ChessPosition, e: Int) {
         status = Msg("moment"); host.changed()
         host.background {
-            // Without Stockfish: the network's idea of the board after each move.
-            val w = runCatching { host.worth(pos) }.getOrNull()?.takeIf { it.size == pos.legalMoves.size } ?: pos.legalMoves.associate { m -> val p = pos.play(m)
-                m.uci to if (p.isCheckmate) 1f else if (p.legalMoves.isEmpty()) .5f else 1 - analyzeSafe(p, rules.evalElo).expected }
-            host.post(0) { if (epoch != e || !answering) return@post
-                answering = false; status = Msg("none")
-                if (game.position.fen == pos.fen && ended == null) { colors = Colored(side, pliesPlayed, Shades.of(w)); hint(side, CardType.TRUE_COLORS) { marks = emptyList() }; emit("hint_shown", side, "card" to CardType.TRUE_COLORS.id) }
+            val w = shadesOf(pos)
+            host.post(0) { if (moved(pos, side, CardType.TRUE_COLORS, e)) return@post
+                status = Msg("none"); showColors(side, w)
                 showHands(); host.changed() }
         }
     }
+    /** The shade of every move in [pos] (worker thread). Without Stockfish: the network's idea of the board after each move. */
+    private fun shadesOf(pos: ChessPosition) = Shades.of(runCatching { host.worth(pos) }.getOrNull()?.takeIf { it.size == pos.legalMoves.size } ?: pos.legalMoves.associate { m -> val p = pos.play(m)
+        m.uci to if (p.isCheckmate) 1f else if (p.legalMoves.isEmpty()) .5f else 1 - analyzeSafe(p, rules.evalElo).expected })
+    private fun showColors(side: PieceColor, w: Map<String, Int>, on: Boolean = false) { colors = Colored(side, pliesPlayed, w); hint(side, CardType.TRUE_COLORS, on) { marks = emptyList() }; emit("hint_shown", side, "card" to CardType.TRUE_COLORS.id) }
     /** The squares of the piece in the hand in their colours; empty without the card. Of several moves to one square (a promotion) the best. */
     fun shades(): Map<String, Int> { val c = colored() ?: return emptyMap(); val l = game.liftedPiece ?: return emptyMap()
         return l.targetSquares.mapNotNull { sq -> game.options.filter { it.from == l.sourceSquare && (it.to == sq || it.rook == sq) }.mapNotNull { c.of[it.uci] }.minOrNull()?.let { sq to Shades.STATUS[it].color } }.toMap() }
@@ -3388,9 +3535,9 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
     /** The cards that may lie there for [side] with [gems] left: not in the hand, and good for something now. */
     private fun pickable(side: PieceColor, gems: Int): List<CardType> {
         val h = hands.getValue(side); val not = h.held + never(side) + CardType.PICK_A_CARD; val say = startsWith(side)
-        return rules.deck(setup.battle, setup.clock, setup.twoHumans).filter { c -> c !in not && useful(c, side, say) && when (c) {
+        return rules.deck(setup.battle, setup.hourglass, setup.twoHumans).filter { c -> c !in not && useful(c, side, say) && when (c) {
             CardType.DOUBLE_OR_NOTHING -> gems in 1 until h.manaMax && !nothingNew(side, c)
-            CardType.TREASURE_CHEST -> gems - rules.cost(c) + 1 + rules.chestGems <= h.manaMax && side !in chests
+            CardType.TREASURE_CHEST -> gems - h.price(c) + 1 + rules.power(c, h.version(c)) <= h.manaMax && side !in chests
             CardType.LOOSE_PIECES -> loose(side).let { (a, b) -> a.isNotEmpty() || b.isNotEmpty() } && !nothingNew(side, c)
             else -> whyNot(side, c) == null } }
     }
@@ -3399,7 +3546,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         val h = hands.getValue(side); val can = pickable(side, h.mana); val key = luckKey(side, CardType.PICK_A_CARD); val was = offers[key].orEmpty().filter { it in can }
         val three = was + deck.offer(can - was.toSet(), h.gone, PICKS - was.size)
         if (three.size < PICKS) { notUsed(side, CardType.PICK_A_CARD, Msg("no_use_pick_a_card")); return }
-        offers[key] = three; picks[side] = Pick(three); openPick(side); showHands(); host.changed()
+        offers[key] = three; picks[side] = Pick(three, rules.power(CardType.PICK_A_CARD, laid(side, CardType.PICK_A_CARD))); openPick(side); showHands(); host.changed()
     }
     /** The three lie on the table until she chooses. */
     private fun openPick(side: PieceColor) {
@@ -3408,16 +3555,19 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         emit("choice_open", side, "card" to CardType.PICK_A_CARD.id)
     }
     private fun picked(side: PieceColor, p: Pick, card: CardType) {
-        picks -= side; hands.getValue(side).fill(card); rest[side] = (p.cards - card) to rules.pickRest
-        plays.lastOrNull { it.side == side && it.card == CardType.PICK_A_CARD }?.got = card
-        emit("card_picked", side, "card" to card.id); showHands()
+        val h = hands.getValue(side); val others = p.cards - card; h.take(card)
+        plays.lastOrNull { it.side == side && it.card == CardType.PICK_A_CARD }?.let { it.got += card }
+        emit("card_picked", side, "card" to card.id)
+        // Upgraded: one more, as long as it has a place in the hand or beside it.
+        if (p.left > 1 && others.isNotEmpty() && h.room) { picks[side] = Pick(others, p.left - 1); if (!h.full) h.hold = h.cards.size; showHands(); openPick(side) }
+        else { picks -= side; if (others.isEmpty()) rest -= side else rest[side] = others to rules.pickRest; showHands() }
     }
 
     // Bigger Pouch
     /** [own]: her moves when she played it. */
     private fun growPouch(side: PieceColor, own: Int) {
-        val h = hands.getValue(side); h.extra++; pouched.getOrPut(side) { own }
-        plays.lastOrNull { it.side == side && it.card == CardType.BIGGER_POUCH }?.whole = true
+        val h = hands.getValue(side); val n = rules.power(CardType.BIGGER_POUCH, laid(side, CardType.BIGGER_POUCH)).coerceAtMost(rules.gemsMost - h.manaMax); h.extra += n; pouched.getOrPut(side) { own }
+        plays.lastOrNull { it.side == side && it.card == CardType.BIGGER_POUCH }?.let { it.whole = true; it.places = n }
         emit("pouch_grown", side, "max" to h.manaMax); showHands()
     }
 
@@ -4012,6 +4162,8 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         const val EMPTY_MS = 5000L
         const val HANDS = 6
         /** Cards on the table of Pick a Card; pieces of one side that Loose Pieces names. */
+        /** Cards that show something in more turns once they are upgraded. */
+        private val RUNS = listOf(CardType.SPY, CardType.LOOSE_PIECES, CardType.TRUE_COLORS)
         const val PICKS = 3; const val LOOSE_NAMED = 3
         /** After Maia's miss: so long the result stays on the screen. */
         /** Time to choose what a pawn becomes, and after the choice. */

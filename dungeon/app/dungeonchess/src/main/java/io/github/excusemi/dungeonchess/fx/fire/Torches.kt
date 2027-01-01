@@ -77,7 +77,10 @@ object Flames {
         val task = FutureTask { if (s == null || g == null) null else tint(s, col, true) to tint(g, col, false) }
         tinted = Tinted(col, task); Thread(task, "tint").start()
     }
-    /** Never the wrong colour and never no flame: the very first picture waits for it. */
+    /** The colour is there. Until then a living torch draws nothing, a moment only: the screen does not stand still for it. */
+    fun ready(place: String) = (PLACES[place]?.color ?: 0).let { col -> col == 0 || tinted?.let { it.color == col && it.made.isDone } == true }
+    val making get() = tinted?.made?.isDone == false
+    /** Never the wrong colour: who draws a place once waits for it. */
     private fun sheets(c: Context, col: Int, place: String): Pair<Bitmap, Bitmap>? { if (col == 0) return null; if (tinted?.color != col) prepare(c, place); return runCatching { tinted?.made?.get() }.getOrNull() }
 
     /** [hot]: the brightest part goes to white. */
@@ -131,6 +134,8 @@ class Torches(context: Context, private val place: String, private val light: Fl
         Flames.prepare(context, place); contentDescription = null
         for (n in spots.indices) addView(object : View(context) {
             override fun onDraw(c: Canvas) {
+                // Another table took the colour meanwhile: then it is made again, after that one.
+                if (!Flames.ready(place)) { if (!Flames.making) Flames.prepare(context, place); postInvalidateDelayed(40); return }
                 val z = scale(); if (n == 0) frames++; val t = spots[n]
                 c.scale(z, z); c.translate(-(t.x - t.rx), -t.top); Flames.draw(c, context, place, n, SystemClock.uptimeMillis(), light)
             }

@@ -1200,6 +1200,9 @@
    "tip": "Green: that is the tip.",
    "danger": "I sense danger. Which piece? Lift it.",
    "mission": "A mission for you.",
+   "lift_screen": "Tap a piece.",
+   "targets_screen": "White squares: it may go there.",
+   "danger_screen": "I sense danger. Which piece? Tap it.",
    "eval": "This bar shows who is ahead."
   }
  },

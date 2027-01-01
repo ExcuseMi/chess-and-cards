@@ -12,7 +12,10 @@ import io.github.excusemi.evo.chesscore.pieceColor
  * As text "why:fork:n", which [MsgText] turns into the sentence, so it can be saved as it is.
  */
 object Why {
-    val KINDS = listOf("mate", "mate_two", "back", "take", "fork", "pin", "save", "check", "threat", "place")
+    val KINDS = listOf("mate", "mate_two", "back", "take", "fork", "pin", "skewer", "save", "check", "threat", "place")
+    /** What is reason enough for a move that was much better: nobody loses a game over two more squares for a knight. */
+    val STRONG = setOf("mate", "mate_two", "back", "take", "fork", "pin", "skewer", "save")
+    fun strong(why: String?): String? = why?.takeIf { it.split(':').getOrNull(1) in STRONG }
     private const val LIMIT_NS = 300_000_000L
 
     /** [taken]: the square on which the other side took something with the last move. */
@@ -31,6 +34,8 @@ object Why {
         if (!sound) return null
         if (CardSense.forkVictims(pos, m).size >= 2) return why("fork")
         Hunt.pinned(after.board, BoardFen.index(m.to), me)?.let { return why("pin", after.board[it]) }
+        // The one behind is really won, whatever the answer.
+        if (Hunt.skewered(after.board, BoardFen.index(m.to), me) != null && Tactics.sureGain(pos, m, Tactics.material(pos.board, me), Hunt.NEED, System.nanoTime() + LIMIT_NS) != null) return why("skewer")
         // A piece that would be lost, and is not any more.
         val mine = Tactics.dangers(pos, me).filter { Tactics.value(it.piece) >= 3 }
         if (mine.isNotEmpty()) { val left = Tactics.dangers(after, me).map { it.square }

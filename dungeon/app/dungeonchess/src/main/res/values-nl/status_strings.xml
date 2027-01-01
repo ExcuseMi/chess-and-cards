@@ -46,14 +46,14 @@
     <string name="active">Actief</string>
     <string name="active_none">Niets bijzonders op het bord</string>
     <string name="active_count">%1$s: %2$d</string>
-    <string name="active_turns">%1$s, nog %2$d beurten</string>
+    <plurals name="active_turns"><item quantity="one">%1$s, nog %2$d beurt</item><item quantity="other">%1$s, nog %2$d beurten</item></plurals>
     <string name="active_at">%1$s op %2$s</string>
     <string name="legend">Uitleg</string>
     <string name="legend_new">Nieuw op het bord</string>
     <string name="lift_title">%1$s op %2$s</string>
     <string name="lift_threats">Aangevallen door %1$d, verdedigd door %2$d</string>
     <string name="lift_targets">Velden om heen te gaan: %1$d</string>
-    <string name="lift_shield">Schild: nog %1$d beurten</string>
+    <plurals name="lift_shield"><item quantity="one">Schild: nog %1$d beurt</item><item quantity="other">Schild: nog %1$d beurten</item></plurals>
     <string name="piece_k">Koning</string><string name="piece_q">Dame</string><string name="piece_r">Toren</string>
     <string name="piece_b">Loper</string><string name="piece_n">Paard</string><string name="piece_p">Pion</string>
     <string name="dm_found">Voor wie het gevaar zelf zag: %2$s, voor %1$s!</string>
@@ -81,7 +81,7 @@
     <string name="offer_accept">Goed</string>
     <string name="offer_decline">Nee</string>
     <string name="offer_withdraw">Toch niet</string>
-    <string name="resume_game">Verder met de vorige partij (%1$d zetten)</string>
+    <string name="resume_game">Verder met het vorige spel (%1$d zetten)</string>
     <string name="leave_game">Je spel wordt bewaard. In het begin kies je dan Verder spelen.</string>
     <!-- Menu in het spel (BUILD-SPEC 8.2, UX 4) -->
     <string name="menu_continue">Verder</string>
@@ -111,11 +111,11 @@
     <string name="status_march">Mag naar voren</string>
     <string name="status_march_info">Marsorder: dit stuk kan nu naar voren en levert een edelsteen op.</string>
     <string name="status_loose_yours">Los, van jou</string>
-    <string name="status_loose_yours_info">Losse stukken: niemand beschermt dit stuk van jou.</string>
+    <string name="status_loose_yours_info">Losse stukken: dit stuk kun je verliezen.</string>
     <string name="status_loose_trade">Van jou, slechte ruil</string>
     <string name="status_loose_trade_info">Losse stukken: beschermd, maar bij een ruil verlies je meer.</string>
-    <string name="status_loose_his">Kun je slaan</string>
-    <string name="status_loose_his_info">Losse stukken: dit stuk kun je slaan en dan win je iets.</string>
+    <string name="status_loose_his">Kun je winnen</string>
+    <string name="status_loose_his_info">Losse stukken: dit stuk kun je winnen, nu of over een paar zetten.</string>
     <string name="status_true_colors">Hoe goed de zet is</string>
     <string name="status_true_colors_info">Kleur bekennen: van groen, de beste, via geel naar rood, een blunder.</string>
     <string name="about_colours">Van links naar rechts: rood, groen, blauw, wit, roze, paars, lichtblauw, geel. Daaronder: paars naast blauw.</string>

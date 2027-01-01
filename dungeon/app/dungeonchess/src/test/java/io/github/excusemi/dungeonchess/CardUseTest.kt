@@ -32,7 +32,7 @@ class CardUseTest {
 
     @Test fun theCardInTheHand() {
         assertEquals("use_shield", missed(listOf(CardType.SHIELD), 2)); assertEquals("the Shield first", "use_shield", missed(listOf(CardType.ADVISOR, CardType.SECOND_OPINION, CardType.SHIELD), 5))
-        assertEquals("use_second_opinion", missed(listOf(CardType.SECOND_OPINION), 2)); assertEquals("use_advisor", missed(listOf(CardType.ADVISOR), 4))
+        assertEquals("use_second_opinion", missed(listOf(CardType.SECOND_OPINION), 2)); assertNull("nobody checked what the owl would have said", missed(listOf(CardType.ADVISOR), 4))
         assertNull("too few gems", missed(listOf(CardType.SHIELD), 1)); assertNull("a card that has nothing to do with it", missed(listOf(CardType.PAYDAY, CardType.LOOSE_PIECES), 5)); assertNull(missed(emptyList(), 5))
         assertNull("nothing lost: the Shield would have been silent", missed(listOf(CardType.SHIELD), 5, "f1c4"))
     }
@@ -42,5 +42,15 @@ class CardUseTest {
         val kept = shielded(); kept.s.dg.keepMove(); kept.s.step(1500); kept.go("c6e5"); val a = kept.use(); assertEquals("use_warned", a.at(5, Counts, Rules())); assertEquals(0, a.savedOf(W))
         val back = shielded(); back.s.dg.takeBackButton(1); back.s.step(300); back.s.board = back.s.dg.game.position.placement; back.s.step(1500); back.go("f1c4"); back.go("a7a6")
         val b = back.use(); assertEquals(setOf(5), b.saved); assertEquals(1, b.savedOf(W)); assertEquals(0, b.savedOf(PieceColor.BLACK)); assertNull(b.at(5, Counts, Rules()))
+    }
+
+    /** Stockfish decides in the game, so in Review too: also when the exchanges say something else. */
+    @Test fun theShieldAsStockfishSeesIt() {
+        fun judge(best: Float, mine: Float) = object : Judge { override val name = "fixed"; override fun close() {}
+            override fun look(p: ChessPosition, nodes: Int) = if (p.sideToMove == W) Judge.Look(best, listOf(p.legalMoves.first { it.uci == "f1b5" })) else Judge.Look(1 - mine, p.legalMoves.take(1)) }
+        fun said(move: String, best: Float, mine: Float, v: Int = 1): String? { val g = game(listOf(CardType.SHIELD), 2); if (v > 1) { g.s.dg.hands.getValue(W).make(CardType.SHIELD, v); g.s.changed(); g.s.step(300) }
+            g.go(move); if (g.s.dg.guardPrompt) g.s.dg.keepMove(); g.s.step(1000); g.go("a7a6"); return g.use().at(5, Counts, Rules()) { judge(best, mine) } }
+        assertEquals("nothing taken, but a mistake", "use_shield", said("f1c4", .60f, .45f)); assertNull("a good move", said("f1c4", .60f, .58f))
+        assertNull("a small mistake: the plain Shield is silent", said("f1c4", .60f, .53f)); assertEquals("use_shield", said("f1c4", .60f, .53f, v = 2))
     }
 }

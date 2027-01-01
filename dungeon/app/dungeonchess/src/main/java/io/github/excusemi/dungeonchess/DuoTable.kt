@@ -16,8 +16,9 @@ class DuoTable(val high: Int, val top: Int = 0) {
     val frame = Box(4, half, BOARD, page - 2 * half)
 
     // Always there, in the same place: nothing of it moves when the hand changes.
-    fun clock() = Box(10, 0, 130, 36)
-    fun gems(clock: Boolean) = if (clock) Box(10, 36, 236, 52) else Box(10, 2, 236, 84)
+    fun clock() = Box(8, 4, 154, 76)
+    /** Beside a clock: one stone with their number. */
+    fun gems(clock: Boolean) = if (clock) Box(GEMS, 4, 80, 76) else Box(10, 2, 236, 84)
     val lying = Box(252, 2, 140, 84)
 
     // Who is to move: one row, and under it the cards.
@@ -57,8 +58,8 @@ class DuoTable(val high: Int, val top: Int = 0) {
     val slot = Box(360 - 100, frame.h / 2 - 150, 200, 300)
 
     companion object {
-        const val BOARD = 712; private const val ROW = 88; private const val UNDER = 24
+        const val BOARD = 712; private const val ROW = 88; /** Where the gems begin beside a clock. */ const val GEMS = 168; private const val UNDER = 24
         /** For this screen, when the pieces are moved on it; else null. */
-        fun of(a: android.app.Activity) = if (!AidlBoard.touch(a)) null else PhoneTable.of(a, true)?.let { DuoTable(it.high, it.top) }
+        fun of(a: android.app.Activity) = if (!AidlBoard.touch(a)) null else PhoneTable.of(a, true, two = true)?.let { DuoTable(it.high, it.top) }
     }
 }

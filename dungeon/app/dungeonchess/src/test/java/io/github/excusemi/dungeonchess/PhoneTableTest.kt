@@ -55,6 +55,13 @@ class PhoneTableTest {
         assertEquals(emptyList<LyingStack.Lies>(), LyingStack.of(160f, 300f, 144f, emptyList()))
     }
 
+    /** The digits can be read from a chair: each side its own plate, apart and inside the place of the clocks. */
+    @Test fun `each side has its own clock`() { for (t in phones + wide + low) { val (w, b) = t.clocks(); assertTrue(!w.hits(b)); assertTrue(t.clock.holds(w) && t.clock.holds(b)); assertTrue("$w", w.h >= 50 && w.w >= 180) } }
+
+    /** Brighter while it runs, red near the end; nothing that blinks. */
+    @Test fun `a clock shows who is to move and when it is nearly over`() { val f = io.github.excusemi.dungeonchess.fx.ui21.ClockPlate.Companion::face; val p = io.github.excusemi.dungeonchess.fx.ui21.Painted.Face.entries.associateBy { it.name }
+        assertEquals(p["BRONZE"], f(true, false)); assertEquals(p["IRON"], f(false, false)); assertEquals(p["RED"], f(true, true)); assertEquals(p["RED"], f(false, true)) }
+
     /** The gems stay in sight when a sign or a word takes their place (owner, 12-29). */
     @Test fun `the gems have a second place`() { for (t in phones) { val g = t.gemsAside; for (o in listOf(t.frame, t.strip, t.resign, t.draw, t.bar, t.lying, t.fire, t.cards)) assertTrue("${t.high} $o", !g.hits(o)); assertTrue(g.x >= 0 && g.right <= 720 && g.h >= 50) } }
 
@@ -72,7 +79,9 @@ class PhoneTableTest {
     @Test fun `a resting card shows its picture`() { for (t in free()) { assertTrue("${t.high} ${t.cards.h}", t.cards.h >= (if (t.high < 1560) 125 else 150)); assertTrue("${t.high} ${t.restScale}", t.card * t.restScale >= (if (t.high < 1560) 100 else 130) && t.cards.h >= t.card * 1.5f * t.restScale * 0.79f) } }
 
     @Test fun `the wide board has everything in its place`() { for (t in wide) {
-        val m = t.always() - "lights" + mapOf("gemsAside" to t.gemsAside, "talk" to t.talk); apart(t, m); apart(t, t.edge())
+        val m = t.always() - "lights" + mapOf("gemsHigh" to t.gemsHigh, "talk" to t.talk); apart(t, m)
+        // One stone with its number: under what is asked, left of a resting card, and where there are too many those go down.
+        t.gemsAside.let { g -> for (o in listOf(t.strip, t.frame, t.fire)) assertTrue("${t.high} $o", !g.hits(o)); assertTrue(g.x >= 0 && g.bottom <= t.high - 12); assertTrue("${t.high} ${g.right}", t.besideCards(1) && !t.besideCards(5)) }; apart(t, t.edge())
         val all = Box(0, t.top, 720, t.high - t.top); for ((k, b) in m.filterKeys { it != "back" && it != "keys" } + t.edge() + mapOf("answers" to t.answers, "slot" to t.slot, "hand" to t.hand.copy(h = 1))) assertTrue("${t.high}: $k $b", all.holds(b))
         for (b in listOf(t.low, t.strip, t.answers)) assertTrue(!b.hits(t.frame)); assertTrue("${t.high}", !t.answers.hits(t.strip)); for (b in t.edge().values + t.talk) assertTrue("$b", !b.hits(t.board))
         // A tapped card stands whole; at rest its number and its picture are there.
@@ -83,6 +92,45 @@ class PhoneTableTest {
 
     @Test fun `on the wide board a head is free too`() { for (t in wide.filter { it.top <= 60 && it.high in 1560..1600 }) for ((id, h) in PhoneTable.HEAD) { if (t.frame.y < 637 && id in PhoneTable.LOW_HEAD) continue
         val on = h.copy(y = h.y - t.seat(Boss.of(id)).up.toInt())
-        for ((k, x) in mapOf("bar" to t.bar, "lying" to t.lyingAt(id), "gems" to t.gemsAside, "clock" to t.clock, "frame" to t.frame, "keys" to Box(506, t.keys, 200, 104)) + t.edge()) if ((k != "clock" || t.frame.y >= 637) && (id != "bull" || k != "gems" /* under his horn and beside his ear, looked at */)) assertTrue("${t.high}: $id $on and $k $x", !on.hits(x))
+        for ((k, x) in mapOf("bar" to t.bar, "lying" to t.lyingAt(id), "gems" to t.gemsHigh, "clock" to t.clock, "frame" to t.frame, "keys" to Box(506, t.keys, 200, 104)) + t.edge()) if ((k != "clock" || t.frame.y >= 637) && (id != "bull" || k != "gems" /* under his horn and beside his ear, looked at */)) assertTrue("${t.high}: $id $on and $k $x", !on.hits(x))
         assertTrue("$id", t.lyingAt(id).w >= 76) } }
+
+    // ------------------------------------------------------------------ a low screen on its side (a chess clock, 1280 x 480; owner 2026-12-30)
+    private val low = WideTable()
+    private val back = Box(BackKey.X, BackKey.Y, BackKey.W, BackKey.H); private val keys = Box(low.keysAt, low.keys, 200, 104)
+    private val screen = Box(0, 0, WideTable.WIDE, WideTable.HIGH)
+
+    @Test fun `on a low screen nothing overlaps and all of it is on the screen`() {
+        val m = mapOf("back" to back, "keys" to keys, "clock" to low.clock, "bar" to low.bar, "lying" to low.lying, "name" to low.name, "his" to low.takenHis, "yours" to low.takenYours, "frame" to low.frame,
+            "gems" to low.gems, "pile" to low.pile, "fire" to low.fire, "resign" to low.resign, "draw" to low.draw, "lights" to low.lights, "cards" to low.cards)
+        apart(low, m); for ((k, b) in m) assertTrue("$k $b", screen.holds(b))
+        for ((k, b) in mapOf("talk" to low.talk, "strip" to low.strip, "answers" to low.answers, "slot" to low.slot)) assertTrue("$k $b", screen.holds(b))
+    }
+
+    @Test fun `on a low screen words and answers cover nothing that stays`() {
+        for (b in listOf(low.strip, low.answers, low.low)) for (o in listOf(low.frame, low.gems, low.pile, low.fire, low.cards)) assertTrue("$b $o", !b.hits(o))
+        assertTrue(low.strip.holds(low.answers)); assertTrue(low.strip.holds(low.lights)); for (b in listOf(low.resign, low.draw)) assertTrue(low.aside.holds(b))
+        // The words lie over the name and what was taken, which wait; never over the board, the bar or the cards on the table.
+        for (o in listOf(low.frame, low.bar, low.lying)) assertTrue("$o", !low.talk.hits(o)); for (o in listOf(low.name, low.takenHis, low.takenYours)) assertTrue("$o", low.talk.hits(o))
+        assertTrue(low.frame.holds(low.board)); assertEquals(low.frame.w, low.frame.h); assertTrue(low.tray.holds(low.slot) && low.tray.holds(low.strip) && low.tray.holds(low.frame))
+    }
+
+    @Test fun `on a low screen every head is whole and free`() { for ((id, h) in PhoneTable.HEAD) {
+        val up = low.seat(Boss.of(id)).up; val k = WideTable.SCALE; assertTrue("$id ends above the bend of the picture", h.bottom < Boss.of(id).fix)
+        // Half a unit of rounding on every side.
+        val on = Box((h.x * k).toInt() + 1, ((h.y - up) * k).toInt() + 1, (h.w * k).toInt() - 1, (h.h * k).toInt() - 1)
+        assertTrue("$id $on", Box(0, 0, WideTable.PANE, WideTable.HIGH).holds(on))
+        // The Bull's cards lie under his horns, beside his ears.
+        for ((n, x) in mapOf("back" to back, "keys" to keys, "clock" to low.clock, "bar" to low.bar, "talk" to low.talk, "name" to low.name) + (if (id == "bull") emptyMap() else mapOf("lying" to low.lyingAt(id)))) assertTrue("$id $on and $n $x", !on.hits(x))
+        assertTrue("$id ${low.lyingAt(id)}", low.lyingAt(id).w >= 115 && low.lyingAt(id).x >= 0) } }
+
+    @Test fun `four cards fit in the hand of a low screen`() { assertTrue(low.hand.y + 20 + low.card * 3 / 2 <= WideTable.HIGH - 24); assertTrue("four of them can be read", low.cards.w / 4 >= 150); assertEquals(0, low.rest) }
+
+    /** Only a screen that stands on its side by itself and is low; the Evo, a phone (also when it is held on its side) and a tablet keep what they have. */
+    @Test fun `what a low screen is`() {
+        assertTrue(Look.low(1280, 480, false)); assertTrue(Look.low(480, 1280, true)); assertTrue(Look.low(1920, 720, false))
+        for ((w, h) in listOf(720 to 1920, 1080 to 2340, 1200 to 1920, 1600 to 2560, 1920 to 1200, 2560 to 1600, 1024 to 768)) assertTrue("$w x $h", !Look.low(w, h, false))
+        // Turned: a phone and a tablet on their side, the Evo lying.
+        for ((w, h) in listOf(2340 to 1080, 1920 to 1200, 1920 to 720)) assertTrue("$w x $h turned", !Look.low(w, h, true))
+    }
 }

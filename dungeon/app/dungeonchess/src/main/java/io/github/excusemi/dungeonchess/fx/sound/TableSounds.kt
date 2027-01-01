@@ -46,8 +46,8 @@ object TableSounds {
         "card_effect_treasure_chest", "chest_open" -> "card_treasure"
         "payday_gem" -> "card_payday"
         "card_effect_loose_pieces" -> "card_loose_pieces"; "card_effect_pick_a_card" -> "card_pick_a_card"; "card_effect_bigger_pouch" -> "card_bigger_pouch"; "card_effect_true_colors" -> "card_true_colors"
-        "doors_open" -> "card_frogs_land"; "door_right", "door_wrong" -> "card_frogs_end"; "dragon_burn", "dragon_steal" -> "card_fire_dragon"; "ball_look" -> "card_crystal_ball"; "stake_set" -> "card_double_or_nothing"
-        "card_effect_payday", "card_effect_three_doors", "card_effect_fire_dragon", "card_effect_crystal_ball", "card_effect_double_or_nothing", "ball_answer", "weighed" -> ""
+        "doors_open" -> "card_frogs_land"; "door_right", "door_wrong" -> "card_frogs_end"; "dragon_burn", "dragon_steal", "card_upgraded" -> "card_fire_dragon"; "ball_look" -> "card_crystal_ball"; "stake_set" -> "card_double_or_nothing"
+        "card_effect_payday", "card_effect_three_doors", "card_effect_fire_dragon", "card_effect_crystal_ball", "card_effect_double_or_nothing", "card_effect_upgrade", "ball_answer", "weighed" -> ""
         else -> null
     }
     private var quietUntil = 0L

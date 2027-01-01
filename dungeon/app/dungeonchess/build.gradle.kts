@@ -9,18 +9,28 @@ val family = File(home, ".config/evo-lights").takeIf { it.isDirectory && !provid
 val serverKey = family?.resolve("server.key")?.takeIf { it.exists() }?.readText()?.trim() ?: ""
 val servers = Properties().apply { family?.resolve("home.properties")?.takeIf { it.exists() }?.inputStream()?.use { load(it) } }
 
+val trial = providers.gradleProperty("dc.trial").orNull?.also { require("-test" in providers.gradleProperty("dc.name").orNull.orEmpty()) { "dc.trial is only for a version to try (dc.name)" } }
+
 android {
+    // Android refuses plain http: a version to try may use it, for that one address.
+    if (trial != null) { val dir = layout.buildDirectory.dir("trial/res").get().asFile
+        File(dir, "xml").apply { mkdirs() }.resolve("network_security.xml").writeText("<network-security-config><base-config cleartextTrafficPermitted=\"false\" /><domain-config cleartextTrafficPermitted=\"true\"><domain includeSubdomains=\"false\">${uri(trial).host}</domain></domain-config></network-security-config>")
+        sourceSets.getByName("release").res.srcDir(dir) }
     namespace = "io.github.excusemi.dungeonchess"
     compileSdk = 35
     defaultConfig {
-        applicationId = "io.github.excusemi.dungeonchess"
+        // Its name on a device since 0.15.21 (owner, 12-31); the code keeps the old one. Never change it again: Android would see another app.
+        applicationId = "io.github.excusemi.chessandcards"
         minSdk = 26
         targetSdk = 35
         // -Pdc.test=99: the same app as a newer version, for testing the update (debug builds, dungeon/tools/update-test).
         val test = providers.gradleProperty("dc.test").orNull?.toInt()
-        versionCode = test ?: 47
-        versionName = if (test == null) "0.15.20" else "0.15.16-test$test"
+        versionCode = test ?: 48
+        // -Pdc.name=0.15.21-test1: a version to try, with the number of the one that is out, so the next real one goes over it.
+        versionName = providers.gradleProperty("dc.name").orNull ?: if (test == null) "0.15.21" else "0.15.16-test$test"
         buildConfigField("String", "EVO_KEY", "\"$serverKey\"")
+        // -Pdc.trial=http://host:port/folder/: a version to try also looks there for the next one. Never in a release.
+        buildConfigField("String", "TRIAL", "\"${trial.orEmpty()}\"")
         buildConfigField("String", "HOME_SERVERS", "\"${servers.getProperty("servers", "")}\"")
     }
     // Same release key as ExcuseMi Evo; without it the release APK stays unsigned.

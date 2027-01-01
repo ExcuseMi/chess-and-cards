@@ -56,13 +56,13 @@ class FitTest {
 
     /** The level under it, on one line. */
     @Test fun levelsFitTheSidePlates() {
-        for (l in listOf("en", "nl")) for (n in listOf(600, 2200, 2888)) { val t = res(l)["rating_seat"]!!.replace("%1\$d", "$n"); val size = SeatChip.small(t, 160f) { s, x -> width(bold, s.toFloat(), x).toFloat() }
-            assertTrue("$t: $size", '$' !in t && size >= 26 && width(bold, size.toFloat(), t) <= 160) }
+        for (l in listOf("en", "nl")) for (k in listOf("rating_seat", "rating_about_short")) for (n in listOf(600, 2200, 2888)) { val t = res(l)[k]!!.replace("%1\$d", "$n"); val size = SeatChip.small(t, 160f) { s, x -> width(bold, s.toFloat(), x).toFloat() }
+            assertTrue("$t: $size", '$' !in t && size >= (if (k == "rating_seat") 26 else 22) && width(bold, size.toFloat(), t) <= 160) }
     }
 
     /** Review: what a card did or could have done, on one line. */
     @Test fun cardLinesFitTheReview() {
-        for (l in listOf("en", "nl")) { val t = res(l).filterKeys { it.startsWith("use_") }; assertTrue("$l ${t.size}", t.size == 6); for ((k, v) in t) assertTrue("$l $k: ${width(bold, 23f, v)}", width(bold, 23f, v) <= 604) }
+        for (l in listOf("en", "nl")) { val t = res(l).filterKeys { it.startsWith("use_") }; assertTrue("$l ${t.size}", t.size == 5); for ((k, v) in t) assertTrue("$l $k: ${width(bold, 23f, v)}", width(bold, 23f, v) <= 604) }
     }
 
     @Test fun messagesFitTheMiddleOfTheTray() {
@@ -79,7 +79,9 @@ class FitTest {
         for (lang in listOf("en", "nl")) {
             val said = res(lang).filter { it.key.startsWith("msg_res_") || it.key.startsWith("msg_no_use") || it.key.startsWith("msg_loot") || it.key.startsWith("msg_guard") || it.key.startsWith("offer_") || it.key == "setup_dm" } +
                 texts(lang).filter { (k, _) -> k.startsWith("react.") || k.startsWith("dm.") || k.startsWith("ui.first.") }
-            for ((k, v) in said) {
+            // The Shield's grade before each of the warnings, with the longest pieces.
+            val warned = res(lang).filter { it.key.startsWith("msg_guard_") && "grade" !in it.key && "worse" !in it.key }.flatMap { (k, v) -> (1..3).map { g -> "$k+$g" to res(lang).getValue("msg_guard_grade_$g").replace("%1\$s", v.replace("%4\$s", if (lang == "nl" && "after" !in k) "koningin" else "e4").replace("%5\$s", "d5")) } }
+            for ((k, v) in said + warned) {
                 val s = filled(v, lang); val size = if (s.length > 90) 28f else 32f
                 val one = lines(regular, size, s, 380) * (size * 1.21f + 8); val two = lines(regular, size, s, 520) * (size * 1.21f + 8)
                 if (one > 210) bad += "$lang $k one ${one.toInt()}: $s"
@@ -127,11 +129,12 @@ class FitTest {
     @Test fun cardStepsFit() {
         val sizes = java.util.TreeMap<Int, String>()
         for (lang in listOf("nl", "en")) { val r = res(lang)
-            for (k in CardType.entries.filter { (Rules().cardWeights[it] ?: 0) > 0 }) {
-                val help = r.getValue("card_help_" + k.id).replace("{boss}", if (lang == "nl") "de Rattenkoning" else "the Rat King"); val own = CardSteps.of(help); val other = CardSteps.of(res(if (lang == "nl") "en" else "nl").getValue("card_help_" + k.id))
-                assertTrue("$lang $k", own.count { !it.small } in 1..3 && own.count { it.small } <= 1 && own.all { it.icon != null }); assertTrue("$lang $k icons", own.map { it.icon } == other.map { it.icon })
+            // Also what an upgraded one says, with its largest number.
+            for ((k, key) in CardType.entries.filter { (Rules().cardWeights[it] ?: 0) > 0 }.flatMap { k -> listOf("card_help_", "card_help_up_").filter { it + k.id in r }.map { k to it + k.id } }) {
+                val help = (r.getValue(key) + if (k in Rules().upgradeCosts && (key.startsWith("card_help_up_") || "card_help_up_" + k.id !in r)) "\nnote|" + r.getValue("card_less").replace("%1\$s", r.getValue("gems_n").replace("%1\$d", "2")).replace("%2\$d", "3") else "").replace("%1\$d", "8").replace("{boss}", if (lang == "nl") "de Rattenkoning" else "the Rat King"); val own = CardSteps.of(help); val other = CardSteps.of(res(if (lang == "nl") "en" else "nl").getValue(key))
+                assertTrue("$lang $k", own.count { !it.small } in 1..3 && own.count { it.small } <= 1 && own.all { it.icon != null }); assertTrue("$lang $k icons", own.filter { !it.small }.map { it.icon } == other.filter { !it.small }.map { it.icon })
                 assertTrue("$lang $k: $help", !Regex("\\b(bijt|bijten|beet|bite|bites|prooi|prey|Dit is je zet|Your move:)\\b").containsMatchIn(help + r["card_face_" + k.id] + r["msg_use_" + k.id] + r["msg_no_use_" + k.id]))
-                own.forEach { if (it.icon !in CardSteps.PIECES) CardSteps.icon(it.icon!!) }
+                own.forEach { if (it.icon !in CardSteps.PIECES && it.icon != "note") CardSteps.icon(it.icon!!) }
                 val steps = CardSteps.of(CardSteps.full(help, k) { id -> r.getValue(if (id == R.string.card_is_move) "card_is_move" else "card_then_move") })
                 for ((room, least) in listOf(io.github.excusemi.dungeonchess.fx.ui21.Zoom.STEPS to 28, io.github.excusemi.dungeonchess.fx.ui21.Zoom.STEPS_HALF to 24)) {
                     val size = CardSteps.SIZES.firstOrNull { z -> steps.sumOf { st -> val f = if (st.small) CardSteps.small(z) else z; lines(bold, f.toFloat(), st.text, room.first - (z * CardSteps.ICON).toInt() - CardSteps.GAP) * f * 1.22 } + CardSteps.BETWEEN * (steps.size - 1) <= room.second }

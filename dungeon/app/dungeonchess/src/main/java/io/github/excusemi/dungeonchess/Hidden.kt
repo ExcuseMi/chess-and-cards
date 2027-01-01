@@ -34,5 +34,7 @@ object Hidden {
         val on = (c.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager).getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).mapNotNull { it.id }
         (on + Settings.Secure.getString(c.contentResolver, KEY).orEmpty().split(':')).filter { it.isNotBlank() }.distinct().joinToString().ifEmpty { NONE }
     }.getOrDefault("unknown")
+    /** The same for the log: elsewhere only how many, which ones is nobody's business. */
+    internal fun told(evo: Boolean, readers: String) = if (evo || readers == NONE || readers == "unknown") readers else "${readers.split(", ").size}"
     private const val KEY = Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES; private const val NONE = "none"
 }

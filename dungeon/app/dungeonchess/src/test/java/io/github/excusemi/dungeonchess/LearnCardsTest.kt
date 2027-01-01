@@ -56,6 +56,29 @@ class LearnCardsTest {
         val b = g.board; g.board = g.without(b, "d5"); g.step(1000); g.board = b; g.step(3000); assertTrue(g.dg.guardPrompt)
     }
 
+    /** Stockfish judges for the Shield: a bad move that loses no piece at once is seen, a piece given for more is not blamed, mate always; without it the count of the exchanges. */
+    @Test fun theShieldAsksStockfish() {
+        fun after(fen: String, uci: String, w: Map<String, Float>?, v: Int = 1, rest: Float = .6f): Sim { val s = sim(CardType.SHIELD, fen); s.calc = w?.let { m -> { p -> p.legalMoves.associate { it.uci to (m[it.uci] ?: rest) } } }
+            if (v > 1) s.dg.hands.getValue(W).let { h -> h.make(CardType.SHIELD, v) }
+            assertTrue(s.dg.playCard(W, 0)); s.step(5000); s.play(uci); return s }
+        val open = "4k3/8/2p5/8/8/8/8/3QK3 w - - 0 1"
+        after(open, "d1d2", mapOf("d1d2" to .49f)).let { assertTrue(it.dg.guardPrompt); assertEquals("guard_worse_2", it.dg.status.key) }
+        after(open, "d1d2", mapOf("d1d2" to .4f)).let { assertEquals("guard_worse_3", it.dg.status.key) }
+        after(open, "d1d2", mapOf("d1d2" to .54f), 2).let { assertTrue("upgraded: small ones too", it.dg.guardPrompt); assertEquals("guard_worse_1", it.dg.status.key) }
+        after(open, "d1d2", mapOf("d1d2" to .57f), 3).let { assertFalse(it.dg.guardPrompt) }
+        // Far ahead: the chance hardly moves, but the queen goes.
+        after(open, "d1d5", mapOf("d1d5" to .93f), rest = .98f).let { assertTrue(it.dg.guardPrompt); assertEquals("guard_grade_2", it.dg.status.key) }
+        // Put back, another bad move: it speaks again; then a good one goes on.
+        sim(CardType.SHIELD, open).let { s -> s.calc = { p -> p.legalMoves.associate { it.uci to (if (it.uci == "d1d2" || it.uci == "d1c1") .3f else .6f) } }; assertTrue(s.dg.playCard(W, 0)); s.step(5000); val was = s.board
+            for (u in listOf("d1d2", "d1c1")) { s.play(u); assertTrue(u, s.dg.guardPrompt); s.board = was; s.step(3000); assertFalse(s.dg.guardPrompt); assertEquals(0, s.dg.pliesPlayed); assertFalse("the Shield stays on the table", CardType.SHIELD in s.dg.hands.getValue(W).cards); assertEquals(3, s.dg.hands.getValue(W).mana) }
+            s.play("d1e2"); assertFalse(s.dg.guardPrompt); assertEquals(PieceColor.BLACK, s.dg.sideToMove) }
+        after(open, "d1d2", mapOf("d1d2" to .52f)).let { assertFalse(it.dg.guardPrompt); assertEquals(PieceColor.BLACK, it.dg.sideToMove) }
+        after(open, "d1d5", mapOf("d1d5" to .1f)).let { assertTrue(it.dg.guardPrompt); assertEquals("guard_grade_3", it.dg.status.key); assertEquals("guard_black", (it.dg.status.args[0] as Msg).key) }
+        after(open, "d1d5", mapOf("d1d5" to .6f)).let { assertFalse("given for something better", it.dg.guardPrompt) }
+        after(open, "d1d5", null).let { assertTrue("nobody to ask", it.dg.guardPrompt); assertEquals("guard_black", it.dg.status.key) }
+        after("rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq - 0 2", "g2g4", emptyMap<String, Float>()).let { assertTrue(it.dg.guardPrompt); assertEquals("guard_mate", it.dg.status.key) }
+    }
+
     @Test fun goodGoesOn() {
         val s = sim(CardType.SECOND_OPINION, "4k3/8/8/3q4/8/8/8/3QK3 w - - 0 1"); assertTrue(s.dg.playCard(W, 0)); s.step(5000); s.play("d1d5")
         assertEquals("good", s.events.single { it.e.id == "weighed" }.e.data["verdict"]); assertFalse(s.dg.guardPrompt); assertEquals(PieceColor.BLACK, s.dg.sideToMove)

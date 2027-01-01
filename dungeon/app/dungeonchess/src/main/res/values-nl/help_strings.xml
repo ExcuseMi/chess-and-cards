@@ -42,7 +42,7 @@
     <string name="card_help_seer">Eén stuk wordt groen. Dat stuk heeft een goede zet. Zoek zelf waar het heen moet!</string>
     <string name="card_help_danger_sense">Rood: jouw stuk dat geslagen kan worden. Paars, lichtblauw, geel: wie het aanvalt. Is er meer in gevaar? Dan zie je ze na elkaar.</string>
     <string name="card_help_advisor">die|Gooi de dobbelsteen.\nknight|1 tot 9: je ziet met welk stuk je kunt zetten.\ncheck|10 of meer: je ziet de hele zet.\nnote|20: je krijgt de kaart en de edelstenen terug.</string>
-    <string name="card_help_shield">die|Gooi de dobbelsteen: je schild werkt 3, 4, 5 of zelfs 8 beurten.\nshield|Al die tijd krijg je een waarschuwing voordat je iets verliest.\nknight|Til een stuk op: gevaarlijke velden worden rood.</string>
+    <string name="card_help_shield">die|Gooi de dobbelsteen: je schild werkt 3, 4, 5 of zelfs 8 beurten.\nshield|Al die tijd krijg je een waarschuwing voor een slechte zet.\nknight|Til een stuk op: gevaarlijke velden worden rood.</string>
     <string name="card_help_hourglass">die|Gooi de dobbelsteen.\nplus|Je krijgt 1, 3 of 5 minuten erbij op je klok.</string>
     <string name="card_help_time_traveller">Je neemt je laatste zet terug. Doe daarna een andere zet.</string>
     <string name="card_help_free_lunch">Groen: dit stuk kun je pakken zonder iets te verliezen.</string>
@@ -125,7 +125,13 @@
     <string name="lying_marching_orders_one">Een edelsteen per nieuw stuk, nog 1 beurt.</string>
     <string name="lying_payday">Elk stuk dat je slaat geeft edelstenen, nog %1$d beurten.</string>
     <string name="lying_payday_one">Elk stuk dat je slaat geeft edelstenen, nog 1 beurt.</string>
-    <string name="lying_treasure_chest">Gaat open in je volgende beurt: 2 extra edelstenen.</string>
+    <string name="lying_spy">Laat zien wat {boss} wil spelen, nog %1$d beurten.</string>
+    <string name="lying_spy_one">Laat zien wat {boss} wil spelen, nog 1 beurt.</string>
+    <string name="lying_loose_pieces">Toont wat je kunt winnen of verliezen, nog %1$d beurten.</string>
+    <string name="lying_loose_pieces_one">Toont wat je kunt winnen of verliezen, nog 1 beurt.</string>
+    <string name="lying_true_colors">Toont hoe goed elke zet is, nog %1$d beurten.</string>
+    <string name="lying_true_colors_one">Toont hoe goed elke zet is, nog 1 beurt.</string>
+    <string name="lying_treasure_chest">Gaat open in je volgende beurt: %1$d extra edelstenen.</string>
     <string name="lying_bot_treasure_chest">Gaat open in zijn volgende beurt: 2 extra edelstenen voor {boss}.</string>
     <string name="lying_bot_ambush">De vos van {boss} let op je losse stukken.</string>
     <string name="lying_bot_shield">{Boss} geeft niets weg, nog %1$d beurten.</string>

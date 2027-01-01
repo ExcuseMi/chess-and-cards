@@ -105,6 +105,8 @@ class Tape private constructor(private val dir: File, val id: String, private va
                     run.execute { runCatching { if (packed.exists() && !live.exists()) { GZIPInputStream(packed.inputStream()).use { i -> live.outputStream().use { o -> i.copyTo(o) } }; packed.delete() }
                         // Cut off in the middle of a line: that line is lost, not the next one too.
                         if (live.length() > 0 && java.io.RandomAccessFile(live, "r").use { it.seek(it.length() - 1); it.read() } != 10) live.appendText("\n") } }
+                    // Made even on the way: what it was stays, and from where it is another game now.
+                    if (setup.joined >= 0) meta.put("even", setup.toJson())
                     line("again") { put("wall", wall); put("n", dg.pliesPlayed) }
                 } else {
                     meta = JSONObject().put("v", VERSION).put("id", id).put("app", app).put("started", wall).put("setup", setup.toJson()).put("fen", dg.game.position.fen).put("from", dg.pliesPlayed)

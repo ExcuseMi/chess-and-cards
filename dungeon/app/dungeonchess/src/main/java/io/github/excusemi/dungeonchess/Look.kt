@@ -47,10 +47,31 @@ object Look {
      * a column in the middle with the shape of a phone, between dark walls (owner 2026-12-30).
      */
     fun column(wide: Int, high: Int): Int = if (high * 720L >= wide * 1440L) wide else (high * 720L / 1560).toInt().coerceIn(1, wide)
+    /** A screen that stands on its side by itself and is low, such as that of a chess clock (1280 x 480): twice as wide as high or more. [turned]: the picture is a quarter turn off how the device stands. A phone on its side is not one. */
+    fun low(wide: Int, high: Int, turned: Boolean): Boolean = if (turned) high >= wide * 2L else wide >= high * 2L
+    fun low(c: Context): Boolean { val p = android.graphics.Point(); return runCatching { val d = (c.applicationContext ?: c).getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(android.view.Display.DEFAULT_DISPLAY)
+        @Suppress("DEPRECATION") d.getRealSize(p); p.x > 0 && low(p.x, p.y, d.rotation % 2 == 1) }.getOrDefault(false) }
+    /** An activity that has a page for the whole width of a low screen ([WideTable]); the others are a column there. */
+    interface Broad { val broad: Boolean }
+    fun broad(c: Context) = (c as? Broad)?.broad == true
+    /** How much of a window [all] wide the game has. */
+    fun span(c: Context, all: Int) = if (broad(c)) all else column(c).coerceAtMost(all)
+    /** A page of a menu is higher than a low screen: there it scrolls. */
+    const val PAGE = 1560
+    fun page(a: Activity, page: View): View {
+        if (!low(a)) return page
+        val high = View.MeasureSpec.makeMeasureSpec(io.github.excusemi.dungeonchess.fx.ui21.U.ipx(PAGE), View.MeasureSpec.EXACTLY)
+        val inner = object : android.widget.FrameLayout(a) { override fun onMeasure(w: Int, h: Int) = super.onMeasure(w, high) }.apply { clipChildren = false; addView(page, android.widget.FrameLayout.LayoutParams(-1, -1)) }
+        return android.widget.ScrollView(a).apply { isVerticalScrollBarEnabled = false; overScrollMode = View.OVER_SCROLL_NEVER; contentDescription = "low_page"; addView(inner)
+            // A list inside the page scrolls first, then the page.
+            fun lists(v: View) { if (v is android.widget.ScrollView && v !== this) v.isNestedScrollingEnabled = true; (v as? android.view.ViewGroup)?.let { g -> for (i in 0 until g.childCount) lists(g.getChildAt(i)) } }
+            viewTreeObserver.addOnGlobalLayoutListener { lists(inner) } }
+    }
     /** [column] of the screen, or of the window when it shares the screen. */
     fun column(c: Context): Int { val m = c.resources.displayMetrics; val p = android.graphics.Point()
         // The bars of the system are hidden: the real height counts, not what is left beside them.
         @Suppress("DEPRECATION") runCatching { (c.applicationContext ?: c).getSystemService(android.hardware.display.DisplayManager::class.java).getDisplay(android.view.Display.DEFAULT_DISPLAY).getRealSize(p) }
+        if (low(c) && p.x > 0) return minOf(p.x, p.y)
         val whole = p.x > 0 && m.widthPixels >= p.x * 9 / 10 && m.heightPixels >= p.y * 8 / 10; return column(if (whole) p.x else m.widthPixels, if (whole) p.y else m.heightPixels) }
     fun fixedScale(base: Context): Context {
         val m = base.resources.displayMetrics; val c = base.resources.configuration
@@ -70,10 +91,14 @@ object Look {
 
     /** Fullscreen immersive: no status bar, gesture bar or clock over the table. */
     /** A tablet is held either way; a phone and the Evo only upright. */
-    private fun turn(a: Activity) { if (AidlBoard.choice(a) && column(a).let { c -> val p = android.graphics.Point(); @Suppress("DEPRECATION") a.windowManager.defaultDisplay.getRealSize(p); minOf(p.x, p.y) * 160 / realDpi >= 600 && c < maxOf(p.x, p.y) }) a.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER }
+    private fun turn(a: Activity, upright: Boolean) {
+        if (low(a)) { a.requestedOrientation = if (upright) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE; return }
+        if (AidlBoard.choice(a) && column(a).let { c -> val p = android.graphics.Point(); @Suppress("DEPRECATION") a.windowManager.defaultDisplay.getRealSize(p); minOf(p.x, p.y) * 160 / realDpi >= 600 && c < maxOf(p.x, p.y) }) a.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+    }
     private var realDpi = 160
-    fun immersive(a: Activity) {
-        turn(a)
+    /** [upright]: two players, also on a low screen: it lies between them. */
+    fun immersive(a: Activity, upright: Boolean = false) {
+        turn(a, upright)
         WindowCompat.setDecorFitsSystemWindows(a.window, false)
         WindowInsetsControllerCompat(a.window, a.window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars())
@@ -82,11 +107,13 @@ object Look {
         // Android 15 and later draw under the camera, whatever a page asks: it starts below it.
         if (android.os.Build.VERSION.SDK_INT >= 28) a.findViewById<View>(android.R.id.content)?.setOnApplyWindowInsetsListener { v, i -> v.setPadding(0, if (a.window.attributes.layoutInDisplayCutoutMode == android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES) 0 else i.displayCutout?.safeInsetTop ?: 0, 0, 0); walls(a); i }
         walls(a)
+        // A low screen is turned by the page itself, after it was built: its walls, and the bars once more.
+        if (low(a)) a.window.decorView.addOnLayoutChangeListener { v, l, _, r, _, ol, _, or, _ -> if (r - l != or - ol) v.post { walls(a); WindowInsetsControllerCompat(a.window, v).apply { systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; hide(WindowInsetsCompat.Type.systemBars()) } } }
     }
     /** The place of the game on a broad screen: [column], the rest is wall. */
-    private fun walls(a: Activity) {
+    fun walls(a: Activity) {
         val v = a.findViewById<android.view.ViewGroup>(android.R.id.content) ?: return; val d = a.window.decorView; val wide = d.width.takeIf { it > 0 } ?: real(a)
-        val side = (wide - column(a)).coerceAtLeast(0) / 2; if (v.paddingLeft != side || v.paddingRight != side) v.setPadding(side, v.paddingTop, side, v.paddingBottom)
+        val side = if (broad(a)) 0 else (wide - column(a)).coerceAtLeast(0) / 2; if (v.paddingLeft != side || v.paddingRight != side) v.setPadding(side, v.paddingTop, side, v.paddingBottom)
         if (side > 0 && d.tag != "walls") { d.tag = "walls"; a.window.setBackgroundDrawable(Walls(a)) }
     }
     private fun real(a: Activity): Int { val p = android.graphics.Point(); @Suppress("DEPRECATION") a.windowManager.defaultDisplay.getRealSize(p); return p.x }

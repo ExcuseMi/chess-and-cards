@@ -96,7 +96,7 @@ class LyingRow(context: Context, /** One card, mockup pixels. */ private val car
         last = 0L; removeCallbacks(tidy); postDelayed(tidy, LyingItems.GONE_MS + 20); invalidate(); post { onLeap() } } }
 
     private val made = HashMap<String, Bitmap>()
-    private fun face(kind: Int) = made.getOrPut("f$kind") { faces.card(kind, w.toInt().coerceAtLeast(1), false, "card_" + io.github.excusemi.dungeonchess.fx.hand.CardInfo.IDS[kind], words = stack, room = if (stack) LyingStack.ROOM else 0f) }
+    private fun face(l: DungeonGame.Lying) = l.card.ordinal.let { kind -> made.getOrPut("f$kind-${l.version}") { faces.card(kind, w.toInt().coerceAtLeast(1), false, "card_" + io.github.excusemi.dungeonchess.fx.hand.CardInfo.IDS[kind], words = stack, room = if (stack) LyingStack.ROOM else 0f, v = l.version) } }
     /** The fox in the grass, close by so that ears and cheeks can be read in this size; eyes open or shut. The other side's is a little darker, but still orange. */
     private fun fox(eyes: Boolean) = made.getOrPut("g$eyes") {
         val b = faces.card(CardType.AMBUSH.ordinal, w.toInt().coerceAtLeast(1), false, "card_ambush_asleep")
@@ -147,8 +147,8 @@ class LyingRow(context: Context, /** One card, mockup pixels. */ private val car
     private var placed: List<FloatArray> = emptyList(); private var placedFor: Any? = null
     /** Where the cards that lie there have their places: middle and size of each. */
     private fun places(): List<FloatArray> {
-        val l = items.filter { it.s == S.LIE || it.s == S.IN }.map { it.l.card }; val key = Triple(l, width, height); if (key == placedFor || width == 0) return placed
-        placedFor = key; placed = LyingStack.of(width / U.u, height / U.u, cardW.toFloat(), l.map { faces.lines(it.ordinal, LyingStack.ROOM) }).map { floatArrayOf(U.px(it.x), U.px(it.y), it.w / cardW) }; return placed
+        val l = items.filter { it.s == S.LIE || it.s == S.IN }.map { it.l }; val key = Triple(l, width, height); if (key == placedFor || width == 0) return placed
+        placedFor = key; placed = LyingStack.of(width / U.u, height / U.u, cardW.toFloat(), l.map { faces.lines(it.card.ordinal, LyingStack.ROOM, it.version) }).map { floatArrayOf(U.px(it.x), U.px(it.y), it.w / cardW) }; return placed
     }
     /** It slides to its place when another card comes or goes. True: on its way. */
     private fun slide(i: LyingItems.Item, to: FloatArray?, dt: Float): Boolean {
@@ -180,13 +180,13 @@ class LyingRow(context: Context, /** One card, mockup pixels. */ private val car
                 S.IN -> {
                     val q = (i.age / IN_S).coerceAtMost(1f); val e = 1 - (1 - q) * (1 - q); moving = true
                     val fx = mid?.x ?: x; val fy = mid?.y ?: (y - h)
-                    lie(c, face(i.l.card.ordinal), fx + (x - fx) * e, fy + (y - fy) * e - sin(e * PI.toFloat()) * h * 0.3f, z * (1.55f - 0.55f * e), e * e, 1f)
+                    lie(c, face(i.l), fx + (x - fx) * e, fy + (y - fy) * e - sin(e * PI.toFloat()) * h * 0.3f, z * (1.55f - 0.55f * e), e * e, 1f)
                     if (q >= 1f) { i.s = S.LIE; i.age = 0f; TableSounds.cardDown() }
                 }
                 S.LIE -> if (i.l.card == CardType.AMBUSH) {
                     fox = true
                     val sink = (i.age / 1.1f).coerceIn(0f, 1f)
-                    if (sink < 1f) { moving = true; lie(c, face(i.l.card.ordinal), x, y, 1f, 1f, 1f); lie(c, fox(true), x, y, 1f, 1f, sink) }
+                    if (sink < 1f) { moving = true; lie(c, face(i.l), x, y, 1f, 1f, 1f); lie(c, fox(true), x, y, 1f, 1f, sink) }
                     else {
                         // A slow blink about every six seconds.
                         val t = (i.shown + i.blink) % 6f; val shut = if (t < 0.36f) sin(t / 0.36f * PI.toFloat()) else 0f; if (t < 0.36f || t > 5.8f) moving = true
@@ -194,7 +194,7 @@ class LyingRow(context: Context, /** One card, mockup pixels. */ private val car
                         if (shut < 0.5f) for (e in EYES) Fire.glow(c, context, x + (e.x - 0.5f) * w, y + (e.y - 0.5f) * h, w * 0.10f, w * 0.08f, 0.35f + 0.12f * sin(now % 100_000 / 700f))
                         if (badge(c, i, x, y, now, z)) moving = true
                     }
-                } else { lie(c, face(i.l.card.ordinal), x, y, 1f, 1f, 1f); if (badge(c, i, x, y, now, z)) moving = true }
+                } else { lie(c, face(i.l), x, y, 1f, 1f, 1f); if (badge(c, i, x, y, now, z)) moving = true }
                 S.SPRING -> {
                     moving = true
                     // The eyes flare up, at [JUMP] it leaps over the table, then the card burns up in gold.
@@ -226,7 +226,7 @@ class LyingRow(context: Context, /** One card, mockup pixels. */ private val car
                     if (q >= 1f) items.remove(i)
                 } else {
                     moving = true; val q = (i.age / 0.55f).coerceAtMost(1f)
-                    lie(c, face(i.l.card.ordinal), x - q * q * away(x, 1f), y, 1f, 1f, 1f - q * 0.4f)
+                    lie(c, face(i.l), x - q * q * away(x, 1f), y, 1f, 1f, 1f - q * 0.4f)
                     if (q >= 1f) items.remove(i)
                 }
             }

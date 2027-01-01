@@ -96,15 +96,21 @@
     <string name="msg_weigh_fine">Prima. Er is iets beters.</string>
     <string name="msg_weigh_again">Kijk nog eens. Neem terug, of laat staan.</string>
     <string name="msg_checking">Even kijken of dat veilig is…</string>
-    <string name="msg_guard_black">%3$s van Zwart kan je %2$s pakken. Zeker weten?</string>
-    <string name="msg_guard_white">%3$s van Wit kan je %2$s pakken. Zeker weten?</string>
-    <string name="msg_guard_black_won">%4$s van Zwart kan je %2$s pakken. Je wint wel een %3$s. Zeker weten?</string>
-    <string name="msg_guard_white_won">%4$s van Wit kan je %2$s pakken. Je wint wel een %3$s. Zeker weten?</string>
-    <string name="msg_guard_black_after">Na de ruil op %4$s kan %3$s van Zwart je %2$s op %5$s pakken. Zeker weten?</string>
-    <string name="msg_guard_white_after">Na de ruil op %4$s kan %3$s van Wit je %2$s op %5$s pakken. Zeker weten?</string>
-    <string name="msg_guard_pawn">Bij de ruil op %1$s verlies je een pion. Zeker weten?</string>
-    <string name="msg_guard_loses">Na deze zet verlies je iets. Zeker weten?</string>
-    <string name="msg_guard_mate">Na deze zet kan de ander je schaakmat zetten. Zeker weten?</string>
+    <string name="msg_guard_black">%3$s van Zwart kan je %2$s pakken.</string>
+    <string name="msg_guard_white">%3$s van Wit kan je %2$s pakken.</string>
+    <string name="msg_guard_black_won">%4$s van Zwart kan je %2$s pakken. Je wint wel een %3$s.</string>
+    <string name="msg_guard_white_won">%4$s van Wit kan je %2$s pakken. Je wint wel een %3$s.</string>
+    <string name="msg_guard_black_after">Na de ruil op %4$s kan %3$s van Zwart je %2$s op %5$s pakken.</string>
+    <string name="msg_guard_white_after">Na de ruil op %4$s kan %3$s van Wit je %2$s op %5$s pakken.</string>
+    <string name="msg_guard_pawn">Bij de ruil op %1$s verlies je een pion.</string>
+    <string name="msg_guard_loses">Na deze zet verlies je iets.</string>
+    <string name="msg_guard_mate">Na deze zet kan de ander je schaakmat zetten.</string>
+    <string name="msg_guard_worse_1">Kleine fout: er is een betere zet.</string>
+    <string name="msg_guard_worse_2">Fout: na deze zet sta je slechter.</string>
+    <string name="msg_guard_worse_3">Grote fout: na deze zet sta je veel slechter.</string>
+    <string name="msg_guard_grade_1">Kleine fout. %1$s</string>
+    <string name="msg_guard_grade_2">Fout. %1$s</string>
+    <string name="msg_guard_grade_3">Grote fout! %1$s</string>
     <string name="msg_hint_piece">Zet het stuk op %1$s</string>
     <string name="msg_hint_move">Probeer %2$s</string>
     <string name="msg_found">Je zag het gevaar zelf: %1$s. Goed zo!</string>
@@ -175,13 +181,13 @@
     <string name="update_reopen">Open %1$s daarna opnieuw.</string>
     <string name="update_to">Update naar %1$s</string>
     <string name="about_version">Versie %1$s</string>
-    <string name="about_what">Schaken met kaarten, voor het Chessnut Evo-bord.</string>
+    <string name="about_what">Schaken met kaarten, op een Chessnut-bord of op dit scherm.</string>
     <string name="about_made">Gemaakt voor de familie, voor de lol.</string>
     <string name="thanks">Met dank aan</string>
     <string name="thanks_maia">Maia, de computer achter je tegenstanders</string>
     <string name="thanks_engine">De schaakmotor en bibliotheken</string>
     <string name="thanks_sounds">De geluiden</string>
-    <string name="thanks_fonts">De letters</string>
+    <string name="thanks_fonts">De lettertypes</string>
     <string name="app_line">Schaken met kaarten</string>
     <string name="about_gpl">%1$s is vrije software (GPL-3.0). Je mag het gebruiken, delen en veranderen. Er is geen garantie.</string>
     <string name="licences_full">Volledige licenties</string>
@@ -302,7 +308,6 @@
     <string name="use_shield">Het Schild in je hand had je gewaarschuwd.</string>
     <string name="use_loose_pieces">Losse stukken in je hand had dit laten zien.</string>
     <string name="use_second_opinion">Tweede mening in je hand had je gewaarschuwd.</string>
-    <string name="use_advisor">De Raadgever in je hand had je kunnen helpen.</string>
     <plurals name="use_stopped"><item quantity="one">Het Schild hield %1$d fout tegen</item><item quantity="other">Het Schild hield %1$d fouten tegen</item></plurals>
     <string name="share_title">Dit spel delen</string>
     <string name="share_line">De zetten, voor Lichess of een andere schaakapp.</string>
@@ -322,4 +327,6 @@
     <string name="freestyle">Freestyle</string>
     <string name="mode_freestyle">Freestyle</string>
     <string name="level_freestyle">De tegenstanders zijn zwakker in Freestyle: dit getal kan te hoog zijn.</string>
+    <string name="support_line">Vind je het spel leuk? Je kunt de maker steunen.</string>
+    <string name="support_kofi">Steun via Ko-fi</string>
 </resources>

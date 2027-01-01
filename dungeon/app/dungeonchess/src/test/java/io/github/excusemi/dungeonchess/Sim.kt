@@ -79,7 +79,13 @@ class Sim(val setup: GameSetup, val engine: Engine, seed: Int, val rules: Rules 
     private fun back(block: () -> Unit): () -> Unit = { inBack = true; try { block() } finally { inBack = false } }
     /** What a calculating program would say (tests); null: the engine does it. */
     var calc: ((io.github.excusemi.evo.chesscore.ChessPosition) -> Map<String, Float>)? = null
-    override fun worth(p: io.github.excusemi.evo.chesscore.ChessPosition) = calc?.invoke(p)
+    var judge2: Judge? = null
+    override fun loose(p: io.github.excusemi.evo.chesscore.ChessPosition, side: io.github.excusemi.evo.chesscore.PieceColor) = judge2?.let { Loose.of(it, p, side) }?.also { looseSaid = p.fen to it }
+    var looseSaid: Pair<String, Loose.Seen>? = null
+    /** Who compares two moves for the Shield; null: [worth] of all moves. */
+    var duel: ((io.github.excusemi.evo.chesscore.ChessPosition, io.github.excusemi.evo.chesscore.ChessMove, Int) -> Pair<Float, Float>?)? = null
+    override fun compare(p: io.github.excusemi.evo.chesscore.ChessPosition, m: io.github.excusemi.evo.chesscore.ChessMove, nodes: Int) = duel.let { if (it != null) it(p, m, nodes) else super.compare(p, m, nodes) }
+    override fun worth(p: io.github.excusemi.evo.chesscore.ChessPosition, nodes: Int) = calc?.invoke(p)
     override fun background(block: () -> Unit) { workerFree = maxOf(time, workerFree) + latency; jobs += Job(workerFree, n++, back(block)) }
     var checkMs = 100L
     override fun check(block: () -> Unit) { jobs += Job(time + checkMs, n++, back(block)) }
@@ -157,6 +163,8 @@ class Sim(val setup: GameSetup, val engine: Engine, seed: Int, val rules: Rules 
     override fun showEval(white: Float?) {}
     override fun release() {}
 
+    /** A board that moves its own pieces: true while the game must not see them. */
+    var holds: ((String, Long) -> Boolean)? = null
     /** The physical board. */
     var board = BoardFen.START_PLACEMENT
 
@@ -165,7 +173,7 @@ class Sim(val setup: GameSetup, val engine: Engine, seed: Int, val rules: Rules 
         while (left > 0) {
             time += 200; left -= 200
             while (jobs.isNotEmpty() && jobs.peek().at <= time) jobs.poll().run()
-            dg.onPlacement(board, time)
+            if (holds?.invoke(board, time) != true) dg.onPlacement(board, time)
             dg.tick(time)
             // As the app does after every change: a light that cannot be drawn is a crash there.
             // And every light has a meaning (dungeon/COLORS.md); only Battle has colours of its own.

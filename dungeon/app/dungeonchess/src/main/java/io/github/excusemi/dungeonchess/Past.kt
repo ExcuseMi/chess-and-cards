@@ -79,15 +79,17 @@ class PastBook(private val dir: File) {
     }
 }
 
-/** The chart of [games] (one kind, oldest first): one column per game, week or month. Without Android, for the tests. */
-class Course(games: List<Past>, val zoom: Zoom, private val zone: TimeZone = TimeZone.getDefault(), private val monday: Int = Calendar.MONDAY) {
+/** The chart of [games] (one kind, oldest first): one column per game, week or month. [start]: where the number really began ([Ratings.Player.begun]). Without Android, for the tests. */
+class Course(games: List<Past>, val zoom: Zoom, private val zone: TimeZone = TimeZone.getDefault(), private val monday: Int = Calendar.MONDAY, start: Int? = null) {
     enum class Zoom(/** Columns on the screen. */ val wide: Int) { GAMES(20), WEEKS(12), MONTHS(12) }
     /** [level] after it, or as it was where nothing counted ([fresh] false); null before the first. */
     class Column(val start: Long, val games: List<Past>, val level: Int?, val fresh: Boolean) { val won = games.count { it.result > 0 }; val lost = games.count { it.result < 0 }; val drawn = games.size - won - lost }
     val columns: List<Column>
     /** The level before the first counted game: where the line begins. */
-    val began: Int? = games.firstOrNull { it.value != null }?.let { it.value!! - (it.by ?: 0) }
+    val began: Int?
     init {
+        val games = if (start == null) games else moved(games, start)
+        began = games.firstOrNull { it.value != null }?.let { it.value!! - (it.by ?: 0) }
         val out = ArrayList<Column>(); var level: Int? = null
         fun column(start: Long, l: List<Past>) { val v = l.lastOrNull { it.value != null }?.value; level = v ?: level; out += Column(start, l, level, v != null) }
         if (zoom == Zoom.GAMES) for (g in games) column(g.time, listOf(g))
@@ -97,6 +99,15 @@ class Course(games: List<Past>, val zoom: Zoom, private val zone: TimeZone = Tim
             var n = 0; while (c.timeInMillis <= last && n++ < 2000) { column(c.timeInMillis, by[c.timeInMillis].orEmpty()); c.add(if (zoom == Zoom.WEEKS) Calendar.WEEK_OF_YEAR else Calendar.MONTH, 1) }
         }
         columns = out
+    }
+    /** The level was found from the first games, and the number moved there: they are drawn as if it had begun there. Not when the later ones do not fit on that. */
+    private fun moved(l: List<Past>, start: Int): List<Past> {
+        var run = start; var n = 0; val out = ArrayList<Past>()
+        for ((i, g) in l.withIndex()) { val v = g.value; if (v == null) { out += g; continue }
+            if (v - (g.by ?: 0) == run) return out + l.drop(i)
+            if (++n > Ratings.FIRST) return l
+            run += g.by ?: 0; out += g.copy(value = run) }
+        return out
     }
     private fun start(t: Long): Long = Calendar.getInstance(zone).apply {
         firstDayOfWeek = monday; timeInMillis = t; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)

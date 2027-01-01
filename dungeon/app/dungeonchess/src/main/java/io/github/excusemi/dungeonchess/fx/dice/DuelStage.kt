@@ -58,6 +58,12 @@ class DuelStage(context: Context, root: ViewGroup, window: Window?, boss: Boss?,
     private inner class Box(context: Context) : FrameLayout(context) {
         override fun onMeasure(w: Int, h: Int) {
             val high = View.MeasureSpec.getSize(h); val wide = View.MeasureSpec.getSize(w)
+            // A low screen: the dice on the left, one above the other, the pieces and the words on the right.
+            if (io.github.excusemi.dungeonchess.Look.broad(context)) {
+                dice.forEachIndexed { i, v -> v.layoutParams = (v.layoutParams as LayoutParams).apply { width = wide / 2; height = high / 2; topMargin = if (i == near) high / 2 else 0 } }
+                words.layoutParams = (words.layoutParams as LayoutParams).apply { width = wide / 2; leftMargin = wide / 2 }
+                words.top0 = (high - U.ipx(2 * ROW + mid)) / 2f; super.onMeasure(w, h); return
+            }
             val table = ((high - U.ipx(2 * ROW + mid)) / 2).coerceIn(U.ipx(240), U.ipx(460))
             val pad = (high - 2 * table - U.ipx(2 * ROW + mid)) / 2
             dice.forEachIndexed { i, v -> v.layoutParams = (v.layoutParams as LayoutParams).apply { width = wide; height = table; topMargin = if (i == near) high - pad - table else pad } }

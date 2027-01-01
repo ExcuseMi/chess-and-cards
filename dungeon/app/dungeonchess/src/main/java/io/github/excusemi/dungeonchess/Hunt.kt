@@ -65,6 +65,20 @@ object Hunt {
         }
         return null
     }
+    /** The next piece on the line from [at] through [front]. */
+    fun behind(b: CharArray, at: String, front: String): String? {
+        val a = BoardFen.index(at); val f = BoardFen.index(front); val df = Integer.signum(f % 8 - a % 8); val dr = Integer.signum(f / 8 - a / 8)
+        var x = f % 8 + df; var y = f / 8 + dr
+        while (x in 0..7 && y in 0..7) { if (b[y * 8 + x] != ' ') return BoardFen.square(y * 8 + x); x += df; y += dr }
+        return null
+    }
+    /** A skewer by the piece on [at]: the king or a dearer piece has to go, and the one behind it can be taken. By its pattern alone. */
+    fun skewered(b: CharArray, at: Int, me: PieceColor): Pair<String, String>? {
+        if (b[at].lowercaseChar() !in "brq") return null
+        val from = BoardFen.square(at)
+        return (0 until 64).filter { b[it] != ' ' && pieceColor(b[it]) != me && at in Threats.attackers(b, it, me) && (b[it].lowercaseChar() == 'k' || Tactics.value(b[it]) > Tactics.value(b[at])) }
+            .mapNotNull { f -> behind(b, from, BoardFen.square(f))?.let { s -> val p = b[BoardFen.index(s)]; (BoardFen.square(f) to s).takeIf { pieceColor(p) != me && Tactics.value(p) >= 3 && (b[f].lowercaseChar() == 'k' || Tactics.value(b[f]) > Tactics.value(p)) } } }.firstOrNull()
+    }
     private val DIAGONAL = listOf(1 to 1, 1 to -1, -1 to 1, -1 to -1); private val STRAIGHT = listOf(1 to 0, -1 to 0, 0 to 1, 0 to -1)
 
     /**

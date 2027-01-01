@@ -26,7 +26,7 @@ object CardSteps {
         "die" -> R.drawable.ui21_die_rest; "gem" -> R.drawable.gem_full; "armour" -> R.drawable.status_armour; "shield" -> R.drawable.status_shield; "ice" -> R.drawable.status_frozen
         "life" -> R.drawable.status_nine_lives; "spikes" -> R.drawable.status_porcupine; "fire" -> R.drawable.status_burning; "light" -> R.drawable.ui21_ic_candle_lit; "door" -> R.drawable.ui21_ic_door
         "no" -> R.drawable.ui21_ic_close; "off" -> R.drawable.ui21_ic_minus; "check" -> R.drawable.ui21_ic_check; "swap" -> R.drawable.ui21_ic_swap; "undo" -> R.drawable.ui21_ic_undo; "next" -> R.drawable.ui21_ic_next
-        "plus" -> R.drawable.ui21_ic_plus; "flag" -> R.drawable.ui21_ic_flag; "note" -> R.drawable.ui21_ic_note
+        "plus" -> R.drawable.ui21_ic_plus; "flag" -> R.drawable.ui21_ic_flag
         else -> throw IllegalArgumentException(name)
     }
     /** The sizes a page tries, the largest that fits first; the small line and the icon go with it. */
@@ -50,8 +50,15 @@ object CardSteps {
         if (st.icon == null) return words
         val side = U.ipx(if (st.small) (s * 0.95f).toInt() else (s * ICON).toInt())
         return LinearLayout(c).apply { gravity = Gravity.CENTER_VERTICAL
-            addView(ImageView(c).apply { PIECES[st.icon]?.let { setImageDrawable(PieceArt.drawable(c, it)) } ?: setImageResource(icon(st.icon)); if (st.icon == "no") setColorFilter(Meaning.DANGER.screen, PorterDuff.Mode.SRC_IN) else if (st.icon in KIT) setColorFilter(U.LIT, PorterDuff.Mode.SRC_IN) }, LinearLayout.LayoutParams(side, side).apply { marginEnd = U.ipx(iconW) - side })
+            addView(ImageView(c).apply { PIECES[st.icon]?.let { setImageDrawable(PieceArt.drawable(c, it)) } ?: if (st.icon == "note") setImageDrawable(Stud) else setImageResource(icon(st.icon)); if (st.icon == "no") setColorFilter(Meaning.DANGER.screen, PorterDuff.Mode.SRC_IN) else if (st.icon in KIT) setColorFilter(U.LIT, PorterDuff.Mode.SRC_IN) }, LinearLayout.LayoutParams(side, side).apply { marginEnd = U.ipx(iconW) - side })
             addView(words, LinearLayout.LayoutParams(0, -2, 1f)) }
     }
-    private val KIT = setOf("check", "swap", "undo", "next", "plus", "off", "flag", "note", "door")
+    private val KIT = setOf("check", "swap", "undo", "next", "plus", "off", "flag", "door")
+    /** Before a remark: a small painted stud, no sign that means something of its own. */
+    private object Stud : android.graphics.drawable.Drawable() {
+        override fun draw(c: android.graphics.Canvas) { val b = bounds; io.github.excusemi.dungeonchess.fx.ui21.Enamel.sign(c, b.exactCenterX(), b.exactCenterY(), b.width() * 0.46f, 0xFF50555A.toInt()) }
+        override fun setAlpha(a: Int) {}
+        override fun setColorFilter(f: android.graphics.ColorFilter?) {}
+        @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+    }
 }

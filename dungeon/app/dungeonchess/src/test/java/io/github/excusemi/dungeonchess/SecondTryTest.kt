@@ -23,7 +23,7 @@ class SecondTryTest {
     private val ask = SecondTry(p, m("f1c4"), m("d2d4"), null, listOf(m("d2d4"), p.play(m("d2d4")).move("e5g6")!!))
 
     @Test fun everyClearlyBetterMoveCounts() {
-        ask.answer(m("d2d4"), Deep).let { assertTrue(it.good); assertEquals("why:threat:n", it.why); assertEquals(listOf("d2d4", "e5g6"), it.line.map { x -> x.uci }); assertNull(it.reply) }
+        ask.answer(m("d2d4"), Deep).let { assertTrue(it.good); assertNull("a threat is no reason after the game", it.why); assertEquals(listOf("d2d4", "e5g6"), it.line.map { x -> x.uci }); assertNull(it.reply) }
         ask.answer(m("b1c3"), Deep).let { assertTrue("as good here", it.good); assertEquals("b1c3", it.line.first().uci); assertNull(it.reply) }
         ask.answer(m("d1g4"), Deep).let { assertFalse(it.good || it.nearly); assertEquals("bad:take:q", it.why); assertEquals("e5g4", it.reply!!.uci) }
         ask.answer(m("f1c4"), Deep).let { assertFalse("the same mistake again", it.good || it.nearly); assertEquals("bad:take:b", it.why); assertEquals("e5c4", it.reply!!.uci) }

@@ -45,6 +45,9 @@ open class AidlBoard(context: Context, val pkg: String, private val onConnected:
     override fun setLeds(frame: LedFrame) = show(frame, quick = false)
     /** The one way to the lights: call it as often as you like, [LedGate] decides what goes and when. [quick]: a step of a trail. */
     open fun show(frame: LedFrame, quick: Boolean) = put(Bright.of(frame, brightness), quick)
+    /** A Chessnut Move: its pieces go by themselves. */
+    open val drives get() = false
+    open fun drive(placement: String) = false
     protected fun stand(placement: String) { if (!closed) link.pieces(placement) }
     protected fun put(frame: LedFrame, quick: Boolean) { if (!closed) link.show(seat, frame, quick) }
 
@@ -67,6 +70,8 @@ open class AidlBoard(context: Context, val pkg: String, private val onConnected:
         /** A screen of the app is in front, or none any more ([BoardLink.ours]). */
         fun ours(on: Boolean) { StartLog.front = on; link?.ours(on) }
 
+        /** The screen goes dark: only the Evo plays on, its board is the table itself. */
+        fun playsOn(screenOn: Boolean, evo: Boolean) = evo && !screenOn
         fun installed(context: Context, pkg: String) = try { context.packageManager.getPackageInfo(pkg, 0); true } catch (e: PackageManager.NameNotFoundException) { false }
 
         /** The real Evo when its launcher is there, else the emulator board, else an Air. */

@@ -70,7 +70,10 @@ enum class CardType(val id: String, val rarity: Rarity, val clockOnly: Boolean =
     BIGGER_POUCH("bigger_pouch", Rarity.RARE),
     // 0.15.18.
     /** This turn every piece you pick up shows how good each of its squares is ([Shades]). */
-    TRUE_COLORS("true_colors", Rarity.RARE);
+    TRUE_COLORS("true_colors", Rarity.RARE),
+    // 0.16, UPGRADES.md.
+    /** A card in the hand goes one version up for the rest of the game ([Hand.make]). */
+    UPGRADE("upgrade", Rarity.RARE);
 
     /** Only Maia's next move can be known: never dealt when two people play. */
     val botOnly get() = this == SPY || this == CRYSTAL_BALL
@@ -144,17 +147,27 @@ class Hand(val help: Help, private val rules: Rules) {
     /** Gems: one at the start of each own turn, up to [Help.manaMax]; [Help.manaStart] is what lies there in the first turn, that one included. */
     var mana = (help.manaStart - 1).coerceIn(0, help.manaMax)
         private set
+    /** How strong each card is in this game: 2 or 3, a plain one is not here. It belongs to the type (a hand never holds two of one), so a card keeps it in the pile too. */
+    val versions = HashMap<CardType, Int>()
+    fun version(card: CardType) = versions[card] ?: 1
+    fun make(card: CardType, v: Int) { if (v > 1) versions[card] = v.coerceAtMost(TOP) else versions -= card }
     /** Places a Bigger Pouch has added. */
     var extra = 0
     val manaMax get() = help.manaMax + extra
     /** What [card] costs in this hand: a Bigger Pouch takes all a pouch can hold. */
-    fun price(card: CardType) = if (card == CardType.BIGGER_POUCH) manaMax else rules.cost(card)
+    fun price(card: CardType) = if (card == CardType.BIGGER_POUCH) manaMax else rules.cost(card, version(card))
     /** The place that is kept for the card that is being chosen ([CardType.PICK_A_CARD]). */
     var hold: Int? = null
     /** No room for another card. */
     val full get() = cards.size + (if (hold != null) 1 else 0) >= help.cap
     /** The chosen card comes in the kept place. */
     fun fill(card: CardType) { if (card !in cards) cards.add((hold ?: cards.size).coerceAtMost(cards.size), card); hold = null }
+    /** One more chosen card has a place: in the hand, or it waits for one. */
+    val room get() = !full || next == null
+    /** The next chosen card: in the kept place, at the end, or it waits. */
+    fun take(card: CardType) { if (hold != null || !full) fill(card) else park(card) }
+    /** A chosen card goes back to the table. */
+    fun drop(card: CardType) = lose(card) || (next == card).also { if (it) next = null }
     /** A continued game: the hand as it was, also one of five from before 0.6.1; no new card comes until there is room. */
     fun restore(saved: List<CardType>, m: Int) { cards.clear(); cards += saved.take(MAX_OLD); mana = m.coerceIn(0, manaMax) }
     fun copySwap(o: Hand) { swapped = o.swapped }
@@ -164,7 +177,17 @@ class Hand(val help: Help, private val rules: Rules) {
         private set
 
     val enabled get() = help.cards
-    private companion object { const val MAX_OLD = 5 }
+    companion object {
+        private const val MAX_OLD = 5
+        /** The best version there is of a card (dungeon/UPGRADES.md). */
+        const val TOP = 3
+        /** "spy:2,shield:3" for a saved game. */
+        fun save(v: Map<CardType, Int>) = v.entries.filter { it.value > 1 }.sortedBy { it.key }.joinToString(",") { "${it.key.id}:${it.value}" }
+        fun versions(s: String?): Map<CardType, Int> = s.orEmpty().split(',').mapNotNull { x -> val (id, n) = x.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
+            CardType.entries.firstOrNull { it.id == id }?.let { c -> n.toIntOrNull()?.coerceIn(1, TOP)?.takeIf { it > 1 }?.let { c to it } } }.toMap()
+        /** What stands after the name of version [v]: nothing, "+" or "++". */
+        fun plus(v: Int) = "+".repeat((v - 1).coerceIn(0, TOP - 1))
+    }
 
     /** Why [card] cannot be paid yet and in how many moves it can, or null. */
     fun short(card: CardType, /** On the own turn the next gem comes after a move, else at once. */ mine: Boolean = true): Msg? {
@@ -219,12 +242,15 @@ class Hand(val help: Help, private val rules: Rules) {
         mana -= price(cards[index])
         val c = cards.removeAt(index); played = c; places[c] = index
         if (c == CardType.PICK_A_CARD) hold = index
-        next?.let { if (!full) { cards += it; next = null } }
+        slid = next?.takeIf { !full }?.also { cards += it; next = null }
         return c
     }
+    /** The waiting card that came into the place of the one played last. */
+    private var slid: CardType? = null
 
-    /** A card that was played but turned out free (natural 20). */
-    fun giveBack(card: CardType) { if (card == CardType.PICK_A_CARD) hold = null; if (!full && card !in cards) home(card); mana = (mana + price(card)).coerceAtMost(manaMax) }
+    /** A card that was played but turned out free (natural 20). The card that took its place waits again; a full hand never eats it. */
+    fun giveBack(card: CardType) { if (card == CardType.PICK_A_CARD) hold = null
+        if (card !in cards) { slid?.takeIf { full && next == null && it in cards }?.let { cards -= it; next = it }; if (!full || !park(card)) home(card) }; slid = null; mana = (mana + price(card)).coerceAtMost(manaMax) }
 
     /** A take-back: the card of that turn comes home with its gems, also into a full hand; a twin that came meanwhile stays the only one. */
     fun refund(card: CardType) { if (card == CardType.PICK_A_CARD) hold = null; if (card !in cards) home(card); mana = (mana + price(card)).coerceAtMost(manaMax) }

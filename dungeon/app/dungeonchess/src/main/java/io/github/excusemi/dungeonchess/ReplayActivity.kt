@@ -35,7 +35,7 @@ import java.io.File
  * Looking back at a game ([Replay]): your own big mistakes first, each with what was better; the board, the line across the whole game and the moves.
  * It holds the real board, dark, so that it stays calm; only the key at the bottom lets the lights help ([ReplayBoard]).
  */
-class ReplayActivity : AppCompatActivity() {
+class ReplayActivity : AppCompatActivity(), Look.Broad {
     override fun attachBaseContext(base: Context) = super.attachBaseContext(Look.fixedScale(base))
     private val hand = Handler(Looper.getMainLooper())
     private lateinit var sheets: Sheets; private lateinit var root: FrameLayout
@@ -58,15 +58,28 @@ class ReplayActivity : AppCompatActivity() {
         awake()
         root = FrameLayout(this).apply { addView(Scene(this@ReplayActivity, "bg_library", 0.4f), FrameLayout.LayoutParams(-1, -1)) }
         setContentView(root); sheets = Sheets(this) { finish() }
-        put(Engraved(this, getString(R.string.look_back).uppercase(), 56f, Painted.CREAM), 130, 26, 460, 80)
+        list = intent.getStringArrayListExtra(LIST)?.takeIf { it.isNotEmpty() }; place = b?.getInt("place", -1)?.takeIf { it >= 0 } ?: intent.getIntExtra(PLACE, 0)
+        title = Engraved(this, getString(if (list == null) R.string.look_back else R.string.mistakes_title).uppercase(), 56f, Painted.CREAM); put(title!!, if (list == null) 130 else 136, 26, if (list == null) 460 else 520, 80)
         BackKey.add(root) { sheets.back() }
         at = b?.getInt("at", -1) ?: intent.getIntExtra(AT, -1)
         val dir = File(filesDir, "replays"); val id = intent.getStringExtra(ID).orEmpty()
         // The game that just ended may still be on its way to the disk.
-        Tape.writer.execute { val r = Replay.open(dir, id, Stockfish.which(this)); val u = r?.let { x -> runCatching { CardUse(x, Tape.read(dir, id)) }.getOrNull() }; hand.post { if (!gone) if (r == null) lost() else { use = u; show(r, dir, id) } } }
+        Tape.writer.execute { val r = Replay.open(dir, id, Stockfish.which(this))?.let { Replay.same(dir, id, it) }; val u = r?.let { x -> runCatching { CardUse(x, Tape.read(dir, id)) }.getOrNull() }; hand.post { if (!gone) if (r == null) lost() else { use = u; show(r, dir, id) } } }
+    }
+    // ---------- one of "Your mistakes" ([OpenMistakes]): only the question, and then the next one ----------
+    /** "game n" of every one in the list, and the place in it; null: Review of a whole game. */
+    private var list: List<String>? = null; private var place = 0
+    /** Shown in this page: no question any more until the next time. */
+    private val given = HashSet<Int>(); private var further: Key? = null
+    private val more get() = list?.let { place + 1 < it.size } == true
+    /** The next one of the list; after the last one the list itself. */
+    private fun following() {
+        if (leaving) return; leaving = true
+        if (more) { startActivity(Intent(this, ReplayActivity::class.java).putExtras(intent).putExtra(PLACE, place + 1).also { i -> list!![place + 1].let { k -> i.putExtra(ID, k.substringBeforeLast(' ')).putExtra(AT, k.substringAfterLast(' ').toInt()) } }) }
+        finish(); @Suppress("DEPRECATION") overridePendingTransition(0, 0)
     }
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); Look.refit(this) }
-    override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); out.putInt("at", at) }
+    override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); out.putInt("at", at); out.putInt("place", place) }
     override fun onWindowFocusChanged(on: Boolean) { super.onWindowFocusChanged(on); if (on) Look.immersive(this) }
     /** The screen stays on while somebody reads, as long as the table does. */
     private val rest = Runnable { playing(false); asleep = true; window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); lit = false; Look.immersive(this) }
@@ -98,10 +111,10 @@ class ReplayActivity : AppCompatActivity() {
     private val lights = object : Runnable { override fun run() { val now = SystemClock.uptimeMillis(); real?.setLeds(LedFrame(help.lights(now, better?.let { it.first.getOrNull(it.second) }))); helping(); hand.postDelayed(this, 100) } }
     /** The key, and what to do on the plate of the move. */
     private fun helping() {
-        if (game == null) return; val step = help.step; val now = listOf(help.now, step?.key, step?.left, boardUp); if (now == helpWas) return; helpWas = now
+        if (game == null || list != null) return; val step = help.step; val now = listOf(help.now, step?.key, step?.left, boardUp); if (now == helpWas) return; helpWas = now
         setUp.visibility = if (boardUp) View.VISIBLE else View.INVISIBLE; setUp.held = help.on; setUp.label = getString(if (help.on) R.string.replay_board_stop else R.string.replay_board); setUp.invalidate()
         // Two keys beside each other; without a board one.
-        (onward.layoutParams as FrameLayout.LayoutParams).let { val w = U.ipx(if (boardUp) 335 else 680); if (it.width != w) { it.width = w; it.leftMargin = U.ipx(if (boardUp) 365 else 20); onward.layoutParams = it } }
+        (onward.layoutParams as FrameLayout.LayoutParams).let { if (broad) return@let; val w = U.ipx(if (boardUp) 335 else 680); if (it.width != w) { it.width = w; it.leftMargin = U.ipx(if (boardUp) 365 else 20); onward.layoutParams = it } }
         guideBox.visibility = if (step == null) View.GONE else View.VISIBLE; step?.let(guide::show)
     }
     /** From the position in sight, at a mistake the one before it. */
@@ -122,7 +135,7 @@ class ReplayActivity : AppCompatActivity() {
     /** The program that calculates stops with the page. */
     private fun rest(forGood: Boolean) { thinker.execute { judge?.close(); judge = null }; if (forGood) thinker.shutdown() }
     /** Mistake [n] still is a question. */
-    private fun open(n: Int) = game!!.let { r -> n > 0 && fault(n) && r.mover(n) == me && n !in r.known }
+    private fun open(n: Int) = game!!.let { r -> n > 0 && fault(n) && r.mover(n) == me && if (list != null) n !in r.solved && n !in given else n !in r.known }
     private val touch = object : BoardView.Fingers {
         override fun down(sq: String): Boolean { val h = finger ?: return false; moved = true; if (playing) playing(false); val on = h.down(sq); board.placement = h.board
             // It gets ready while somebody still thinks.
@@ -131,22 +144,49 @@ class ReplayActivity : AppCompatActivity() {
         override val held get() = finger?.let { h -> h.held?.let { it to h.piece } }
     }
     private fun tried(m: ChessMove, slide: Pair<String, String>?) {
-        val a = ask ?: return; finger = null; looking = true; board.fingers = null
+        val a = ask ?: return; finger = null; looking = true; learnPlate.visibility = View.GONE; board.fingers = null
         board.show(m.fenAfter, me == PieceColor.BLACK, listOf(Triple(m.from, m.to, Status.LAST_MOVE.color))); slide?.let { board.slide(listOf(it)) }; say()
         val t = SystemClock.uptimeMillis()
         judging { j -> val x = a.answer(m, j); android.util.Log.i("Dungeon", "second try: ${m.uci} good ${x.good} ${x.why} ${SystemClock.uptimeMillis() - t} ms"); hand.post { if (!gone && ask === a && looking) told(x) } }
     }
     private fun told(x: SecondTry.Answer) {
-        looking = false; answer = x; if (x.good) learnt(at)
-        board.show(x.move.fenAfter, me == PieceColor.BLACK, listOfNotNull(Triple(x.move.from, x.move.to, if (x.good) Meaning.GOOD.led else if (x.reply == null) Meaning.DANGER.led else Status.LAST_MOVE.color), x.reply?.let { Triple(it.from, it.to, Meaning.DANGER.led) })); say()
+        looking = false; answer = x; if (x.good) learnt(at, true); shown(x); say()
     }
-    private fun learnt(n: Int) { val r = game ?: return; r.known += n; seen += "$gameId $n"; if (r.done) Tape.writer.execute { if (Replay.evals(gameDir, gameId).exists()) Replay.keep(gameDir, gameId, r) } }
+    private fun shown(x: SecondTry.Answer) {
+        board.show(x.move.fenAfter, me == PieceColor.BLACK, listOfNotNull(Triple(x.move.from, x.move.to, if (x.good) Meaning.GOOD.led else if (x.reply == null) Meaning.DANGER.led else Status.LAST_MOVE.color), x.reply?.let { Triple(it.from, it.to, Meaning.DANGER.led) }))
+    }
+    // ---------- "?": what a word means, shown in the position itself; at a question what to look for ----------
+    private lateinit var learnPlate: LearnPlate; private lateinit var learnKey: Key; /** A finger needs more room than the sign. */ private lateinit var learnArea: View; private var idea: Idea? = null; private val ideas = java.util.concurrent.ConcurrentHashMap<Int, java.util.Optional<Idea>>(); private val goals = java.util.concurrent.ConcurrentHashMap<Int, String>()
+    /** The word of what is said now; worked out beside the screen for a mistake that is told. */
+    private fun ideaNow(full: Boolean) {
+        val r = game ?: return; val n = at; val x = answer
+        idea = if (x != null) x.idea else if (full && r.mover(n) == me) ideas[n]?.orElse(null) else null
+        if (full && r.mover(n) == me && !ideas.containsKey(n)) { val b = synchronized(r.faults) { r.faults[n] }; if (b != null) judgeless { val p = r.positions[n - 1]; ideas[n] = java.util.Optional.ofNullable(Idea.of(p, b, Why.strong(Why.of(p, b, r.moves.getOrNull(n - 2)?.captureSquare)))); hand.post { if (!gone && at == n && better == null && learnPlate.visibility != View.VISIBLE) say() } } }
+        learnKey.visibility = if (idea != null || ask != null && x == null && !looking) View.VISIBLE else View.GONE; learnArea.visibility = learnKey.visibility
+    }
+    private fun judgeless(what: () -> Unit) = thinker.execute { if (!gone) runCatching(what).onFailure { android.util.Log.w("Dungeon", "idea", it) } }
+    private fun learn() {
+        moved = true; playing(false); val a = ask; val i = idea; val n = at
+        if (i != null) { endShown(); board.fingers = null
+            board.show(i.fen, me == PieceColor.BLACK, i.on.take(if (i.name == "fork") 2 else 1).mapIndexed { k, sq -> Triple(i.from, sq, if (k == 0) Meaning.A.led else Meaning.B.led) }, i.on.drop(1).map { Mark(null, it, Meaning.B.led) } + Mark(null, i.from, Status.LAST_MOVE.color))
+            learnPlate.show(getString(resources.getIdentifier("learn_title_" + i.name, "string", packageName)), Dots.icons(str(i.text)))
+        } else if (a != null) { fun goal() = goals[n]?.let { Dots.icons(str("learn_goal_$it")) } ?: "\u2026"
+            learnPlate.show(getString(R.string.learn_title_goal), goal())
+            if (goals[n] == null) judging { j -> goals[n] = a.goal(j); hand.post { if (!gone && at == n && ask === a && idea == null && learnPlate.visibility == View.VISIBLE) learnPlate.show(getString(R.string.learn_title_goal), goal()) } }
+        } else return
+        learnPlate.visibility = View.VISIBLE; learnKey.visibility = View.GONE; learnArea.visibility = View.GONE
+    }
+    /** Back to what was said; the board too. */
+    private fun understood() { val x = answer; learnPlate.visibility = View.GONE; if (idea == null) say() else if (x != null) { shown(x); say() } else go(at) }
+
+    private fun learnt(n: Int, found: Boolean = false) { val r = game ?: return; r.known += n; if (found) r.solved += n else given += n; seen += "$gameId $n"; if (r.done) Tape.writer.execute { if (Replay.evals(gameDir, gameId).exists()) Replay.keep(gameDir, gameId, r) } }
     /** The keys on the plate of the question. */
     private fun asked(what: AskPlate.Go) { moved = true; playing(false); when (what) {
         AskPlate.Go.SHOW -> { learnt(at); go(at) }
         AskPlate.Go.AGAIN -> go(at)
         AskPlate.Go.MORE -> answer?.let { tryBetter(it.line) }
-        AskPlate.Go.NEXT -> near(1)?.let { go(it) } } }
+        AskPlate.Go.LATER, AskPlate.Go.DONE -> following()
+        AskPlate.Go.NEXT -> if (list != null) following() else near(1)?.let { go(it) } } }
 
     // ---------- the better move, played on the drawn board ----------
     private var better: Pair<List<ChessMove>, Int>? = null
@@ -161,6 +201,17 @@ class ReplayActivity : AppCompatActivity() {
 
     private fun put(v: View, x: Int, y: Int, w: Int, h: Int, into: FrameLayout = root) = into.addView(v, FrameLayout.LayoutParams(U.ipx(w), U.ipx(h)).apply { leftMargin = U.ipx(x); topMargin = U.ipx(y) })
     private fun words(size: Int, bold: Boolean = true, color: Int = U.BONE) = kitText(this, U.px(size), color, bold).apply { gravity = Gravity.CENTER }
+    /** On a low screen the page is as wide as the screen: the board, beside it what is told, and then the keys. */
+    override val broad get() = Look.low(this)
+    private var title: View? = null; private var share: View? = null
+    private fun spread(summary: View, said: View) {
+        fun put(v: View?, x: Int, y: Int, w: Int, h: Int) { v?.layoutParams = FrameLayout.LayoutParams(U.ipx(w), U.ipx(h)).apply { leftMargin = U.ipx(x); topMargin = U.ipx(y) } }
+        put(board, 118, 10, 700, 700); put(summary, 836, 14, 680, 186); put(said, 836, 208, 680, 262); put(guideBox, 836, 208, 680, 262); put(line, 836, 478, 680, 228)
+        put(title, SIDE, 14, 372, 64); put(which, SIDE, 88, 372, 72)
+        for ((k, x) in listOf(before1 to SIDE, after1 to SIDE + 192)) { put(k, x, 168, 180, 84); put(k.tag as? View, x, 168, 180, 80) }
+        for ((i, k) in listOf(back, play, next).withIndex()) put(k, SIDE + i * 127, 268, 118, 104)
+        put(setUp, SIDE, 392, 372, 92); put(onward, SIDE, 494, 372, 92); put(share, SIDE, 596, 372, 92)
+    }
     private fun lost() = put(words(34).apply { text = getString(R.string.replay_lost); background = PanelDrawable(); contentDescription = "replay_lost" }, 40, 600, 640, 180)
 
     /** [n]: who of two brothers made this move. */
@@ -170,8 +221,8 @@ class ReplayActivity : AppCompatActivity() {
     private fun faults(): List<Int> = game?.let { r -> synchronized(r.faults) { r.faults.keys.toList() }.filter(::seen) } ?: emptyList()
 
     private fun show(r: Replay, dir: File, id: String) {
-        game = r; gameDir = dir; gameId = id; val who = intent.getStringExtra(WHO); val prefs = getSharedPreferences("settings", MODE_PRIVATE); both = prefs.getBoolean(BOTH, false)
-        me = listOf(true, false).filter { r.setup[it].kind != PlayerKind.MAIA }.let { l -> l.firstOrNull { who != null && r.setup[it].who == who } ?: l.minByOrNull { r.setup[it].slot } ?: true }.let { if (it) PieceColor.WHITE else PieceColor.BLACK }
+        game = r; gameDir = dir; gameId = id; val who = intent.getStringExtra(WHO); val prefs = getSharedPreferences("settings", MODE_PRIVATE); both = list == null && prefs.getBoolean(BOTH, false)
+        me = Replay.side(r.setup, who)
         val black = me == PieceColor.BLACK
         // How it went, in facts; and whose mistakes.
         // A phone has less height: the board gives most of it, then the line of the game and the keys.
@@ -188,6 +239,8 @@ class ReplayActivity : AppCompatActivity() {
         put(move, 16, 60, 648, 90, said); put(note, 16, 154, 648, 60, said)
         plate = FaultPlate(this, low == null) { tryBetter() }; put(plate, 0, 0, 680, saidHigh, said)
         askPlate = AskPlate(this, saidHigh, ::asked); put(askPlate, 0, 0, 680, saidHigh, said)
+        learnPlate = LearnPlate(this, saidHigh, ::understood).apply { visibility = View.GONE }; learnKey = Key(this, Key.Kind.SLATE, "?", labelSize = 34f).apply { plain = true; contentDescription = "learn"; visibility = View.GONE; setOnClickListener { learn() } }
+        learnArea = View(this).apply { visibility = View.GONE; setOnClickListener { learn() } }; put(learnArea, 560, 0, 120, 92, said); put(learnKey, 594, 13, 64, 50, said); put(learnPlate, 0, 0, 680, saidHigh, said)
         guide = SetPiecesView(this, 116, 34, wide = true); guideBox = FrameLayout(this).apply { background = PanelDrawable(); isClickable = true; visibility = View.GONE; contentDescription = "replay_guide"; addView(guide, FrameLayout.LayoutParams(-1, -1).apply { setMargins(U.ipx(20), 0, U.ipx(26), 0) }) }; put(guideBox, 20, y1, 680, 262)
         // From mistake to mistake.
         which = Engraved(this, "", 36f, Painted.CREAM).apply { contentDescription = "which" }; put(which, 186, y2, 348, 84)
@@ -200,8 +253,12 @@ class ReplayActivity : AppCompatActivity() {
         put(back, 20, y4, 216, keyHigh); put(play, 252, y4, 216, keyHigh); put(next, 484, y4, 216, keyHigh)
         setUp = Key(this, Key.Kind.SLATE, getString(R.string.replay_board), labelSize = 38f).apply { plain = true; contentDescription = "replay_set_up"; setOnClickListener { moved = true; playing(false); if (help.on) help.stop() else { if (better != null) go(at); help.help(r.positions[shownAt].fen, SystemClock.uptimeMillis()) }; helping() } }; put(setUp, 20, y4 + keyHigh + if (low == null) 10 else 8, 335, if (low == null) 100 else 92)
         onward = Key(this, Key.Kind.SLATE, getString(R.string.play_on), labelSize = 38f).apply { plain = true; contentDescription = "play_on"; visibility = if (r.setup.battle) View.GONE else View.VISIBLE; setOnClickListener { playOn(r, dir) } }; put(onward, 20, y4 + keyHigh + if (low == null) 10 else 8, 680, if (low == null) 100 else 92)
-        if (GameShare.can(r)) put(Key(this, Key.Kind.SLATE, getString(R.string.log_share), labelSize = 32f).apply { plain = true; contentDescription = "replay_share"; setOnClickListener { playing(false); sharing(r) } }, 566, 26, 134, 80)
+        if (GameShare.can(r)) put(Key(this, Key.Kind.SLATE, getString(R.string.log_share), labelSize = 32f).apply { plain = true; contentDescription = "replay_share"; setOnClickListener { playing(false); sharing(r) } }.also { share = it }, 566, 26, 134, 80)
+        if (broad) spread(top, said)
+        list?.let { single(it, r, top, said) }
         helpWas = null; helping()
+        // Judged again since, and no mistake any more.
+        if (list != null && r.done && !fault(at)) { following(); return }
         if (at < 0) { if (r.done) first() else go(0) } else { moved = true; go(at) }; facts()
         if (!r.done || synchronized(r.faults) { r.faults.keys.any { !r.told.containsKey(it) } } || use != null) kotlin.concurrent.thread(name = "look back", priority = Thread.MIN_PRIORITY + 1) {
             val t = SystemClock.uptimeMillis(); val had = r.line.count { it != null }; var told = 0L; val was = r.done
@@ -209,10 +266,22 @@ class ReplayActivity : AppCompatActivity() {
             if (ok) android.util.Log.i("Dungeon", "looked back by ${r.by}: ${r.last} moves, $had known, ${SystemClock.uptimeMillis() - t} ms")
             if (!was) hand.post { if (!gone) { facts(); if (!moved) first() else if (better == null && finger?.held == null && !looking && answer == null) go(at, before) } }
             runCatching { r.explain(e, rules(), { gone }) { hand.post { if (!gone && better == null) say() } } }
-            use?.let { u -> for (n in synchronized(r.faults) { r.faults.keys.toList() }) if (!gone) runCatching { u.at(n, e, rules()) }.getOrNull()?.let { tips[n] = it; hand.post { if (!gone && better == null && at == n) say() } } }
+            use?.let { u -> for (n in synchronized(r.faults) { r.faults.keys.toList() }) if (!gone) runCatching { u.at(n, e, rules()) { Stockfish.steady(applicationContext) } }.getOrNull()?.let { tips[n] = it; hand.post { if (!gone && better == null && at == n) say() } } }
             // The simple engine's numbers are not worth keeping.
             if (e is Maia && !gone) Tape.writer.execute { Replay.keep(dir, id, r) }
         }
+    }
+    /** What a whole game needs is away; what is left moves up. */
+    private fun single(l: List<String>, r: Replay, top: FrameLayout, said: FrameLayout) {
+        for (v in listOf(line, back, play, next, setUp, onward, before1, after1, before1.tag as View, after1.tag as View, share, guideBox, which)) (v?.parent as? FrameLayout)?.removeView(v)
+        for (i in 0 until top.childCount) top.getChildAt(i).let { if (it !== story && it !== count) it.visibility = View.GONE }
+        story.text = getString(R.string.mistakes_against, r.setupAt(at).nameOf(this, me != PieceColor.WHITE)); count.text = getString(R.string.mistakes_place, place + 1, l.size) + " \u00B7 " + getString(R.string.mistakes_move, r.number(at))
+        further = Key(this, Key.Kind.SLATE, labelSize = 38f).apply { plain = true; label = getString(if (more) R.string.ask_next else R.string.done); contentDescription = "mistake_further"; visibility = View.GONE; setOnClickListener { following() } }
+        fun put(v: View, x: Int, y: Int, w: Int, h: Int) { v.layoutParams = FrameLayout.LayoutParams(U.ipx(w), U.ipx(h)).apply { leftMargin = U.ipx(x); topMargin = U.ipx(y) } }
+        root.addView(further)
+        if (broad) { put(top, 836, 14, 680, 118); put(said, 836, 144, 680, 262); put(further!!, 836, 418, 680, 92); return }
+        val low = PhoneTable.page(this); val size = if (low == null) 660 else (low - 640).coerceIn(300, 660); val high = if (low == null) 302 else 262
+        put(top, 20, 122, 680, 118); put(board, 355 - size / 2, 256, size, size); put(said, 20, 264 + size, 680, high); put(further!!, 20, 276 + size + high, 680, 100)
     }
     private fun sharing(r: Replay) {
         val text = GameShare.pgn(r) { GameShare.name(this, r, it) }
@@ -228,7 +297,7 @@ class ReplayActivity : AppCompatActivity() {
 
     /** The summary: only what is known for sure; until then dots. */
     private fun facts() {
-        val r = game ?: return
+        val r = game ?: return; if (list != null) return
         fun who(c: PieceColor, you: Int, other: Int, n: Int) = r.setup[c == PieceColor.WHITE].let { p ->
             if (p.kind == PlayerKind.HUMAN && p.name.isEmpty() && !r.setup.twoHumans) getString(you, n) else getString(forTwo(other, r.setup.boss(c == PieceColor.WHITE)?.pair == true), r.setup.nameOf(this, c == PieceColor.WHITE, true), n) }
         val how = if (!r.done) getString(R.string.replay_working) else when (val s = r.story()) {
@@ -252,7 +321,7 @@ class ReplayActivity : AppCompatActivity() {
     private fun step(by: Int) { if (by > 0) { if (before) go(at, false) else go(at + 1) } else if (!before && fault(at)) go(at) else go(at - 1, false) }
     /** To the position after move [n]; [first]: at a mistake the position before it. */
     private fun go(n: Int, first: Boolean = true) {
-        val r = game ?: return; val was = if (at < 0) 0 else shownAt; endShown(); at = n.coerceIn(0, r.last); before = first && fault(at)
+        val r = game ?: return; val was = if (at < 0) 0 else shownAt; endShown(); learnPlate.visibility = View.GONE; at = n.coerceIn(0, r.last); before = first && fault(at)
         val m = if (at > 0) r.moves[at - 1] else null; val better = synchronized(r.faults) { r.faults[at] }?.takeIf { seen(at) }
         looking = false; answer = null; ask = if (before && open(at)) r.second(at) else null; finger = ask?.let { TryHand(it.before) }; board.fingers = if (ask == null) null else touch
         help.shown(r.positions[shownAt].fen, if (shownAt == was + 1 && !playing) r.moves[was] else null)
@@ -267,12 +336,14 @@ class ReplayActivity : AppCompatActivity() {
         val a = ask; askPlate.visibility = if (a == null) View.GONE else View.VISIBLE
         // Gone past the question: the answer stays a secret.
         val secret = better != null && a == null && open(at); val full = better != null && a == null && !secret
+        further?.visibility = if (full) View.VISIBLE else View.GONE
+        if (learnPlate.visibility != View.VISIBLE) ideaNow(full)
         plate.visibility = if (full) View.VISIBLE else View.GONE; move.visibility = if (m == null || a != null || full) View.INVISIBLE else View.VISIBLE; note.visibility = if (a == null && !full) View.VISIBLE else View.INVISIBLE
         if (a != null) { val x = answer
             when {
                 looking -> askPlate.show(getString(R.string.ask_title), Painted.CREAM, null, null, false, getString(R.string.ask_looking))
-                x == null -> askPlate.show(getString(R.string.ask_title), Painted.CREAM, getString(R.string.end_played, "").trim(), a.played, false, getString(R.string.ask_touch), AskPlate.Go.SHOW)
-                x.good -> askPlate.show(getString(if (at in r.costly || x.more) R.string.ask_good else R.string.ask_great), GREEN, getString(R.string.ask_yours), x.move, true, x.why?.let(::reason).orEmpty(), AskPlate.Go.MORE, AskPlate.Go.NEXT.takeIf { near(1) != null }, GREEN)
+                x == null -> askPlate.show(getString(R.string.ask_title), Painted.CREAM, getString(R.string.end_played, "").trim(), a.played, false, getString(R.string.ask_touch), AskPlate.Go.SHOW, AskPlate.Go.LATER.takeIf { list != null })
+                x.good -> askPlate.show(getString(if (at in r.costly || x.more) R.string.ask_good else R.string.ask_great), GREEN, getString(R.string.ask_yours), x.move, true, x.why?.let(::reason).orEmpty(), AskPlate.Go.MORE, if (list != null) (if (more) AskPlate.Go.NEXT else AskPlate.Go.DONE) else AskPlate.Go.NEXT.takeIf { near(1) != null }, GREEN)
                 else -> askPlate.show(getString(if (x.nearly) R.string.ask_nearly else R.string.ask_no), if (x.nearly) Painted.CREAM else ROSE, getString(if (x.reply == null) R.string.ask_yours else R.string.ask_then), x.reply ?: x.move, false, x.why?.let(::reason) ?: getString(R.string.ask_other), AskPlate.Go.AGAIN, AskPlate.Go.SHOW)
             }
             return
@@ -286,7 +357,7 @@ class ReplayActivity : AppCompatActivity() {
         }
         if (m != null) { move.lead = "${r.number(at)}."; move.set(MoveLine.of(m), "move ${r.number(at)} ${m.uci}") }
         val cards = if (at < r.last) r.cards[at + 1] else null
-        note.text = if (secret) getString(if (at in r.costly) R.string.replay_costly else R.string.replay_yours) else if (cards != null) getString(R.string.replay_card, cards.joinToString(", ") { str("card_" + it.second) }) else if (m == null) getString(R.string.replay_start) else if (use?.saved?.contains(at) == true) getString(R.string.use_saved) else if (at in r.good) getString(R.string.replay_good) else if (at == r.last) ended(r) else ""
+        note.text = if (secret) getString(if (at in r.costly) R.string.replay_costly else R.string.replay_yours) else if (cards != null) getString(R.string.replay_card, cards.joinToString(", ") { (_, c) -> c.trimEnd('+').let { str("card_" + it) + c.drop(it.length) } }) else if (m == null) getString(R.string.replay_start) else if (use?.saved?.contains(at) == true) getString(R.string.use_saved) else if (at in r.good) getString(R.string.replay_good) else if (at == r.last) ended(r) else ""
         note.translationY = if (m == null) -U.px(52) else 0f; move.translationY = if (m != null && note.text.isEmpty()) U.px(24) else 0f
     }
     /** "why:fork" of [Why] or "bad:take:q" of [SecondTry] as a sentence. */
@@ -297,15 +368,19 @@ class ReplayActivity : AppCompatActivity() {
     private fun playing(on: Boolean) { if (game == null) return; playing = on; play.held = on; play.icon = if (on) null else "step_play"; play.label = if (on) getString(R.string.replay_stop) else null; play.labelSize = 46f; play.invalidate(); hand.removeCallbacks(tick); if (on) hand.postDelayed(tick, 500) }
 
     companion object {
+        /** A low screen: where the keys begin. */
+        private const val SIDE = 1534
         private const val ID = "id"; private const val WHO = "who"; private const val BOTH = "look_both"
         /** Between two moves of the better line. */
         private const val STEP = 1000L
-        private const val AT = "at"; private val GREEN = 0xFFA9D8B0.toInt(); private val ROSE = 0xFFF0A898.toInt()
+        private const val AT = "at"; private const val LIST = "list"; private const val PLACE = "place"; private val GREEN = 0xFFA9D8B0.toInt(); private val ROSE = 0xFFF0A898.toInt()
         /** "game n": mistakes that are no question any more, for the end screen under this page. */
         val seen: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
         /** [who]: the player whose page it was opened from; else the first of the people who played. */
         /** [at]: begins at this mistake. */
         fun open(c: Context, id: String, who: String? = null, at: Int = -1) = c.startActivity(Intent(c, ReplayActivity::class.java).putExtra(ID, id).putExtra(WHO, who).putExtra(AT, at))
+        /** Number [place] of "Your mistakes" of [who], and the others after it. */
+        fun one(c: Context, l: List<OpenMistakes.One>, place: Int, who: String) = c.startActivity(Intent(c, ReplayActivity::class.java).putExtra(ID, l[place].id).putExtra(WHO, who).putExtra(AT, l[place].n).putExtra(PLACE, place).putStringArrayListExtra(LIST, ArrayList(l.map { it.key })))
     }
 }
 
@@ -345,19 +420,19 @@ private class FaultPlate(context: Context, private val room: Boolean, private va
     init {
         fun put(v: View, x: Int, y: Int, w: Int, h: Int) = addView(v, LayoutParams(U.ipx(w), U.ipx(h)).apply { leftMargin = U.ipx(x); topMargin = U.ipx(y) })
         val head = android.widget.LinearLayout(context).apply { gravity = Gravity.CENTER; addView(sign, android.widget.LinearLayout.LayoutParams(U.ipx(60), U.ipx(54))); addView(title, android.widget.LinearLayout.LayoutParams(-2, -1).apply { marginStart = U.ipx(8) }) }
-        put(head, 16, 6, 648, 54); put(lesson, 38, 58, 604, 38); put(played, 16, 96, 648, 52); put(key, 40, 150, 600, 64); put(why, 38, 214, 604, 36); put(card, 38, if (room) 254 else 214, 604, 38)
+        put(head, 16, 6, 648, 54); put(lesson, 38, 62, 604, 36); put(played, 16, 96, 648, 52); put(key, 40, 150, 600, 64); put(why, 38, 214, 604, 36); put(card, 38, if (room) 254 else 214, 604, 38)
     }
     fun show(n: Int, whose: String, said: String?, m: ChessMove, lead: String, b: ChessMove, reason: String, use: String?) {
         title.text = "$n. $whose"; lesson.text = said.orEmpty(); played.lead = lead; played.set(MoveLine.of(m), "move $n ${m.uci}"); better.set(MoveLine.of(b), "better ${b.uci}"); why.text = Dots.show(reason)
-        // Without a line of its own it takes the place of the reason; the better move itself is still there.
-        card.text = use.orEmpty(); card.visibility = if (use == null) View.GONE else View.VISIBLE; why.visibility = if (use != null && !room) View.INVISIBLE else View.VISIBLE
+        // Without a line of its own it waits for the reason: to see the fork is the lesson, not to spend a card.
+        card.text = use.orEmpty(); card.visibility = if (use == null || !room && reason.isNotEmpty()) View.GONE else View.VISIBLE
     }
 }
 
 /** The question at your own mistake, and what is said about an answer: a title, a move in pictures, one sentence and at most two keys. */
 @SuppressLint("ViewConstructor")
 private class AskPlate(context: Context, high: Int, private val go: (Go) -> Unit) : FrameLayout(context) {
-    enum class Go(val text: Int, val desc: String) { SHOW(R.string.ask_show, "ask_show"), AGAIN(R.string.ask_again, "ask_again"), MORE(R.string.ask_more, "ask_more"), NEXT(R.string.ask_next, "ask_next") }
+    enum class Go(val text: Int, val desc: String) { SHOW(R.string.ask_show, "ask_show"), AGAIN(R.string.ask_again, "ask_again"), MORE(R.string.ask_more, "ask_more"), NEXT(R.string.ask_next, "ask_next"), LATER(R.string.ask_later, "ask_later"), DONE(R.string.done, "ask_done") }
     private class Title(c: Context) : View(c) { var text = ""; var ink = U.BONE; override fun onDraw(c: Canvas) = U.display(c, context, text, width / 2f, height / 2f, U.fit(context, text, U.px(44), width.toFloat()), ink) }
     private val title = Title(context); private val red = MoveLineView(context, 56f, "", Painted.CREAM, 33f, sign = Meaning.DANGER.screen); private val green = MoveLineView(context, 56f, "", Painted.CREAM, 33f, sign = Meaning.GOOD.screen)
     private val words = kitText(context, U.px(32), U.BONE, true).apply { gravity = Gravity.CENTER; maxLines = 1; contentDescription = "ask_words"; setAutoSizeTextTypeUniformWithConfiguration(U.ipx(22), U.ipx(32), 1, android.util.TypedValue.COMPLEX_UNIT_PX) }
@@ -365,7 +440,7 @@ private class AskPlate(context: Context, high: Int, private val go: (Go) -> Unit
     init {
         isClickable = true; contentDescription = "ask"; val gap = (high - 262) / 4
         fun put(v: View, x: Int, y: Int, w: Int, h: Int) = addView(v, LayoutParams(U.ipx(w), U.ipx(h)).apply { leftMargin = U.ipx(x); topMargin = U.ipx(y) })
-        put(title, 24, 8 + gap, 632, 52); for (v in listOf(red, green)) put(v, 16, 62 + 2 * gap, 648, 58); put(words, 24, 122 + 2 * gap, 632, 44); for (k in keys) put(k, 0, 172 + 3 * gap, 300, 78)
+        put(title, 104, 8 + gap, 472, 52); for (v in listOf(red, green)) put(v, 16, 62 + 2 * gap, 648, 58); put(words, 24, 122 + 2 * gap, 632, 44); for (k in keys) put(k, 0, 172 + 3 * gap, 300, 78)
     }
     fun show(head: String, ink: Int, lead: String?, m: ChessMove?, good: Boolean, said: String, one: Go? = null, two: Go? = null, tone: Int = U.BONE) {
         title.text = head.uppercase(); title.ink = ink; title.contentDescription = head; title.invalidate(); words.text = Dots.show(said); words.setTextColor(tone)
@@ -373,6 +448,21 @@ private class AskPlate(context: Context, high: Int, private val go: (Go) -> Unit
         for ((k, g) in keys.zip(listOf(one, two))) { k.visibility = if (g == null) View.GONE else View.VISIBLE; if (g == null) continue; k.label = context.getString(g.text); k.contentDescription = g.desc; k.setOnClickListener { go(g) }; k.invalidate()
             (k.layoutParams as LayoutParams).let { it.leftMargin = U.ipx(if (two == null) 190 else if (g == one) 32 else 348); k.layoutParams = it } }
     }
+}
+
+/** What a word means, or what to look for: a title, one or two sentences with the colours of the board, and a key. It lies over the other plates. */
+@SuppressLint("ViewConstructor")
+private class LearnPlate(context: Context, high: Int, done: () -> Unit) : FrameLayout(context) {
+    private var head = ""
+    private val title = object : View(context) { override fun onDraw(c: Canvas) = U.display(c, context, head, width / 2f, height / 2f, U.fit(context, head, U.px(44), width.toFloat()), Painted.CREAM) }
+    private val words = kitText(context, U.px(32), U.BONE, true).apply { gravity = Gravity.CENTER; maxLines = 3; contentDescription = "learn_words"; setAutoSizeTextTypeUniformWithConfiguration(U.ipx(24), U.ipx(32), 1, android.util.TypedValue.COMPLEX_UNIT_PX) }
+    init {
+        background = PanelDrawable(); isClickable = true; contentDescription = "learn_plate"
+        fun put(v: View, x: Int, y: Int, w: Int, h: Int) = addView(v, LayoutParams(U.ipx(w), U.ipx(h)).apply { leftMargin = U.ipx(x); topMargin = U.ipx(y) })
+        put(title, 24, 10, 632, 52); put(words, 34, 62, 612, high - 152)
+        put(Key(context, Key.Kind.SLATE, context.getString(R.string.learn_got_it), labelSize = 34f).apply { plain = true; contentDescription = "learn_done"; setOnClickListener { done() } }, 190, high - 90, 300, 78)
+    }
+    fun show(name: String, said: String) { head = name.uppercase(); title.contentDescription = name; title.invalidate(); words.text = Dots.show(said) }
 }
 
 /**

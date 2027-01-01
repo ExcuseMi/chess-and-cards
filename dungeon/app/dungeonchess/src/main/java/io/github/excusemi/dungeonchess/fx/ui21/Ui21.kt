@@ -72,7 +72,7 @@ object U {
     private val bp = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
 
     /** A painted plate (UI-KIT.md): bronze for the light ones, red, a framed panel when it is large, else iron. The shadow is drawn by [shadow] or by the caller. */
-    fun plate(cv: Canvas, r: RectF, face: Painted.Face = Painted.Face.IRON, light: Float = 1f) = Painted.draw(cv, app, face, r, light, Painted.corners(face, r), shadow = false)
+    fun plate(cv: Canvas, r: RectF, face: Painted.Face = Painted.Face.IRON, light: Float = 1f, part: Int = 0) = Painted.draw(cv, app, face, r, light, Painted.corners(face, r), shadow = false, part = part)
 
     /** The plate of chips, rows and panels: a frame with rivets when there is room for one. */
     fun panel(cv: Canvas, r: RectF) = plate(cv, r, if (r.width() >= px(420) && r.height() >= px(230)) Painted.Face.PANEL else Painted.Face.IRON)
@@ -146,6 +146,7 @@ object U {
 class Key(context: Context, var kind: Kind = Kind.SLATE, var label: String? = null, var icon: String? = null,
           var labelSize: Float = 40f, var iconSize: Float? = null) : View(context) {
     enum class Kind(val face: Painted.Face) { SLATE(Painted.Face.IRON), GOLD(Painted.Face.BRONZE), RED(Painted.Face.RED) }
+    private val part = made++
     /** Second line under the label (the home PLAY key's caption). */
     var caption: String? = null
     /** Cannot be used now: darker iron, dim words. */
@@ -176,7 +177,7 @@ class Key(context: Context, var kind: Kind = Kind.SLATE, var label: String? = nu
         val w = width.toFloat(); val h = height.toFloat() - U.px(4)
         val face = if (off) Painted.Face.IRON else if (held) Painted.Face.BRONZE else kind.face
         val dy = if (down) U.px(4) else 0f; val box = RectF(0f, dy, w, h + dy)
-        Painted.draw(cv, context, face, box, if (off) 0.38f else if (down) 0.78f else 1f, Painted.corners(face, box))
+        Painted.draw(cv, context, face, box, if (off) 0.38f else if (down) 0.78f else 1f, Painted.corners(face, box), part = part)
         val tc = if (off) 0xFFB8AC94.toInt() else if (face == Painted.Face.BRONZE) Painted.DARK else labelColor ?: Painted.CREAM
         val ink = if (face == Painted.Face.BRONZE) INK else if (off) FADED else null
         if (icon in Enamel.STEPS && label == null) { if (off) cv.saveLayerAlpha(0f, 0f, w, height.toFloat(), 110); Enamel.step(cv, icon!!, w / 2, h / 2 + dy, U.px(iconSize ?: 60f) * 0.58f); if (off) cv.restore(); return }
@@ -218,7 +219,7 @@ class Key(context: Context, var kind: Kind = Kind.SLATE, var label: String? = nu
             }
         }
     }
-    private companion object {
+    private companion object { private var made = 0;
         val INK = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { colorFilter = android.graphics.PorterDuffColorFilter(Painted.DARK, android.graphics.PorterDuff.Mode.SRC_IN) }
         val FADED = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { alpha = 170 }
     }
@@ -239,6 +240,7 @@ class ChoiceRow(context: Context, words: List<String>, sel: Int, private val siz
         labels.indices.forEach { i -> addView(View(context).apply { contentDescription = tags[i]; isClickable = true; isSelected = i == sel; setOnClickListener { if (chosen != i) set(i); pick(i) } }) }
     }
     fun set(i: Int) {
+        if (at < 0f || i < 0) at = i.toFloat()
         chosen = i; for (j in 0 until childCount) getChildAt(j).isSelected = j == i
         move?.cancel(); if (io.github.excusemi.dungeonchess.fx.fire.Fire.calm || !isAttachedToWindow) { at = i.toFloat(); invalidate(); return }
         move = android.animation.ValueAnimator.ofFloat(at, i.toFloat()).apply { duration = 180; addUpdateListener { at = it.animatedValue as Float; invalidate() }; start() }
@@ -251,12 +253,13 @@ class ChoiceRow(context: Context, words: List<String>, sel: Int, private val siz
     /** Where the lit plate is while it slides from one choice to the next. */
     private fun slide(e: FloatArray, by: Int): Float { val i = at.toInt().coerceIn(0, labels.size - 1); val j = minOf(i + 1, labels.size - 1); return e[i + by] + (at - i) * (e[j + by] - e[i + by]) }
     override fun onDraw(cv: Canvas) {
-        val h = height - U.px(4); val e = edges(); Painted.draw(cv, context, Painted.Face.IRON, RectF(0f, 0f, width.toFloat(), h))
-        val y = U.px(12); val r = RectF(slide(e, 0) + U.px(2), y, slide(e, 1) - U.px(2), h - y)
+        val h = height - U.px(4); val e = edges(); Painted.slot(cv, RectF(U.px(1), U.px(1), width - U.px(1), h - U.px(1)))
+        val y = U.px(10); val r = RectF(slide(e, 0) + U.px(2), y, slide(e, 1) - U.px(2), h - y)
         val p = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         // A thin cut between two that are not chosen.
         for (i in 1 until labels.size) if (kotlin.math.abs(i - 0.5f - at) > 0.6f) { val cx = e[i]; p.color = 0xFF0A0909.toInt(); cv.drawRect(cx - U.px(1), y + U.px(6), cx + U.px(1), h - y - U.px(6), p); p.color = 0xFF5C5042.toInt(); cv.drawRect(cx + U.px(1), y + U.px(6), cx + U.px(2), h - y - U.px(6), p) }
-        chosenPlate(cv, context, r)
+        // -1: none of them.
+        if (at >= 0f) chosenPlate(cv, context, r)
         // Always the same letters, also where the carved capitals would fit (owner, 2026-12-30): these rows stand under each other.
         labels.forEachIndexed { i, l -> val on = kotlin.math.abs(at - i) < 0.5f; U.label(cv, context, l, (e[i] + e[i + 1]) / 2, h / 2 - U.px(1), U.px(size), e[i + 1] - e[i] - U.px(12), if (on) Painted.DARK else 0xFFE8D8B8.toInt(), plain = true) }
     }
@@ -316,12 +319,15 @@ class Bubble(context: Context) : FrameLayout(context) {
         addView(override, LayoutParams(-1, -2))
         requestLayout()
     }
+    private fun size(text: String) = if (asks) 34 else if (text.length > (if (low) 70 else if (tailDown) 60 else 90)) 28 else 32
+    /** Two players on a phone: a question has the room of the cards, its words are large and clear of the torn edge. */
+    var asks = false; set(v) { if (field == v) return; field = v; setPadding(paddingLeft, paddingTop, U.ipx(if (v) 48 else 30), paddingBottom); shown?.let { override.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.px(size(it))) } }
     /** A question (or another fixed line) replaces the DM's line until cleared. */
     fun setOverride(text: String?) {
         val on = !text.isNullOrEmpty()
         if (!on && shown != null && tailDown) { shown = null }
         if (on && tailDown) { if (shown != text) { shown = text; Pages.show(override, text!!, U.ipx(wide - 40), tailUp) } }
-        else if (on && shown != text) { override.text = io.github.excusemi.dungeonchess.Dots.show(if (low) text!!.replace('\n', ' ') else text!!); shown = text; override.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.px(if (text!!.length > (if (low) 70 else if (tailDown) 60 else 90)) 28 else 32)) }
+        else if (on && shown != text) { override.text = io.github.excusemi.dungeonchess.Dots.show(if (low) text!!.replace('\n', ' ') else text!!); shown = text; override.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.px(size(text!!))) }
         override.visibility = if (on) VISIBLE else GONE
         lineView?.visibility = if (on) GONE else VISIBLE
     }
@@ -432,6 +438,16 @@ class ManaRow(context: Context) : View(context) {
     var room = 0f
     /** At least so much between the gems and a wide number (mockup px); 0: as it falls. */
     var free = 0f
+    /** So wide and high (mockup px), from the corner of the row: one stone with the number, on a plate of its own; null: the whole row. */
+    var one: Pair<Int, Int>? = null; set(v) { if (v != field) { field = v; invalidate() } }
+    private fun drawOne(c: Canvas, w: Float, h: Float) {
+        val r = RectF(0f, 0f, w, h); U.shadow(c, r, U.px(8)); U.plate(c, r)
+        val stone = U.raw(context, if (mana > 0) "gem_full" else "gem_empty"); val text = "$mana/$max"; val tone = if (missing > 0) io.github.excusemi.dungeonchess.Meaning.DANGER.screen else U.CYAN
+        fun size(room: Float) = U.fit(context, text, U.px(44), room)
+        // Beside each other, or on a narrow plate the stone over its number.
+        if (w > h * 1.4f) { val s = h * 0.7f; val x = U.px(12); gem(c, stone, x + s / 2, h / 2, s); val from = x + s + U.px(4); U.display(c, context, text, (from + w - U.px(12)) / 2, h / 2, size(w - from - U.px(14)), tone) }
+        else { gem(c, stone, w / 2, h * 0.3f, h * 0.4f); U.display(c, context, text, w / 2, h * 0.73f, minOf(size(w - U.px(18)), h * 0.36f), tone) }
+    }
     /** Gems on their way (Treasure Chest): outlined places after the full ones. */
     var coming = 0; set(v) { if (v != field) { field = v; invalidate() } }
     /** Gems a card still needs: red places after the full ones. */
@@ -470,6 +486,7 @@ class ManaRow(context: Context) : View(context) {
     /** Where the drawn row ends (panel plus the count), in mockup px: the chips start right of it. */
     fun contentWidth(): Float {
         if (max <= 0) return 0f
+        one?.let { return it.first.toFloat() }
         return panelWidth() + 90f * factor() + count() / 2 + 8f
     }
     private fun factor() = scale * when { max <= 3 -> 1f; max == 4 -> 0.85f; else -> 0.66f }
@@ -491,6 +508,7 @@ class ManaRow(context: Context) : View(context) {
     }
     override fun onDraw(c: Canvas) {
         if (max <= 0) return
+        one?.let { (w, h) -> drawOne(c, U.px(w), U.px(h)); return }
         val n = factor(); val k = gems()
         val pw = U.px(panelWidth()); val ph = U.px(panelHigh())
         val r = RectF(0f, U.px(panelTop()), pw, U.px(panelTop()) + ph)
@@ -588,7 +606,7 @@ class Tray(context: Context, val small: Boolean = false) : FrameLayout(context) 
  * costs, the mana row and the gold SPEEL key (dim when it cannot be played now), and the key that throws it into the fire. Back or a tap
  * outside closes it. [half]: two players, everything within one player's half (700 high), the words beside the card.
  */
-class Zoom(context: Context, title: String, private val face: Bitmap, mana: Int, max: Int, canPlay: Boolean, playLabel: String, help: String, line: String, private val half: Boolean, fire: Pair<String, Boolean>?, /** What the card costs: the gems still missing are shown in the row. */ cost: Int,
+class Zoom(context: Context, title: String, private val face: io.github.excusemi.dungeonchess.fx.hand.CardFaces.Face, mana: Int, max: Int, canPlay: Boolean, playLabel: String, help: String, line: String, private val half: Boolean, fire: Pair<String, Boolean>?, /** What the card costs: the gems still missing are shown in the row. */ cost: Int,
            /** Null: only to look at, it lies on the table. */ onPlay: (() -> Unit)?, onBurn: () -> Unit, private val onClose: () -> Unit, /** The height of a phone, mockup pixels; 0: the Evo. */ private val phone: Int = 0) : FrameLayout(context) {
     /** A phone: the card smaller, the rest right under it. */
     private val wide = if (phone == 0) 470 else 330 + (phone - 1560) * 2 / 3; private val top = if (phone == 0) 150 else 128
@@ -620,15 +638,17 @@ class Zoom(context: Context, title: String, private val face: Bitmap, mana: Int,
         c.drawRect(0f, 0f, width.toFloat(), height.toFloat(), Paint().apply { color = 0xF206040C.toInt() })
         // The card has its own name on it; only whose it is, when it is not yours.
         if (titleText.isNotEmpty()) U.display(c, context, titleText, if (half) U.px(415) else width / 2f, U.px(if (half) 24 else 90), U.fit(context, titleText, U.px(if (half) 32 else 48), U.px(560)), 0xFFE6C06A.toInt())
-        // The face without its baked padding (33 px of 666), a slight tilt and a moving shine.
-        val w = U.px(if (half) 240 else wide); val h = w * (face.height - 66f) / (face.width - 66f)
-        val x = if (half) U.px(24) else (width - w) / 2f; val y = U.px(if (half) 122 else top)
+        // A slight tilt and a moving shine. With a grand frame all of it stays on the screen, above the steps: then the card itself is a little smaller.
+        var w = U.px(if (half) 240 else wide); val tall = face.card.height() / face.card.width().toFloat(); var y = U.px(if (half) 122 else top)
+        if (face.grand) { val from = U.px(if (titleText.isEmpty()) 14 else 124); val to = U.px(top + wide * 3 / 2 + if (phone > 0) 10 else 40); val k = minOf(w / face.card.width(), U.px(696) / face.b.width, (to - from) / face.b.height)
+            w = k * face.card.width(); y = (y - face.card.top * k).coerceIn(from, maxOf(from, to - face.b.height * k)) + face.card.top * k }  // a tall frame fills the room exactly: rounding made that an empty range
+        val h = w * tall; val x = if (half) U.px(24) else (width - w) / 2f
         val dst = RectF(x, y, x + w, y + h)
         c.save(); c.rotate(-1.2f, dst.centerX(), dst.centerY())
         U.shadow(c, dst, U.px(30), U.px(22))
         val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x88FFC233.toInt(); maskFilter = android.graphics.BlurMaskFilter(U.px(18), android.graphics.BlurMaskFilter.Blur.OUTER) }
-        c.drawRoundRect(RectF(dst.left + U.px(6), dst.top + U.px(6), dst.right - U.px(6), dst.bottom - U.px(6)), U.px(30), U.px(30), glow)
-        c.drawBitmap(face, android.graphics.Rect(33, 33, face.width - 33, face.height - 33), dst, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        if (!face.grand) c.drawRoundRect(RectF(dst.left + U.px(6), dst.top + U.px(6), dst.right - U.px(6), dst.bottom - U.px(6)), U.px(30), U.px(30), glow)
+        face.draw(c, dst, Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
         val k = ((System.currentTimeMillis() - t0) % 3200) / 3200f
         val bx = x - w * 0.6f + k * w * 2.2f
         val shine = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -642,17 +662,19 @@ class Zoom(context: Context, title: String, private val face: Bitmap, mana: Int,
 }
 
 /** The boss's played card over the table: big, its face, and a line under it when that says more ([parchment]). */
-class BigCard(context: Context, private val face: Bitmap, line: String, parchment: Boolean) : FrameLayout(context) {
+class BigCard(context: Context, private val face: io.github.excusemi.dungeonchess.fx.hand.CardFaces.Face, line: String, parchment: Boolean) : FrameLayout(context) {
+    /** On a low screen the words lie beside the card. */
+    private val low = io.github.excusemi.dungeonchess.Look.low(context)
     init {
         setWillNotDraw(false); isClickable = true; contentDescription = "maia_card"; alpha = 0f; animate().alpha(1f).setDuration(160).start()
         // The card says it; what only the sentence tells stands on parchment.
-        if (parchment) addView(kitText(context, U.px(36), Painted.DARK, true).apply { setShadowLayer(0f, 0f, 0f, 0); text = line; gravity = android.view.Gravity.CENTER; setPadding(U.ipx(40), U.ipx(24), U.ipx(40), U.ipx(28)); setBackgroundResource(io.github.excusemi.dungeonchess.R.drawable.ui_parchment); contentDescription = "maia_card_line" }, LayoutParams(U.ipx(600), -2).apply { leftMargin = U.ipx(60); topMargin = U.ipx(1150) })
+        if (parchment) addView(kitText(context, U.px(36), Painted.DARK, true).apply { setShadowLayer(0f, 0f, 0f, 0); text = line; gravity = android.view.Gravity.CENTER; setPadding(U.ipx(40), U.ipx(24), U.ipx(40), U.ipx(28)); setBackgroundResource(io.github.excusemi.dungeonchess.R.drawable.ui_parchment); contentDescription = "maia_card_line" }, if (low) LayoutParams(U.ipx(600), -2, android.view.Gravity.CENTER_VERTICAL).apply { leftMargin = U.ipx(1000) } else LayoutParams(U.ipx(600), -2).apply { leftMargin = U.ipx(60); topMargin = U.ipx(1150) })
         else contentDescription = "maia_card: $line"
     }
     override fun onDraw(c: Canvas) {
         c.drawColor(0xEC06040C.toInt())
-        val w = U.px(480); val h = w * (face.height - 66f) / (face.width - 66f); val x = (width - w) / 2; val y = U.px(372)
-        c.drawBitmap(face, android.graphics.Rect(33, 33, face.width - 33, face.height - 33), RectF(x, y, x + w, y + h), Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
+        val w = U.px(if (low) 440 else 480); val h = w * face.card.height() / face.card.width(); val x = if (low && childCount > 0) U.px(500) else (width - w) / 2; val y = if (low) (height - h) / 2 else U.px(372)
+        face.draw(c, RectF(x, y, x + w, y + h), Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG))
     }
 }
 
@@ -696,13 +718,17 @@ class TaskView(context: Context) : android.widget.LinearLayout(context) {
     init { orientation = HORIZONTAL; gravity = android.view.Gravity.CENTER; contentDescription = "task"; addView(art, LayoutParams(U.ipx(168), U.ipx(252)))
         addView(android.widget.LinearLayout(context).apply { orientation = VERTICAL; addView(title, LayoutParams(-1, -2)); addView(line, LayoutParams(-1, -2)) }, LayoutParams(0, -2, 1f).apply { marginStart = U.ipx(24) }) }
     /** On a phone: only the words, as high as the row they lie over ([high], [wide] in mockup pixels). */
-    fun low(high: Int, wide: Int) { room = wide - 40; art.visibility = GONE; title.visibility = GONE; setPadding(U.ipx(18), U.ipx(8), U.ipx(18), U.ipx(14)); minimumHeight = U.ipx(high); line.gravity = android.view.Gravity.CENTER }
-    private var room = 0
+    fun low(high: Int, wide: Int) { full = wide - 40; room = full; art.visibility = GONE; title.visibility = GONE; setPadding(U.ipx(18), U.ipx(8), U.ipx(18), U.ipx(14)); minimumHeight = U.ipx(high); line.gravity = android.view.Gravity.CENTER }
+    private var room = 0; private var full = 0; private var free = 0
+    /** Room on the left for small cards that lie on the plate ([px] mockup pixels, 0: none); they take the place of its own picture. */
+    fun beside(px: Int) { if (px == free) return; free = px; val low = full > 0
+        if (low) { room = full - px; setPadding(U.ipx(18 + px), paddingTop, paddingRight, paddingBottom) } else { art.visibility = if (px > 0) GONE else VISIBLE; setPadding(U.ipx(22 + px), paddingTop, paddingRight, paddingBottom) }
+        fit() }
+    private fun fit() { if (room > 0) for (s in intArrayOf(36, 32, 28)) { line.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.px(s)); if (android.text.StaticLayout.Builder.obtain(line.text, 0, line.text.length, line.paint, U.ipx(room)).build().lineCount <= (if (s > 30) 1 else 2)) break } }
     /** What there is to see and read. */
     fun parts(): List<View> = listOf(art, title, line)
     private var card = -1
-    fun set(kind: Int, face: () -> android.graphics.Bitmap, name: String, text: String) { if (title.text.toString() != name) title.text = name; if (kind != card) { card = kind; art.setImageBitmap(face()) }; if (line.tag != text) { line.tag = text; line.text = io.github.excusemi.dungeonchess.Dots.show(if (room > 0) "$name. $text" else text)
-        if (room > 0) for (s in intArrayOf(36, 32, 28)) { line.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.px(s)); if (android.text.StaticLayout.Builder.obtain(line.text, 0, line.text.length, line.paint, U.ipx(room)).build().lineCount <= (if (s > 30) 1 else 2)) break } } }
+    fun set(kind: Int, face: () -> android.graphics.Bitmap, name: String, text: String) { if (title.text.toString() != name) title.text = name; if (kind != card) { card = kind; art.setImageBitmap(face()) }; if (line.tag != text) { line.tag = text; line.text = io.github.excusemi.dungeonchess.Dots.show(if (room > 0) "$name. $text" else text); fit() } }
 }
 
 object Pages {
@@ -873,10 +899,20 @@ fun kitText(c: Context, sizePx: Float, color: Int = U.BONE, bold: Boolean = fals
     setShadowLayer(U.px(4), 0f, U.px(2), 0xCC000000.toInt())
 }
 
+/** [Painted.slot] as a background. */
+class SlotDrawable : Drawable() {
+    override fun draw(c: Canvas) = Painted.slot(c, RectF(bounds))
+    override fun setAlpha(a: Int) {}
+    override fun setColorFilter(cf: android.graphics.ColorFilter?) {}
+    @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
+}
+
 /** A painted panel (or another [face]) as a background. */
 /** [corner]: the scale of its corners, smaller on a small plate. */
 class PanelDrawable(private val face: Painted.Face = Painted.Face.IRON, private val corner: Float? = null) : Drawable() {
-    override fun draw(c: Canvas) { val r = RectF(bounds); U.shadow(c, r, U.px(8)); if (corner == null) U.plate(c, r, face) else Painted.draw(c, U.app, face, r, 1f, corner, shadow = false) }
+    private val part = made++
+    override fun draw(c: Canvas) { val r = RectF(bounds); U.shadow(c, r, U.px(8)); if (corner == null) U.plate(c, r, face, part = part) else Painted.draw(c, U.app, face, r, 1f, corner, shadow = false, part = part) }
+    private companion object { var made = 0 }
     override fun setAlpha(a: Int) {}
     override fun setColorFilter(cf: android.graphics.ColorFilter?) {}
     @Deprecated("Deprecated in Java") override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT

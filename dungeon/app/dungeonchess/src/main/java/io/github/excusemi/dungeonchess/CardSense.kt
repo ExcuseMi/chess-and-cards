@@ -61,9 +61,9 @@ object CardSense {
     }
 
     /** Knights, bishops, rooks and the queen of [side] that still stand on their first square. */
-    fun atHome(pos: ChessPosition, side: PieceColor): Int {
+    fun atHome(pos: ChessPosition, side: PieceColor, /** The first rank of this game: Freestyle has its own. */ row: String = ROW): Int {
         val r = if (side == PieceColor.WHITE) 1 else 8
-        return "rnbq bnr".withIndex().count { (i, p) -> p != ' ' && pos.board[BoardFen.index("${'a' + i}$r")] == (if (side == PieceColor.WHITE) p.uppercaseChar() else p) }
+        return row.lowercase().withIndex().count { (i, p) -> p != 'k' && pos.board[BoardFen.index("${'a' + i}$r")] == (if (side == PieceColor.WHITE) p.uppercaseChar() else p) }
     }
 
     /** Moat: enemy pieces that aim at the squares next to [side]'s king, and those squares. */
@@ -90,6 +90,8 @@ object CardSense {
         return runCatching { ChessPosition.fromFen(f.joinToString(" ")) }.getOrNull()
     }
 
+    const val ROW = "rnbqkbnr"
+
     /** Whether [card] can say or do something for the side to move in [pos]. */
     fun useful(card: CardType, pos: ChessPosition): Boolean = CardAnswers(pos, pos.sideToMove).useful(card)
 }
@@ -99,7 +101,7 @@ object CardSense {
  * "yes". Never on the screen's thread: [work] runs in the background, and the screen reads it when [ready].
  */
 class CardAnswers(private val at: ChessPosition, val side: PieceColor, /** Battle: what [side] has lost, small letters. */ private val lost: String? = null, private val behind: Int = 3,
-    /** Battle: what lies on the pieces, and the piece [side] has just lost with the square it stood on. */ val marks: Map<String, Mark> = emptyMap(), private val fell: Pair<Char, String>? = null) {
+    /** Battle: what lies on the pieces, and the piece [side] has just lost with the square it stood on. */ val marks: Map<String, Mark> = emptyMap(), private val fell: Pair<Char, String>? = null, private val row: String = CardSense.ROW) {
     val fen: String = at.fen
     @Volatile var ready = false; private set
     private val stop = System.nanoTime() + LIMIT_NS
@@ -125,13 +127,13 @@ class CardAnswers(private val at: ChessPosition, val side: PieceColor, /** Battl
     /** Whether [card] can say or do something. */
     fun useful(card: CardType): Boolean = when (card) {
         CardType.SEER, CardType.ADVISOR, CardType.HOURGLASS, CardType.SHIELD, CardType.TIME_TRAVELLER, CardType.TREASURE_CHEST,
-        CardType.AMBUSH, CardType.CRYSTAL_BALL, CardType.FIRE_DRAGON, CardType.DOUBLE_OR_NOTHING, CardType.SECOND_OPINION, CardType.PAYDAY, CardType.LOOSE_PIECES, CardType.PICK_A_CARD, CardType.BIGGER_POUCH, CardType.TRUE_COLORS -> true
+        CardType.AMBUSH, CardType.CRYSTAL_BALL, CardType.FIRE_DRAGON, CardType.DOUBLE_OR_NOTHING, CardType.SECOND_OPINION, CardType.PAYDAY, CardType.LOOSE_PIECES, CardType.PICK_A_CARD, CardType.BIGGER_POUCH, CardType.TRUE_COLORS, CardType.UPGRADE -> true
         CardType.TRACKER -> scent
         // In check there is no "if you do nothing".
         CardType.SPY -> !(at.inCheck && at.sideToMove == side)
         CardType.THREE_DOORS -> (pos?.legalMoves?.size ?: 9) >= 3
         // It has to be able to earn back more than it costs.
-        CardType.MARCHING_ORDERS -> CardSense.atHome(at, side) >= 2
+        CardType.MARCHING_ORDERS -> CardSense.atHome(at, side, row) >= 2
         CardType.DANGER_SENSE -> danger == true
         CardType.FREE_LUNCH -> lunch != null
         CardType.STABLE_BOY -> !sleepers.isNullOrEmpty()

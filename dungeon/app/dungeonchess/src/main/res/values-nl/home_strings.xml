@@ -5,6 +5,7 @@
     <string name="home_legend">Uitleg</string>
     <string name="home_settings">Opties</string>
     <string name="board_where">Waar speel je?</string>
+    <string name="board_where_first">Je kunt dit later nog veranderen.</string>
     <string name="board_real">Chessnut-bord</string>
     <string name="board_screen">Dit scherm</string>
     <string name="board_screen_now">Je speelt op dit scherm</string>
@@ -12,6 +13,9 @@
     <string name="board_none">Geen bord gevonden</string>
     <string name="board_found">%1$s gevonden. Verbinden...</string>
     <string name="board_not_allowed">Het spel mag Bluetooth nog niet gebruiken.</string>
+    <string name="board_not_allowed_location">Android vindt het bord via locatie. Het spel mag die nog niet gebruiken.</string>
+    <string name="board_tip_allow">Op de volgende pagina: Machtigingen, Apparaten in de buurt, Toestaan.</string>
+    <string name="board_tip_allow_location">Op de volgende pagina: Machtigingen, Locatie, Toestaan.</string>
     <string name="board_allow">Toestaan</string>
     <string name="board_bluetooth_off">Bluetooth staat uit.</string>
     <string name="board_turn_on">Zet aan</string>
@@ -30,11 +34,25 @@
     <string name="you">Jij</string>
     <string name="player_n">Speler %1$d</string>
     <string name="name_title">Naam</string>
-    <string name="row_clock">Klok (minuten)</string>
     <string name="row_eval">Wie staat voor</string>
     <string name="row_eval_after">Na zet</string>
     <string name="row_eval_always">Altijd</string>
     <string name="row_cards">Kaarten</string>
+    <string name="slider_row">Hulp</string>
+    <string name="slider_none">Geen hulp</string>
+    <string name="slider_no_cards">Geen kaarten</string>
+    <string name="slider_both">Kaarten voor allebei</string>
+    <string name="slider_cards">Kaarten</string>
+    <string name="slider_some">Kaarten, %1$d sterker</string>
+    <string name="slider_all">Kaarten, allemaal sterker</string>
+    <string name="slider_most">Kaarten, allemaal op hun sterkst</string>
+    <string name="slider_too_far">Ook de sterkste kaarten zijn niet genoeg</string>
+    <string name="slider_worth">%1$s: ongeveer %2$d punten</string>
+    <string name="even_key">Maak het gelijk</string>
+    <string name="even_line">Het spel gaat hier verder. Het telt alleen nog voor je niveau als je toch verliest.</string>
+    <string name="even_line_two">Het spel gaat hier verder. Het telt alleen nog als wie hulp krijgt toch verliest.</string>
+    <string name="even_go">Ga verder</string>
+    <string name="rating_not_even">Telt niet mee: er kwam hulp bij tijdens het spel.</string>
     <string name="row_seats">Stoelen</string>
     <string name="seats_opposite">Tegenover</string>
     <string name="seats_side">Naast</string>
@@ -52,7 +70,7 @@
     <string name="bonus_to">+2 aanval voor</string>
     <string name="start_game">Start</string>
     <string name="done">Klaar</string>
-    <string name="line_clock">klok %1$d minuten</string>
+    <string name="line_clock">klok %1$s</string>
     <string name="row_black_seat">Met zwart zit je</string>
     <string name="seat_white_end">bij wit</string>
     <string name="seat_black_end">bij zwart</string>
@@ -94,20 +112,27 @@
     <string name="boss_dragon">de Draak</string>
     <string name="boss_unknown">je tegenstander</string>
     <string name="maia_strength">Niveau %1$d</string>
-    <string name="choose_cards_two">Wie krijgt kaarten?</string>
-    <string name="amount_none_line">Speelt zonder kaarten.</string>
+    <string name="choose_upgrades">Sterkere kaarten</string>
+    <string name="choose_upgrades_line">Kies %1$d kaarten die sterker beginnen.</string>
+    <string name="choose_upgrades_count">%1$d van %2$d gekozen</string>
     <string name="next">Verder</string>
-    <string name="amount_empty_line">Je begint met het Schild. De volgende kaart komt in beurt %1$d.</string>
-    <plurals name="amount_line"><item quantity="one">Begin met één kaart. Elke %2$d zetten een nieuwe.</item><item quantity="other">Begin met %1$d kaarten. Elke %2$d zetten een nieuwe.</item></plurals>
     <string name="players_what">Hoe hoger het getal, hoe sterker je speelt.</string>
     <string name="rating_line">Je niveau: %1$d (%2$s)</string>
     <string name="recommended_short">Aanbevolen</string>
     <string name="recommended">Aanbevolen · Niveau %1$d</string>
-    <string name="rating_no_games">nog geen partij</string>
+    <string name="rating_no_games">nog geen spel</string>
     <string name="rating_reset_yes">Weggooien</string>
-    <string name="msg_rating_off">Je nam een zet terug. Deze partij telt niet mee voor je getal.</string>
-    <plurals name="rating_games"><item quantity="one">%d partij</item><item quantity="other">%d partijen</item></plurals>
+    <string name="msg_rating_off">Je nam een zet terug. Dit spel telt niet mee voor je niveau.</string>
+    <plurals name="rating_games"><item quantity="one">%d spel</item><item quantity="other">%d spellen</item></plurals>
     <string name="rating_seat">Niveau %1$d</string>
+    <string name="rating_about">Niveau ongeveer %1$d</string>
+    <string name="rating_about_short">Rond %1$d</string>
+    <string name="rating_both">Niveau %1$d, schaak rond %2$d</string>
+    <string name="rating_chess">Schaak rond %1$d</string>
+    <string name="rating_found">Niveau gevonden uit je zetten: %1$d</string>
+    <string name="level_title">Niveau</string>
+    <string name="level_so_far">Niveau: tot nu toe ongeveer %1$d</string>
+    <string name="level_find">Zoek uit</string>
     <string name="rating_not_back">Telt niet mee: je nam een zet terug.</string>
     <string name="rating_not_short">Telt niet mee: te kort gespeeld.</string>
     <string name="who_plays">Wie speelt er?</string>
@@ -118,13 +143,13 @@
     <string name="player_change">Tik om te wisselen</string>
     <string name="player_new">Nieuwe speler</string>
     <string name="player_one">Speler</string>
-    <string name="player_waits">Er wacht een partij</string>
+    <string name="player_waits">Er wacht een spel</string>
     <string name="player_taken">Speelt al mee</string>
     <string name="player_same">Die naam is er al.</string>
     <string name="player_empty">Vul een naam in.</string>
     <string name="player_remove">Weghalen</string>
     <string name="player_remove_ask">%1$s weghalen?</string>
-    <string name="remove_waits">De partij die wacht gaat ook weg.</string>
+    <string name="remove_waits">Het spel dat wacht gaat ook weg.</string>
     <string name="remove_nothing">Er is nog niets bewaard.</string>
     <string name="old_title">Van wie is dit?</string>
     <string name="old_key">Niveau zonder naam: van wie?</string>
@@ -133,8 +158,38 @@
     <string name="old_number">%1$d (%2$s)</string>
     <string name="rating_reset_ask_old">Dit niveau weggooien?</string>
     <string name="rating_not_guest">Telt niet mee: er speelt een gast.</string>
-    <plurals name="remove_games"><item quantity="one">Het niveau van %d partij gaat weg.</item><item quantity="other">Het niveau van %d partijen gaat weg.</item></plurals>
+    <plurals name="remove_games"><item quantity="one">Het niveau uit %d spel gaat weg.</item><item quantity="other">Het niveau uit %d spellen gaat weg.</item></plurals>
     <!-- Always these words, wherever it is said. -->
     <string name="level_cards">Je niveau in Kaartschaak is geen echte schaakrating: je kaarten helpen je.</string>
     <string name="level_classic">Gemeten tegen de tegenstanders in deze app. Hun getallen liggen dicht bij een rapidrating op Lichess.</string>
+    <string name="clock_none">Geen klok</string>
+    <string name="clock_use">Klok</string>
+    <string name="clock_blitz">Blitz</string>
+    <string name="clock_rapid">Rapid</string>
+    <string name="clock_long">Lang</string>
+    <string name="clock_of">Minuten: %1$s</string>
+    <string name="clock_minutes_own">Minuten</string>
+    <string name="clock_bonus">Extra seconden per zet</string>
+    <string name="clock_told_bonus">%1$s: na elke zet krijg je %2$d seconden terug.</string>
+    <string name="clock_told">%1$s: geen seconden terug na een zet.</string>
+    <string name="clock_no_hourglass">Te kort voor de kaart Zandloper.</string>
+    <string name="improving">Word ik beter?</string>
+    <string name="stats_start">sinds het begin</string>
+    <string name="stats_last">Laatste %1$d spellen</string>
+    <string name="stats_weak">Zwakke plek</string>
+    <string name="stats_mistakes">Fouten</string>
+    <string name="stats_none">Geen duidelijke zwakke plek</string>
+    <string name="stats_slips">Fouten per spel</string>
+    <string name="stats_help">Extra hulp</string>
+    <string name="stats_saved">Gered door het Schild</string>
+    <plurals name="stats_few"><item quantity="one">Na nog één spel\nstaan je fouten hier ook.</item><item quantity="other">Na nog %d spellen\nstaan je fouten hier ook.</item></plurals>
+    <string name="stats_what_slips">Grote fouten in een spel, eerst en nu. Per spel tellen er hoogstens vier.</string>
+    <string name="stats_what_help">Zoveel punten waren je sterkere kaarten waard, eerst en nu. Lager is beter: je hebt minder hulp nodig.</string>
+    <string name="stats_what_saved">Zo vaak waarschuwde het Schild je en speelde je een andere zet.</string>
+    <string name="slip_alone">Onbeschermde stukken</string>
+    <string name="slip_cheap">Slechte ruil</string>
+    <string name="slip_free">Slaan gemist</string>
+    <string name="slip_fork">Vork gemist</string>
+    <string name="slip_mate">Mat gemist</string>
+    <string name="slip_mated">Mat toegelaten</string>
 </resources>

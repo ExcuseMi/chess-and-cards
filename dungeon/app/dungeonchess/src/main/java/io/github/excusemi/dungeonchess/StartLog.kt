@@ -18,6 +18,15 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** How long the thinking took in the game that is played, with the wait for its turn. One line for the whole game, or the lines of a day would push out everything else. */
+object Took {
+    private val all = LinkedHashMap<String, MutableList<Long>>()
+    @Synchronized fun add(what: String, ms: Long) { all.getOrPut(what) { ArrayList() } += ms }
+    /** "opponent, medium network: 31 times, usually 410 ms, at most 1900 ms"; null: nothing since the last time. */
+    @Synchronized fun line(): String? = all.entries.joinToString("; ") { (k, l) -> "$k: ${l.size} times, usually ${l.sorted()[l.size / 2]} ms, at most ${l.max()} ms" }.ifEmpty { null }
+    @Synchronized fun write(c: Context) { line()?.let { StartLog.add(c, it) }; all.clear() }
+}
+
 /** Why the game screen started: a new process, a changed configuration, a crash; and what comes and goes beside it: USB and input devices, power, the board's service. The last [MAX] lines stay on the device, to read under About. No personal data. */
 object StartLog {
     private const val MAX = 60
@@ -49,6 +58,9 @@ object StartLog {
             for (i in ends.reversed()) add(c, "process ended ${time.format(Date(i.timestamp))}: ${reason(i.reason)} ${i.description ?: ""} (importance ${i.importance}, ${i.pss / 1024} MB)")
             ends.maxOfOrNull { it.timestamp }?.let { p.edit().putLong("exit", it).apply() }
         }
+        evo = AidlBoard.installed(c, AidlBoard.EVO_PACKAGE)
+        // What was written with names before.
+        if (!evo) runCatching { val p = c.getSharedPreferences("starts", Context.MODE_PRIVATE); if (!p.getBoolean("nameless", false)) { val f = file(c); if (f.exists()) f.writeText(f.readLines().filter { l -> NAMED.none { it in l } }.joinToString("\n")); p.edit().putBoolean("nameless", true).remove("input").apply() } }
         runCatching { listen(c) }.onFailure { add(c, "not listening: $it") }
         watch(c)
     }
@@ -96,9 +108,11 @@ object StartLog {
             }
         }, IntentFilter().apply { for (a in listOf(UsbManager.ACTION_USB_DEVICE_ATTACHED, UsbManager.ACTION_USB_DEVICE_DETACHED, Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED)) addAction(a) }, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED)
     }
-    private fun ids(vendor: Int, product: Int) = "%04x:%04x".format(vendor, product)
-    private fun usbName(d: UsbDevice) = "${d.productName ?: d.deviceName} ${ids(d.vendorId, d.productId)}"
-    private fun inputName(d: InputDevice) = "${d.name} ${ids(d.vendorId, d.productId)} 0x${d.sources.toUInt().toString(16)}"
+    /** Only on the Evo with its name: elsewhere that is often somebody's own ("Anna's headphones"). */
+    internal fun device(evo: Boolean, name: String, vendor: Int, product: Int) = (if (evo) "$name " else "") + "%04x:%04x".format(vendor, product)
+    private var evo = false
+    private fun usbName(d: UsbDevice) = device(evo, d.productName ?: d.deviceName, d.vendorId, d.productId)
+    private fun inputName(d: InputDevice) = "${device(evo, d.name, d.vendorId, d.productId)} 0x${d.sources.toUInt().toString(16)}"
 
     /** [saved]: Android makes the screen anew. */
     fun started(c: Context, saved: Boolean, now: Configuration) {
@@ -107,6 +121,7 @@ object StartLog {
     }
     fun changed(c: Context, now: Configuration) { val was = last ?: return; val d = was.diff(now); last = Configuration(now); if (d != 0) add(c, "changed while playing: ${names(d)}") }
 
+    private val NAMED = listOf(" usb: ", " usb came: ", " usb went: ", " input: ", " input came: ", " input went: ", " input changed: ")
     private val CRASHES get() = setOf(ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_ANR, ApplicationExitInfo.REASON_LOW_MEMORY)
     private fun names(d: Int) = NAMES.filter { d and it.first != 0 }.joinToString { it.second }.ifEmpty { if (d == 0) "nothing" else "0x${d.toString(16)}" }
     private val NAMES = listOf(0x1 to "mcc", 0x2 to "mnc", 0x4 to "locale", 0x8 to "touchscreen", 0x10 to "keyboard", 0x20 to "keyboardHidden", 0x40 to "navigation", 0x80 to "orientation",

@@ -42,7 +42,7 @@ data class Taken(val pieces: String, val lead: Int) {
 }
 
 /** One row: the taken pieces, the same kind close together, and the lead as "+3". Fifteen pieces fit in 400 px. */
-class TakenView(context: Context, private val white: Boolean, /** Under each other, on the wall. */ private val down: Boolean = false, /** Little room: each kind once with how many. */ private val brief: Boolean = false) : View(context) {
+class TakenView(context: Context, private val white: Boolean, /** Under each other, on the wall. */ private val down: Boolean = false, /** Little room: each kind once with how many. */ private val brief: Boolean = false, /** Room enough: no number touches the next piece. */ private val roomy: Boolean = false) : View(context) {
     private var taken = Taken("", 0)
     private val back = Paint(Paint.ANTI_ALIAS_FLAG)
     private val num by lazy { Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = U.atk(context, true); textAlign = Paint.Align.CENTER } }
@@ -64,10 +64,10 @@ class TakenView(context: Context, private val white: Boolean, /** Under each oth
             if (taken.lead > 0) U.display(c, context, "+${taken.lead}", s / 2, height - lh / 2 - U.px(2), U.px(if (taken.lead > 9) 26 else 32), U.LIT, Paint.Align.CENTER)
             return }
         if (brief) { val kinds = taken.pieces.toList().groupingBy { it }.eachCount().toList(); val h = height.toFloat(); val lw = if (taken.lead > 0) U.px(if (taken.lead > 9) 50 else 38) else 0f
-            val w = minOf(h * 1.12f, (width - lw - U.px(12)) / kinds.size.coerceAtLeast(1)); val x0 = (width - w * kinds.size - lw) / 2
+            val w = minOf(h * (if (roomy) 1.5f else 1.12f), (width - lw - U.px(12)) / kinds.size.coerceAtLeast(1)); val x0 = (width - w * kinds.size - lw) / 2
             back.color = if (white) 0xD0141218.toInt() else 0xF0705C48.toInt(); c.drawRoundRect(RectF(x0 - U.px(6), 0f, x0 + w * kinds.size + lw + U.px(6), h), h * 0.3f, h * 0.3f, back)
             num.textSize = U.px(26); num.color = U.BONE; num.setShadowLayer(U.px(4), 0f, 0f, 0xFF000000.toInt())
-            kinds.forEachIndexed { i, (k, n) -> val x = x0 + w * i; piece(c, k, x + w * (if (n > 1) 0.36f else 0.5f), h / 2, h); if (n > 1) c.drawText("$n", x + w * 0.80f, h - U.px(4), num) }
+            kinds.forEachIndexed { i, (k, n) -> val x = x0 + w * i; piece(c, k, x + w * (if (n > 1) 0.36f else 0.5f), h / 2, h); if (n > 1) c.drawText("$n", x + w * (if (roomy) 0.84f else 0.80f), h - U.px(4), num) }
             if (taken.lead > 0) U.display(c, context, "+${taken.lead}", x0 + w * kinds.size + lw / 2, h / 2, U.px(28), U.LIT, Paint.Align.CENTER)
             return }
         val s = height.toFloat(); val step = s * 0.26f; val gap = s * 0.78f

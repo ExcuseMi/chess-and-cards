@@ -10,6 +10,13 @@ import java.io.File
 
 /** The reason with a hint: only what the rules prove (dungeon/LEARN-WHY.md). */
 class WhyTest {
+    /** After the game only what really decides: a check, a threat or a better square does not explain a big mistake. */
+    @Test fun onlyStrongReasonsInReview() {
+        for (w in listOf("why:mate", "why:mate_two", "why:take:q", "why:back", "why:fork", "why:pin:n", "why:save:r")) assertEquals(w, Why.strong(w))
+        for (w in listOf("why:check", "why:threat:n", "why:place:n", "", null)) assertNull(w, Why.strong(w))
+        assertTrue("the reason first, also without room for two lines", "if (use == null || !room && reason.isNotEmpty()) View.GONE" in java.io.File("src/main/java/io/github/excusemi/dungeonchess/ReplayActivity.kt").readText())
+    }
+
     private fun why(fen: String, uci: String, taken: String? = null) = ChessPosition.fromFen(fen).let { p -> Why.of(p, p.move(uci)!!, taken) }
 
     @Test fun everyReason() {
@@ -36,6 +43,6 @@ class WhyTest {
     }
     @Test fun everyReasonIsASentence() {
         for (dir in listOf("values", "values-nl")) { val r = File("src/main/res/$dir").listFiles()!!.filter { it.name.endsWith("strings.xml") }.flatMap { f -> Regex("<string name=\"([a-z0-9_]+)\"[^>]*>(.*?)</string>").findAll(f.readText()).map { it.groupValues[1] to it.groupValues[2] } }.toMap()
-            for (k in Why.KINDS) { val t = MsgText.text(Msg("why_yes", "why:$k:n")) { r[it] }; assertNotNull(t); assertTrue(t, "%" !in t && "[" !in t && "_" !in t && t.any { it in '\uE011'..'\uE017' } && '\uE011' !in Dots.plain(t)) } }
+            for (k in Why.KINDS) { val t = MsgText.text(Msg("why_yes", "why:$k:n")) { r[it] }; assertNotNull(t); assertTrue(t, "%" !in t && "[" !in t && "_" !in t && t.any { it in '\uE011'..'\uE017' || it == '\uE021' } && '\uE011' !in Dots.plain(t)) } }
     }
 }

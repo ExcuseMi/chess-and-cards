@@ -1,0 +1,61 @@
+{
+"what": "three rapid games of one Lichess player (CC0 database), made with tools/measure/level_from_moves.py",
+"games": [
+{
+"side": 0,
+"moves": "g1f3 g8f6 b1c3 d7d5 d2d4 c8f5 f3e5 f5e6 c1g5 f6g4 f2f3 g4e5 d4e5 b8c6 e2e4 c6e5 e4d5 e6f5 d1d4 e5g6 g2g4 f5c2 f1b5 c7c6 d5c6 d8d4 c6b7 e8d8 b7a8q d8c7 a8c6 c7d8 e1e2 d4e5 g5e3 g6f4 e2f2 e5f5 a1d1 f4d3 b5d3 f5e6 c6a8",
+"n": 19,
+"sums": [
+-31.8774,
+-28.1441,
+-27.7818,
+-28.1702,
+-28.9027,
+-29.0556,
+-29.0953,
+-28.7824,
+-28.4041,
+-29.2209
+],
+"level": 1257.2
+},
+{
+"side": 1,
+"moves": "g2g3 b8c6 b2b3 g8f6 c2c4 e7e5 f2f4 e5f4 g3f4 f6e4 f1g2 f7f5 g1f3 f8c5 h1f1 c6d4 d2d3 d8h4 f3h4 g7g5 h4f3 g5f4 d3e4 f5e4 f3e5 e4e3 f1f4 c5b4 b1d2 e3d2 c1d2 d7d6 e5d3 b4a3 f4d4 c7c5 d4e4 e8d7 g2h3 d7c7 e4e7 c7c6 h3g2 c6b6 d3c5 a3c5 a2a4 d6d5 d1c1 c5e7 d2e3 b6a5 c1c3 a5a6 g2d5 h8d8 b3b4 b7b5 c4b5",
+"n": 26,
+"sums": [
+-47.9684,
+-46.0755,
+-47.3671,
+-49.1445,
+-50.9559,
+-52.2706,
+-54.124,
+-55.8807,
+-58.0518,
+-61.26
+],
+"level": 870.81
+},
+{
+"side": 0,
+"moves": "g1f3 c7c6 b1c3 d7d5 f3d4 c6c5 d4b5 a7a6 b5a3 g8f6 e2e4 d5e4 d2d3 e4d3 c2d3 b8c6 c1e3 e7e5 a3c4 b7b5 c4a3 b5b4 d3d4 e5d4 e3d2 d4c3 b2c3 b4a3 a1b1 c8f5 b1b7 a8b8 f1a6 b8b7 a6b7 d8e7 e1f1 e7b7 d1e1 f8e7 h2h4 e8g8 f2f3 b7b2 g2g4 f5d3 f1f2 b2a2 f2e3 a2c4 g4g5 f6d5 e3f2 a3a2 e1e4 d3e4 f3e4 c4e4 h1e1 e4h4 f2f1 f8a8 c3c4 d5f4 e1e4 a2a1q d2e1 h4h3 f1f2 a1a2 f2g1 h3g2",
+"n": 30,
+"sums": [
+-60.5985,
+-55.8628,
+-56.5742,
+-58.6742,
+-60.6959,
+-62.8834,
+-64.7476,
+-67.1069,
+-70.6155,
+-74.5154
+],
+"level": 954.9
+}
+],
+"two": 943.66,
+"three": 925.0
+}

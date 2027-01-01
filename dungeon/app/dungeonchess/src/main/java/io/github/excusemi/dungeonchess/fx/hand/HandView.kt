@@ -148,10 +148,15 @@ class HandView(context: Context) : View(context) {
     var onInspect: ((kind: Int, canPlayNow: Boolean) -> Unit)? = null
     /** The face bitmap of a kind (title and rule drawn on). */
     fun face(kind: Int) = faces.front(kind)
+    /** The large face; [grand]: where there is room for all that stands out of the frame. */
+    fun large(kind: Int, grand: Boolean) = faces.large(kind, grand = grand)
     /** The price of [kind] here: a Bigger Pouch takes a full pouch. */
     fun price(kind: Int) = faces.cost(kind)
     /** What the pouch holds: the number on a Bigger Pouch. */
     var pouch: Int get() = faces.pouch; set(v) { faces.pouch = v }
+    /** How strong each kind in this hand is. */
+    var versions: Map<Int, Int> get() = faces.versions; set(v) { if (v != faces.versions) { faces.versions = v; wake(); invalidate() } }
+    fun version(kind: Int) = faces.version(kind)
     /** Plays [kind] from the zoom: same checks as a drag onto the slot. */
     fun playKind(kind: Int): Boolean {
         val c = cards.firstOrNull { it.kind == kind && it.s == S.HAND } ?: return false
@@ -324,7 +329,7 @@ class HandView(context: Context) : View(context) {
     fun sync(kinds: List<Int>) {
         if (kinds == target && !syncDirty) return
         if (kinds != target) note("game ${names(kinds)}")
-        target = ArrayList(kinds); syncDirty = true; wake()
+        target = ArrayList(kinds); faces.held = kinds.toSet() + cards.map { it.kind }; syncDirty = true; wake()
         reconcile()
     }
 
@@ -958,6 +963,8 @@ class HandView(context: Context) : View(context) {
 
     /** The light on a held card, the sweep over a rare one and an epic one's sparkles. */
     private fun drawLight(cv: Canvas, c: Card, w: Float, h: Float) {
+        // The frames of upgraded cards have no straight inside: the light would show as a pale rectangle on them.
+        if (faces.version(c.kind) > 1) return
         val active = c === focus || c.s == S.DRAG || c.s == S.PLAY
         // Inside the frame, so no clip is needed.
         dst.set(-w * 0.43f, -h * 0.43f, w * 0.43f, h * 0.45f)

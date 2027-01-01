@@ -46,14 +46,14 @@
     <string name="active">Active</string>
     <string name="active_none">Nothing special on the board</string>
     <string name="active_count">%1$s: %2$d</string>
-    <string name="active_turns">%1$s, %2$d turns</string>
+    <plurals name="active_turns"><item quantity="one">%1$s, %2$d turn</item><item quantity="other">%1$s, %2$d turns</item></plurals>
     <string name="active_at">%1$s on %2$s</string>
     <string name="legend">Legend</string>
     <string name="legend_new">New on the board</string>
     <string name="lift_title">%1$s on %2$s</string>
     <string name="lift_threats">Attacked by %1$d, defended by %2$d</string>
     <string name="lift_targets">Squares to go to: %1$d</string>
-    <string name="lift_shield">Shield: %1$d turns</string>
+    <plurals name="lift_shield"><item quantity="one">Shield: %1$d turn</item><item quantity="other">Shield: %1$d turns</item></plurals>
     <string name="piece_k">King</string><string name="piece_q">Queen</string><string name="piece_r">Rook</string>
     <string name="piece_b">Bishop</string><string name="piece_n">Knight</string><string name="piece_p">Pawn</string>
     <string name="dm_found">For the brave one who spotted the danger: %2$s, for %1$s!</string>
@@ -111,11 +111,11 @@
     <string name="status_march">Can march out</string>
     <string name="status_march_info">Marching Orders: this piece can come out now and earns you a gem.</string>
     <string name="status_loose_yours">Yours, loose</string>
-    <string name="status_loose_yours_info">Loose Pieces: nobody protects this piece of yours.</string>
+    <string name="status_loose_yours_info">Loose Pieces: you can lose this piece.</string>
     <string name="status_loose_trade">Yours, a bad trade</string>
     <string name="status_loose_trade_info">Loose Pieces: protected, but if they trade here you lose more.</string>
-    <string name="status_loose_his">You can take it</string>
-    <string name="status_loose_his_info">Loose Pieces: you can take this piece and win something.</string>
+    <string name="status_loose_his">You can win it</string>
+    <string name="status_loose_his_info">Loose Pieces: you can win this piece, now or in a few moves.</string>
     <string name="status_true_colors">How good the move is</string>
     <string name="status_true_colors_info">True Colors: from green, the best, over yellow to red, a blunder.</string>
     <string name="about_colours">From left to right: red, green, blue, white, pink, purple, light blue, yellow. Below: purple next to blue.</string>
@@ -155,5 +155,5 @@
     <string name="status_sleeper">Which is which</string>
     <string name="status_sleeper_info">Purple, light blue or yellow: a piece and its squares have the same colour.</string>
     <string name="help_blink">Blinking: pick this piece up</string>
-    <string name="help_blink_text">A light that stays on tells you something, or shows where a piece goes. While you put up all the pieces, nothing blinks.</string>
+    <string name="help_blink_text">A light that stays on tells you something, or shows where a piece goes. While you set up all the pieces, nothing blinks.</string>
 </resources>

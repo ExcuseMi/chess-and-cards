@@ -6,6 +6,7 @@
     <string name="card_pitchfork">Hooivork</string>
     <string name="card_moat">Slotgracht</string>
     <string name="msg_card_kept">Je hebt al gezet. Je houdt de kaart.</string>
+    <string name="msg_upgrade_kept">Je houdt de kaart.</string>
     <string name="msg_no_use_free_lunch">Er valt nu niets gratis te pakken.</string>
     <string name="msg_no_use_stable_boy">Je paarden en lopers zijn al wakker. Speel een andere kaart.</string>
     <string name="msg_no_use_pitchfork">Er is nu geen goede vork.</string>
@@ -181,7 +182,7 @@
     <string name="bot_help_second_chance">{Boss} gooit om zijn stuk terug te krijgen.</string>
     <string name="card_treasure_chest">Schatkist</string>
     <string name="msg_no_use_treasure_chest">Je kist is nog dicht. De edelstenen komen in je volgende beurt.</string>
-    <string name="msg_no_use_treasure_chest_full">Volgende beurt is er geen plek voor 2 extra. Geef er eerst een paar uit.</string>
+    <string name="msg_no_use_treasure_chest_full">Volgende beurt is er geen plek voor %1$d extra. Geef er eerst een paar uit.</string>
     <string name="msg_res_treasure_chest">Volgende beurt krijg je er %1$d edelstenen bij.</string>
     <string name="bot_help_treasure_chest">{Boss} betaalt 1 edelsteen en krijgt er in zijn volgende beurt 2 extra.</string>
 
@@ -195,6 +196,7 @@
     <string name="card_pick_a_card">Kies een kaart</string>
     <string name="card_bigger_pouch">Grotere buidel</string>
     <string name="card_true_colors">Kleur bekennen</string>
+    <string name="card_upgrade">Versterken</string>
     <string name="card_crystal_ball">Glazen bol</string>
     <string name="card_second_opinion">Tweede mening</string>
     <string name="card_fire_dragon">Vuurdraak</string>
@@ -206,10 +208,11 @@
     <string name="card_help_three_doors">light|Drie kikkers laten elk een zet zien.\nknight|Speel een van de drie, of je eigen zet.\ncheck|Daarna zie je welke de beste was.</string>
     <string name="card_help_marching_orders">knight|Zet 3 beurten lang een paard, loper, toren of dame voor het eerst van zijn plek.\ngem|Voor elk stuk krijg je 1 edelsteen.</string>
     <string name="card_help_payday">pawn|Sla een pion: 1 edelsteen.\nknight|Paard of loper: 2 edelstenen.\nqueen|Toren of dame: 3 edelstenen.\nno|3 beurten lang, zolang er plek is.</string>
-    <string name="card_help_loose_pieces">light|[red] Jouw stukken die niemand beschermt.\nlight|[orange] Beschermd, maar je verliest de ruil.\nlight|[green] Stukken die jij kunt slaan.</string>
+    <string name="card_help_loose_pieces">light|[red] Jouw stukken die je kunt verliezen.\nlight|[orange] Beschermd, maar je verliest de ruil.\nlight|[green] Stukken die je kunt winnen, nu of over een paar zetten.</string>
     <string name="card_help_pick_a_card">light|Er liggen drie kaarten op tafel.\ncheck|Kies er een. Die komt in je hand.</string>
     <string name="card_help_bigger_pouch">gem|Betaal al je edelstenen.\nplus|Er past 1 edelsteen meer in je buidel, tot 10.\nnext|Elke tweede beurt krijg je er 1 extra.</string>
     <string name="card_help_true_colors">knight|Pak een stuk op, welk je maar wilt.\nlight|De velden lopen van [green] goed naar [red] slecht.\nundo|Zet het terug en probeer een ander. Na je zet is het voorbij.</string>
+    <string name="card_help_upgrade">light|Kies een kaart in je hand.\nplus|Die is sterker, tot het einde van het spel.\nnote|Een kaart kan twee keer sterker worden.</string>
     <string name="card_help_crystal_ball">knight|Probeer een zet.\nlight|Je ziet wat {boss} dan doet.\nundo|Til het stuk op. Zelfde veld: speel hem. Oude veld: neem terug.</string>
     <string name="card_help_second_opinion">knight|Doe je zet.\nlight|De weegschaal zegt: goed, prima, of kijk nog eens.\nundo|Kijk nog eens? Dan mag je hem één keer terugnemen.</string>
     <string name="card_help_fire_dragon">fire|Een kaart van de ander verbrandt.\ndie|Welke kaart brandt, is geluk.</string>
@@ -222,6 +225,7 @@
     <string name="bot_help_pick_a_card">{Boss} gebruikt deze kaart niet.</string>
     <string name="bot_help_bigger_pouch">{Boss} gebruikt deze kaart niet.</string>
     <string name="bot_help_true_colors">{Boss} gebruikt deze kaart niet.</string>
+    <string name="bot_help_upgrade">{Boss} gebruikt deze kaart niet.</string>
     <string name="bot_help_three_doors">{Boss} ziet drie zetten en kiest er één. Eén ervan is de beste.</string>
     <string name="bot_help_marching_orders">{Boss} krijgt 3 beurten lang een edelsteen voor elk stuk dat hij naar buiten brengt.</string>
     <string name="bot_help_payday">{Boss} krijgt 3 beurten lang edelstenen voor elk stuk dat hij slaat.</string>
@@ -234,6 +238,7 @@
     <string name="msg_no_use_marching_orders_on">Je marsorder werkt nog.</string>
     <string name="msg_no_use_payday">Je Betaaldag werkt nog.</string>
     <string name="msg_no_use_pick_a_card">Er zijn nu te weinig kaarten om uit te kiezen.</string>
+    <string name="msg_no_use_upgrade">Geen kaart in je hand kan nog sterker worden.</string>
     <string name="msg_no_use_bigger_pouch">Er passen %1$d edelstenen in je buidel. Groter kan niet.</string>
     <string name="msg_no_use_fire_dragon">Er is geen kaart om te verbranden.</string>
     <string name="msg_no_use_fire_dragon_rest">De draak is nog moe. Wacht een of twee beurten.</string>
@@ -254,6 +259,7 @@
     <string name="msg_res_marching_orders">Mars! %1$d beurten: een edelsteen voor elk stuk dat je naar buiten brengt.</string>
     <string name="msg_res_payday">Betaaldag! %1$d beurten: elk stuk dat je slaat geeft edelstenen.</string>
     <string name="msg_loose_none">Er staat niets los.</string>
+    <string name="msg_loose_none_back">Er staat niets los. Je krijgt je edelsteen terug.</string>
     <string name="msg_task_true_colors">[green] beste [lime] goed [yellow] matig [orange] fout [red] blunder. Pak een stuk op.</string>
     <string name="msg_true_colors_up">[green] beste [lime] goed [yellow] matig [orange] fout [red] blunder</string>
     <string name="msg_loose_both">%1$s. %2$s.</string>
@@ -262,8 +268,8 @@
     <string name="msg_loose_trade">[orange] Slechte ruil: jouw %1$s</string>
     <string name="msg_loose_his">[green] Zijn %1$s</string>
     <string name="msg_loose_their">[green] Hun %1$s</string>
-    <string name="msg_loose_white">[green] Wits %1$s</string>
-    <string name="msg_loose_black">[green] Zwarts %1$s</string>
+    <string name="msg_loose_white">[green] Van Wit: %1$s</string>
+    <string name="msg_loose_black">[green] Van Zwart: %1$s</string>
     <string name="word_more">nog %1$d</string>
     <string name="msg_task_marching">Haal een nieuw stuk naar voren: 1 edelsteen erbij. Nog %1$d beurten</string>
     <string name="msg_task_marching_one">Haal een nieuw stuk naar voren: 1 edelsteen erbij. Nog 1 beurt</string>
@@ -277,10 +283,15 @@
     <string name="msg_task_three_doors">Eén van deze drie is de beste. Speel hem.</string>
     <string name="msg_task_crystal_ball">Probeer een zet. Je ziet het antwoord.</string>
     <string name="msg_task_second_opinion">Doe je zet. De weegschaal weegt hem.</string>
+    <string name="msg_task_crystal_ball_more">Probeer een zet. Je ziet het antwoord. Je mag er nog %1$d proberen.</string>
+    <string name="msg_task_second_opinion_more">Doe je zet. De weegschaal weegt hem. Je mag er nog %1$d terugnemen.</string>
+    <string name="msg_task_two_doors">Eén van deze twee is de beste. Speel hem.</string>
+    <string name="msg_res_two_doors">Eén van de twee is de beste. Welke?</string>
     <string name="msg_task_advisor">Speel de zet op [green], of je eigen zet.</string>
     <string name="msg_task_advisor_piece">Dit stuk heeft een goede zet. Vind jij hem?</string>
     <string name="msg_task_treasure">Volgende beurt %1$d extra edelstenen. Doe je zet.</string>
-    <string name="msg_task_bigger_pouch">Je buidel houdt nu %1$d edelstenen. Doe je zet.</string>
+    <string name="msg_task_bigger_pouch">In je buidel passen nu %1$d edelstenen. Doe je zet.</string>
+    <string name="msg_task_upgrade">Je kaart is nu sterker. Doe je zet.</string>
     <string name="msg_task_move">Doe nu je zet.</string>
     <string name="msg_march_done">Mars klaar: %1$d edelstenen verdiend.</string>
     <string name="msg_march_done_one">Mars klaar: 1 edelsteen verdiend.</string>
@@ -304,6 +315,7 @@
     <string name="msg_now_choice">Kies eerst.</string>
     <string name="msg_now_pick">Kies een van de drie kaarten.</string>
     <string name="msg_choose_stake">Hoeveel edelstenen zet je in?</string>
+    <string name="msg_choose_upgrade">Welke kaart wordt sterker?</string>
     <string name="msg_choose_burn">Welke kaart verbrandt?</string>
     <string name="msg_choose_steal">Een 20! Welke kaart pak je?</string>
     <string name="msg_res_double_lost">Weg! %1$d verloren.</string>
@@ -333,7 +345,7 @@
     <string name="review_fox">De vos zag niets.</string>
     <!-- The line on the card itself -->
     <string name="card_face_advisor">Laat je beste zet zien</string>
-    <string name="card_face_shield">Waarschuwt je bij gevaar, zo lang als je gooit</string>
+    <string name="card_face_shield">Waarschuwt je bij gevaar. De worp zegt hoelang</string>
     <string name="card_face_hourglass">Extra minuten op je klok</string>
     <string name="card_face_treasure_chest">Volgende beurt twee extra edelstenen</string>
     <string name="card_face_ambush">Wacht tot je iets kunt winnen en wijst dat stuk aan</string>
@@ -341,10 +353,43 @@
     <string name="card_face_three_doors">Drie zetten. Welke is de beste?</string>
     <string name="card_face_marching_orders">Breng je stukken naar buiten, krijg edelstenen</string>
     <string name="card_face_payday">Sla stukken, krijg edelstenen</string>
-    <string name="card_face_loose_pieces">Toont elk los stuk</string>
+    <string name="card_face_loose_pieces">Toont wat je kunt winnen of verliezen</string>
     <string name="card_face_pick_a_card">Kies een van drie kaarten</string>
     <string name="card_face_bigger_pouch">Plek voor een edelsteen meer</string>
     <string name="card_face_true_colors">Toont hoe goed elke zet is</string>
+    <string name="card_face_upgrade">Maakt een kaart in je hand sterker</string>
+    <string name="card_face_up_spy">Zie zijn volgende zet, *%1$d beurten*</string>
+    <string name="card_face_up_crystal_ball">Probeer tot *%1$d zetten*, zie elk antwoord</string>
+    <string name="card_face_up_loose_pieces">Toont wat je kunt winnen of verliezen, *%1$d beurten*</string>
+    <string name="card_face_up_true_colors">Toont hoe goed elke zet is, *%1$d beurten*</string>
+    <string name="card_face_up_advisor">Laat je beste zet zien. *Beste van %1$d worpen*</string>
+    <string name="card_face_up_shield">Waarschuwt bij gevaar. *Beste van %1$d worpen*</string>
+    <string name="card_face_up_double_or_nothing">Zet edelstenen in. *Beste van %1$d worpen*</string>
+    <string name="card_face_up_hourglass">Extra minuten. *Beste van %1$d worpen*</string>
+    <string name="card_face_up_three_doors">Drie zetten, *de slechtste springt weg*</string>
+    <string name="card_face_less_ambush">Wijst een stuk aan dat iets kan winnen. *%1$s*, was %2$d</string>
+    <string name="card_face_less_three_doors">Drie zetten, de slechtste springt weg. *%1$s*, was %2$d</string>
+    <string name="card_face_up_second_opinion">Hoor hoe goed je zet is, neem *%1$d keer* terug</string>
+    <string name="card_face_up_marching_orders">Breng je stukken naar buiten, krijg edelstenen, *%1$d beurten*</string>
+    <string name="card_face_up_payday">Sla stukken, krijg edelstenen, *%1$d beurten*</string>
+    <string name="card_face_up_treasure_chest">Volgende beurt *%1$d extra edelstenen*</string>
+    <string name="card_face_up_bigger_pouch">Plek voor *%1$d edelstenen* meer</string>
+    <string name="card_face_up_pick_a_card">Kies er *%1$d* van drie kaarten</string>
+    <string name="card_help_up_spy">light|Je ziet %1$d beurten lang welke zet {boss} straks wil doen.\nnext|Hij doet die echt, tenzij jij er iets aan doet.</string>
+    <string name="card_help_up_crystal_ball">knight|Probeer een zet, tot %1$d keer.\nlight|Je ziet wat {boss} dan doet.\nundo|Til het stuk op. Zelfde veld: speel hem. Oude veld: neem terug.</string>
+    <string name="card_help_up_loose_pieces">light|[red] Jouw stukken die je kunt verliezen.\nlight|[orange] Beschermd, maar je verliest de ruil.\nlight|[green] Stukken die je kunt winnen, nu of over een paar zetten.\nnote|%1$d beurten lang.</string>
+    <string name="card_help_up_true_colors">knight|Pak een stuk op, welk je maar wilt.\nlight|De velden lopen van [green] goed naar [red] slecht.\nundo|Zet het terug en probeer een ander. Het duurt %1$d beurten.</string>
+    <string name="card_help_up_advisor">die|Gooi %1$d dobbelstenen, de hoogste telt.\nknight|1 tot 9: je ziet met welk stuk je kunt zetten.\ncheck|10 of meer: je ziet de hele zet.\nnote|20: je krijgt de kaart en de edelstenen terug.</string>
+    <string name="card_help_up_shield">die|Gooi %1$d dobbelstenen, de hoogste telt: je schild werkt 3, 4, 5 of zelfs 8 beurten.\nshield|Al die tijd krijg je een waarschuwing voor een slechte zet, ook voor een kleine fout.\nknight|Til een stuk op: gevaarlijke velden worden rood.</string>
+    <string name="card_help_up_hourglass">die|Gooi %1$d dobbelstenen, de hoogste telt.\nplus|Je krijgt 1, 3 of 5 minuten erbij op je klok.</string>
+    <string name="card_help_up_double_or_nothing">gem|Zet 1 of 2 edelstenen in.\ndie|Gooi %1$d dobbelstenen, de hoogste telt.\nnote|1 tot 9: weg. 10 tot 19: dubbel terug. 20: drie keer terug.</string>
+    <string name="card_help_up_three_doors">light|Drie kikkers laten elk een zet zien. De slechtste springt weg.\nknight|Speel een van de twee, of je eigen zet.\ncheck|Daarna zie je welke de beste was.</string>
+    <string name="card_help_up_second_opinion">knight|Doe je zet.\nlight|De weegschaal zegt: goed, prima, of kijk nog eens.\nundo|Kijk nog eens? Je mag %1$d keer terugnemen.</string>
+    <string name="card_help_up_marching_orders">knight|Zet %1$d beurten lang een paard, loper, toren of dame voor het eerst van zijn plek.\ngem|Voor elk stuk krijg je 1 edelsteen.</string>
+    <string name="card_help_up_payday">pawn|Sla een pion: 1 edelsteen.\nknight|Paard of loper: 2 edelstenen.\nqueen|Toren of dame: 3 edelstenen.\nno|%1$d beurten lang, zolang er plek is.</string>
+    <string name="card_help_up_treasure_chest">gem|Je volgende beurt begint met %1$d extra edelstenen.\nno|Wat niet in je buidel past, ben je kwijt.</string>
+    <string name="card_help_up_bigger_pouch">gem|Betaal al je edelstenen.\nplus|Er passen %1$d edelstenen meer in je buidel, tot 10.\nnext|Elke tweede beurt krijg je er 1 extra.</string>
+    <string name="card_help_up_pick_a_card">light|Er liggen drie kaarten op tafel.\ncheck|Kies er %1$d, een voor een. Die komen in je hand.\nnote|Zoveel als je plek hebt.</string>
     <string name="card_face_crystal_ball">Probeer een zet, zie het antwoord</string>
     <string name="card_face_second_opinion">Doe je zet en hoor hoe goed hij is</string>
     <string name="card_face_fire_dragon">Verbrandt een kaart van de ander</string>
@@ -383,6 +428,7 @@
     <string name="cards_n">%1$d kaarten</string>
     <string name="gems_one">1 edelsteen</string>
     <string name="gems_n">%1$d edelstenen</string>
+    <string name="card_less">%1$s in plaats van %2$d.</string>
     <!-- 0.7: the cards of Battle (BUILD-14). -->
     <string name="card_duel">Tweegevecht</string>
     <string name="card_face_duel">Twee stukken gooien, de laagste gaat eraf</string>
@@ -532,6 +578,7 @@
     <string name="msg_why_take">[take] Je wint %1$s.</string>
     <string name="msg_why_fork">[fork] Een vork: twee tegelijk.</string>
     <string name="msg_why_pin">[pin] Een penning: achter %1$s staat iets groters.</string>
+    <string name="msg_why_skewer">[skewer] Een spies: twee op één lijn.</string>
     <string name="msg_why_save">[save] Je redt %1$s.</string>
     <string name="msg_why_check">[check] Schaak: de koning gaat voor.</string>
     <string name="msg_why_threat">[threat] Een dreiging: straks win je %1$s.</string>

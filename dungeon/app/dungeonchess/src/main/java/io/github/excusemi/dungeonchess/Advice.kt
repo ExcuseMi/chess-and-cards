@@ -51,5 +51,8 @@ class Advice(private val rules: Rules, private val evaluate: (ChessPosition) -> 
 
     /** Three Choices: [best] and two others, and which of them it is. [ranked]: likely moves for this player first. */
     fun doors(pos: ChessPosition, had: Int, strong: Analysis, ranked: List<ChessMove>): Pair<List<ChessMove>, Int>? =
-        Hunt.doors(pos, best(pos, had, strong), ranked) { m -> pos.play(m).let { if (it.isCheckmate) 1f else 1 - evaluate(it).expected } }
+        Hunt.doors(pos, best(pos, had, strong), ranked) { value(pos, it) }
+    private fun value(pos: ChessPosition, m: ChessMove) = pos.play(m).let { if (it.isCheckmate) 1f else 1 - evaluate(it).expected }
+    /** The worst of [moves], never number [best]. */
+    fun worst(pos: ChessPosition, moves: List<ChessMove>, best: Int): Int? = moves.indices.filter { it != best }.minByOrNull { value(pos, moves[it]) }
 }

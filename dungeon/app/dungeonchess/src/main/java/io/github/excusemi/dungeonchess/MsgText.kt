@@ -52,8 +52,8 @@ object Dots {
     private fun round(t: String) = signs.fold(t) { s, c -> s.replace(c, '\u25CF') }
 
     // The small icon before a reason: "[fork] A fork" in the texts (dungeon/LEARN-WHY.md).
-    private val NAMES = listOf("check", "take", "threat", "fork", "pin", "save", "place") + Meaning.WORDS.keys; private const val ICON_FIRST = '\uE011'
-    private val ICON = Regex("[\uE011-\uE01E]\u00A0?"); private val NAMED = Regex("\\[(" + NAMES.joinToString("|") + ")] ?")
+    private val NAMES = listOf("check", "take", "threat", "fork", "pin", "save", "place") + Meaning.WORDS.keys + "skewer"; private const val ICON_FIRST = '\uE011'
+    private val ICON = Regex("[\uE011-\uE021]\u00A0?"); private val NAMED = Regex("\\[(" + NAMES.joinToString("|") + ")] ?")
     fun icons(t: String) = if ('[' !in t) t else NAMED.replace(t) { m -> (ICON_FIRST + NAMES.indexOf(m.groupValues[1])) + (if (m.value.endsWith(' ') || m.groupValues[1] !in Meaning.WORDS) "\u00A0" else "") }
     /** A square as on the board, in the colour itself instead of its name: "[blue] Put a piece here" (owner, 12-29). */
     private class Tile(val color: Int) : android.text.style.ReplacementSpan() {
@@ -82,6 +82,8 @@ object Dots {
                 // From one piece to two others.
                 "fork" -> { line(0.5f, 0.94f, 0.5f, 0.6f, 0.16f, 0.14f); line(0.5f, 0.6f, 0.84f, 0.14f); line(0.14f, 0.38f, 0.16f, 0.14f, 0.38f, 0.2f); line(0.62f, 0.2f, 0.84f, 0.14f, 0.86f, 0.38f) }
                 "pin" -> { line(0.3f, 0.08f, 0.7f, 0.08f); line(0.38f, 0.08f, 0.36f, 0.42f, 0.2f, 0.6f, 0.8f, 0.6f, 0.64f, 0.42f, 0.62f, 0.08f); line(0.5f, 0.6f, 0.5f, 0.96f) }
+                // One line through two.
+                "skewer" -> { line(0.08f, 0.92f, 0.92f, 0.08f); line(0.66f, 0.08f, 0.92f, 0.08f, 0.92f, 0.34f); w.addCircle(0.34f * s, 0.66f * s, 0.15f * s, android.graphics.Path.Direction.CW); w.addCircle(0.62f * s, 0.38f * s, 0.12f * s, android.graphics.Path.Direction.CW) }
                 "save" -> line(0.5f, 0.06f, 0.86f, 0.2f, 0.82f, 0.6f, 0.5f, 0.94f, 0.18f, 0.6f, 0.14f, 0.2f, 0.5f, 0.06f)
                 else -> { line(0.5f, 0.92f, 0.5f, 0.1f); line(0.2f, 0.4f, 0.5f, 0.1f, 0.8f, 0.4f) }
             }

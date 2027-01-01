@@ -69,13 +69,16 @@ data class PlayerSetup(val kind: PlayerKind = PlayerKind.HUMAN, val elo: Int = 1
     /** Battle: extra attack on every capture roll. */
     val attack: Int = 0,
     /** Which player of this device ([Person.id]); empty: a guest, or an opponent. */
-    val who: String = "")
+    val who: String = "",
+    /** The cards that begin stronger in this game, as [Hand.save] writes them; empty: none. */
+    val versions: String = "")
 
 data class GameSetup(
     val white: PlayerSetup = PlayerSetup(),
     val black: PlayerSetup = PlayerSetup(PlayerKind.MAIA, 1100, Help(ThreatHelp.OFF, cards = false, eval = EvalMode.OFF), slot = 2),
     val preset: Preset? = Preset.LEARNER,
     val clock: Boolean = false,
+    /** The minutes of White, and of Black when they are not the same ([clockBlack] 0: the same). */
     val clockMinutes: Int = 15,
     /** Two-sided screen: how far each player's half is turned (0/90/180/270), only with two humans. */
     val whiteSeat: Int = 0,
@@ -98,8 +101,19 @@ data class GameSetup(
     val practice: Boolean = false,
     /** Freestyle chess (owner, 2026-12-30): which of the 960 starts, drawn for every game; -1: the normal one. */
     val row: Int = -1,
+    /** One of the players gets help from the slider ([Helping]); null: nobody, or no more than Card Chess always gives against the computer. */
+    val aid: Aid? = null,
+    /** The help came after so many half moves of a plain game ("Make it even"): from then on it counts for nothing; -1: it was there from the start. */
+    val joined: Int = -1,
+    val clockBlack: Int = 0,
+    /** Seconds a player gets back after each own move. */
+    val clockBonus: Int = 0,
 ) {
     val freestyle get() = row >= 0
+    fun minutes(white: Boolean) = if (white || clockBlack == 0) clockMinutes else clockBlack
+    val time get() = ClockTime(clockMinutes, clockBonus, clockBlack)
+    /** Time enough for the Hourglass; in a quicker game its minutes would be the whole game. */
+    val hourglass get() = clock && minOf(minutes(true), minutes(false)) >= ClockTime.HOURGLASS
     /** Who sits on this side; null for a person. */
     fun boss(white: Boolean): Boss? = this[white].let { if (it.kind != PlayerKind.MAIA) null else Boss.byId(foe)?.takeIf { b -> !b.pair || first >= 0 } ?: Boss.old(it.elo, first >= 0) }
     val boss get() = boss(true) ?: boss(false)
@@ -112,9 +126,11 @@ data class GameSetup(
     val flipScreen get() = white.kind == PlayerKind.MAIA && black.kind == PlayerKind.HUMAN && blackSeat == 180
     /** Both hands within what the screen can show. */
     fun capped() = (if (twoHumans) Help.CAP_TWO else Help.CAP).let { n -> copy(white = white.copy(help = white.help.capped(n)), black = black.copy(help = black.help.capped(n))) }
-    fun swapped() = copy(white = black, black = white, random = false)
+    fun swapped() = turned().copy(random = false)
+    /** The players change sides, each with his own time. */
+    private fun turned() = copy(white = black, black = white, clockMinutes = minutes(false), clockBlack = if (clockBlack == 0) 0 else clockMinutes)
     /** The same choices again. */
-    fun rematch(rnd: kotlin.random.Random) = if (random && rnd.nextBoolean()) copy(white = black, black = white) else this
+    fun rematch(rnd: kotlin.random.Random) = if (random && rnd.nextBoolean()) turned() else this
     val mode get() = if (battle) Mode.BATTLE else if (!white.help.cards && !black.help.cards) Mode.CLASSIC else Mode.ALLIES
     /** Which of the player's levels it counts for. */
     val kind get() = if (freestyle) Mode.FREESTYLE else mode
@@ -128,8 +144,8 @@ data class GameSetup(
 
     fun toJson(): JSONObject = JSONObject().apply {
         put("white", player(white)); put("black", player(black))
-        put("preset", preset?.name ?: ""); put("clock", clock); put("clockMinutes", clockMinutes)
-        put("whiteSeat", whiteSeat); put("blackSeat", blackSeat); put("board", board); put("botSpeed", botSpeed); put("battle", battle); put("battleDice", dice); put("random", random); if (first >= 0) put("first", first); if (foe.isNotEmpty()) put("foe", foe); if (practice) put("practice", true); if (freestyle) put("row", row)
+        put("preset", preset?.name ?: ""); put("clock", clock); put("clockMinutes", clockMinutes); if (clockBlack > 0) put("clockBlack", clockBlack); if (clockBonus > 0) put("clockBonus", clockBonus)
+        put("whiteSeat", whiteSeat); put("blackSeat", blackSeat); put("board", board); put("botSpeed", botSpeed); put("battle", battle); put("battleDice", dice); put("random", random); if (first >= 0) put("first", first); if (foe.isNotEmpty()) put("foe", foe); if (practice) put("practice", true); if (freestyle) put("row", row); aid?.let { put("aid", it.json()) }; if (joined >= 0) put("joined", joined)
     }
 
     companion object {
@@ -139,7 +155,7 @@ data class GameSetup(
         const val ELO_MAX = 2200
 
         internal fun player(p: PlayerSetup) = JSONObject().apply {
-            put("kind", p.kind.name); put("elo", p.elo); put("name", p.name); put("who", p.who); put("slot", p.slot); put("attack", p.attack)
+            put("kind", p.kind.name); put("elo", p.elo); put("name", p.name); put("who", p.who); put("slot", p.slot); put("attack", p.attack); if (p.versions.isNotEmpty()) put("versions", p.versions)
             val h = p.help
             put("threats", h.threats.name); put("cards", h.cards); put("startCards", h.startCards); put("cap", h.cap)
             put("manaStart", h.manaStart); put("manaMax", h.manaMax); put("earning", h.earning); put("eval", h.eval.name)
@@ -159,7 +175,7 @@ data class GameSetup(
                     // Not in a game from before 0.12: that one goes on at the normal pace.
                     o.optInt("earlyUntil", 0), o.optInt("earlyEvery", 2), gems(o.optJSONArray("turnGems")),
                 ),
-                o.optString("name"), o.optInt("slot", d.slot), o.optInt("attack", 0), o.optString("who"),
+                o.optString("name"), o.optInt("slot", d.slot), o.optInt("attack", 0), o.optString("who"), o.optString("versions"),
             )
         }
 
@@ -170,7 +186,8 @@ data class GameSetup(
                 player(o.optJSONObject("white"), d.white), player(o.optJSONObject("black"), d.black),
                 o.optString("preset").takeIf { it.isNotEmpty() }?.let { runCatching { Preset.valueOf(it) }.getOrNull() },
                 o.optBoolean("clock", d.clock), o.optInt("clockMinutes", d.clockMinutes).coerceIn(1, 90),
-                o.optInt("whiteSeat", d.whiteSeat).let { (it / 90 % 4) * 90 }, o.optInt("blackSeat", d.blackSeat).let { (it / 90 % 4) * 90 }, o.optString("board", d.board), o.optString("botSpeed", d.botSpeed), o.optBoolean("battle"), o.optBoolean("battleDice"), o.optBoolean("random"), o.optInt("first", -1).coerceIn(-1, 1), o.optString("foe"), o.optBoolean("practice"), row = o.optInt("row", -1).coerceIn(-1, io.github.excusemi.evo.chesscore.Freestyle.COUNT - 1)
+                o.optInt("whiteSeat", d.whiteSeat).let { (it / 90 % 4) * 90 }, o.optInt("blackSeat", d.blackSeat).let { (it / 90 % 4) * 90 }, o.optString("board", d.board), o.optString("botSpeed", d.botSpeed), o.optBoolean("battle"), o.optBoolean("battleDice"), o.optBoolean("random"), o.optInt("first", -1).coerceIn(-1, 1), o.optString("foe"), o.optBoolean("practice"), row = o.optInt("row", -1).coerceIn(-1, io.github.excusemi.evo.chesscore.Freestyle.COUNT - 1), aid = Aid.of(o.optJSONObject("aid")), joined = o.optInt("joined", -1),
+                clockBlack = o.optInt("clockBlack").coerceIn(0, ClockTime.MOST), clockBonus = o.optInt("clockBonus").coerceIn(0, ClockTime.BONUS)
             ).capped()
         }
     }
@@ -184,7 +201,7 @@ data class Rules(
     val cardCosts: Map<CardType, Int> = mapOf(CardType.SEER to 2, CardType.DANGER_SENSE to 1, CardType.HOURGLASS to 2,
         CardType.ADVISOR to 4, CardType.SHIELD to 2, CardType.TIME_TRAVELLER to 5,
         CardType.AMBUSH to 3, CardType.SPY to 2, CardType.THREE_DOORS to 2, CardType.MARCHING_ORDERS to 1, CardType.CRYSTAL_BALL to 2, CardType.FIRE_DRAGON to 1, CardType.DOUBLE_OR_NOTHING to 0, CardType.TRACKER to 1, CardType.SECOND_OPINION to 2, CardType.PAYDAY to 1,
-        CardType.LOOSE_PIECES to 1, CardType.PICK_A_CARD to 1, /** In a hand: a full pouch ([Hand.price]). */ CardType.BIGGER_POUCH to 5, CardType.TRUE_COLORS to 3,
+        CardType.LOOSE_PIECES to 1, CardType.PICK_A_CARD to 1, /** In a hand: a full pouch ([Hand.price]). */ CardType.BIGGER_POUCH to 5, CardType.TRUE_COLORS to 3, CardType.UPGRADE to 3,
         CardType.FREE_LUNCH to 2, CardType.STABLE_BOY to 1, CardType.PITCHFORK to 3, CardType.MOAT to 2,
         CardType.ARMOUR to 2, CardType.HASTE to 2, /** At least: a pawn. [raisePrice] */ CardType.RESURRECT to 1,
         CardType.DUEL to 2, CardType.WOLVERINE to 4, CardType.RAM to 2, CardType.HAWK to 3, CardType.TELEPORT to 3, CardType.BUNNY_HOP to 2, CardType.FREEZE to 3, CardType.SPEAR to 1, CardType.BODYGUARD to 4,
@@ -206,7 +223,7 @@ data class Rules(
     /** In Learner Maia starts with fewer cards than her pupil and gets a new one less often (own moves); this is said beside her cards. */
     val learnerBotStart: Int = 2, val learnerBotDraw: Int = 8, val learnerBotEarns: Boolean = false,
     /** Cards that can do nothing for Maia are not in her deck: taking a move back would only undo the player's own. */
-    val botNever: List<CardType> = listOf(CardType.TIME_TRAVELLER, CardType.SPY, CardType.CRYSTAL_BALL, CardType.TRACKER, CardType.SECOND_OPINION, CardType.LOOSE_PIECES, CardType.PICK_A_CARD, CardType.BIGGER_POUCH, CardType.TRUE_COLORS),
+    val botNever: List<CardType> = listOf(CardType.TIME_TRAVELLER, CardType.SPY, CardType.CRYSTAL_BALL, CardType.TRACKER, CardType.SECOND_OPINION, CardType.LOOSE_PIECES, CardType.PICK_A_CARD, CardType.BIGGER_POUCH, CardType.TRUE_COLORS, CardType.UPGRADE),
     /** No pouch gets bigger than this. */
     val gemsMost: Int = 10,
     /** So many draws the two cards that were not chosen stay away ([CardType.PICK_A_CARD]). */
@@ -240,7 +257,7 @@ data class Rules(
         CardType.ADVISOR to 20, CardType.SHIELD to 16, CardType.HOURGLASS to 8, CardType.TREASURE_CHEST to 12,
         CardType.AMBUSH to 22, CardType.SPY to 18, CardType.THREE_DOORS to 18, CardType.MARCHING_ORDERS to 14, CardType.CRYSTAL_BALL to 12, CardType.FIRE_DRAGON to 12, CardType.DOUBLE_OR_NOTHING to 10,
         CardType.SECOND_OPINION to 14, CardType.PAYDAY to 14,
-        CardType.LOOSE_PIECES to 14, CardType.PICK_A_CARD to 14, CardType.BIGGER_POUCH to 14, CardType.TRUE_COLORS to 12,
+        CardType.LOOSE_PIECES to 14, CardType.PICK_A_CARD to 14, CardType.BIGGER_POUCH to 14, CardType.TRUE_COLORS to 12, CardType.UPGRADE to 10,
         // Measured, and left out (LEARN-WHY).
         CardType.TRACKER to 0,
         // The seven they replaced (0.6.2) come in no deck any more.
@@ -264,6 +281,18 @@ data class Rules(
     val effectsMax: Int = 4,
     /** Treasure Chest: so many gems at the start of the next own turn. */
     val chestGems: Int = 2,
+    /** Upgraded cards (dungeon/UPGRADES.md), what versions 2 and 3 have instead of the plain one's: moves of the Spy, tries of the Crystal Ball and the Second Opinion, turns, dice, gems, places, cards to choose, frogs that hop away ([power]). */
+    val upgrades: Map<CardType, List<Int>> = mapOf(
+        CardType.SPY to listOf(2, 3), CardType.CRYSTAL_BALL to listOf(3, 5), CardType.LOOSE_PIECES to listOf(3, 6), CardType.TRUE_COLORS to listOf(2, 3),
+        CardType.ADVISOR to listOf(2, 3), CardType.SHIELD to listOf(2, 3), CardType.DOUBLE_OR_NOTHING to listOf(2, 3), CardType.HOURGLASS to listOf(2, 3),
+        CardType.THREE_DOORS to listOf(1, 1), CardType.SECOND_OPINION to listOf(2, 3), CardType.AMBUSH to listOf(1, 1), CardType.MARCHING_ORDERS to listOf(5, 8), CardType.PAYDAY to listOf(5, 8),
+        CardType.TREASURE_CHEST to listOf(3, 4), CardType.BIGGER_POUCH to listOf(2, 3), CardType.PICK_A_CARD to listOf(2, 3)),
+    /** What versions 2 and 3 cost, where that is not the price of the plain one. */
+    val upgradeCosts: Map<CardType, List<Int>> = mapOf(CardType.AMBUSH to listOf(2, 1), CardType.THREE_DOORS to listOf(2, 1)),
+    /** So many points the opponent is stronger, so many cards begin upgraded. */
+    val upgradeGap: List<Pair<Int, Int>> = listOf(200 to 3, 400 to 6, 600 to 10, 800 to 99),
+    /** By level of the one who is helped: what each of the seven steps of the slider "Help" is worth in points, as measured; empty: not measured yet, and then nothing is told. */
+    val helpWorth: Map<Int, List<Int>> = mapOf(800 to listOf(0, 290, 370, 390, 440, 470, 570), 1200 to listOf(0, 160, 200, 260, 290, 320, 430)),
     /** Resurrect: only this far behind in material. */
     val raiseBehind: Int = 3,
     /** Cards for finding a threat yourself, per game. */
@@ -290,6 +319,8 @@ data class Rules(
     val shieldDie: List<Pair<Int, Int>> = emptyList(),
     /** With the Shield every move that loses this much gets a warning (without: [guardLossPawns]). */
     val shieldLossPawns: Int = 1,
+    /** From this much of the chance to win on: a small mistake (only an upgraded Shield speaks), a mistake (about a pawn in an even game), a big one; after Stockfish looked at so many positions. */
+    val shieldGrades: List<Float> = listOf(0.05f, 0.10f, 0.15f), val shieldNodes: Int = 400_000,
     /** Fire Dragon: up to these numbers 1 = own card, nothing, a random one of the other, one you choose; above it you take it. */
     val dragonRoll: List<Int> = listOf(1, 7, 15, 19),
     /** Who lost a card to the dragon is safe for this many own moves. */
@@ -312,6 +343,8 @@ data class Rules(
     /** d20: up to here is low, above is high, 20 is the top. */
     val d20LowMax: Int = 9,
     val hintEloBonus: Int = 350,
+    /** The same for the cards + and ++ (measured 12-31: clearly better at 1200 and 1600), never above [hintEloMost] unless the first version already is. */
+    val hintEloBonusUp: List<Int> = listOf(600, 900), val hintEloMost: Int = 2600,
     val evalElo: Int = 1900,
     /**
      * "Emotional damage" (0.4): the eval drops this much, the move really loses [guardLossPawns] or allows mate, a better
@@ -342,6 +375,8 @@ data class Rules(
     ),
 ) {
     companion object {
+        /** For whom nothing is known: between the two that were measured. */
+        const val HELP_LEVEL = 1000
         val NO_HELP = Help(ThreatHelp.OFF, cards = false, eval = EvalMode.OFF, guardMax = 0)
 
         private fun help(o: JSONObject?, d: Help): Help = if (o == null) d else Help(
@@ -353,6 +388,8 @@ data class Rules(
 
         private fun cards(a: org.json.JSONArray?, d: List<CardType>) = a?.let { (0 until it.length()).mapNotNull { i -> CardType.entries.firstOrNull { c -> c.id == it.optString(i) } } } ?: d
 
+        /** Versions 2 and 3 per card. */
+        private fun steps(o: JSONObject?, d: Map<CardType, List<Int>>) = if (o == null) d else CardType.entries.mapNotNull { c -> (if (o.has(c.id)) ints(o.optJSONArray(c.id), listOf(0, 0)) else d[c])?.let { c to it } }.toMap()
         private fun ints(a: org.json.JSONArray?, d: List<Int>) = a?.let { (0 until it.length()).map { i -> it.optInt(i) } }?.takeIf { it.size == d.size } ?: d
 
         fun parse(text: String?): Rules {
@@ -369,6 +406,9 @@ data class Rules(
                 alliesLots = help(al?.optJSONObject("lots"), d.alliesLots),
                 battleHelp = help(bt?.optJSONObject("help"), d.battleHelp), battleBotHelp = help(bt?.optJSONObject("maiaLow"), d.battleBotHelp), battleBotLowElo = bt?.optInt("maiaLowElo", d.battleBotLowElo) ?: d.battleBotLowElo,
                 armourNeed = bt?.optInt("armourNeed", d.armourNeed) ?: d.armourNeed, armourTurns = bt?.optInt("armourTurns", d.armourTurns) ?: d.armourTurns,
+                upgrades = steps(o.optJSONObject("upgrades"), d.upgrades), upgradeCosts = steps(o.optJSONObject("upgradeCosts"), d.upgradeCosts),
+                helpWorth = o.optJSONObject("helpWorth")?.let { h -> h.keys().asSequence().associate { k -> k.toInt() to h.getJSONArray(k).let { a -> (0 until a.length()).map(a::getInt) } }.filterValues { it.size == Helping.MOST + 1 } } ?: d.helpWorth,
+                upgradeGap = o.optJSONArray("upgradeGap")?.let { a -> (0 until a.length()).mapNotNull { i -> a.optJSONArray(i)?.let { it.optInt(0) to it.optInt(1) } }.sortedBy { it.first } } ?: d.upgradeGap,
                 chestGems = o.optInt("chestGems", d.chestGems), effectsMax = bt?.optInt("effectsMax", d.effectsMax) ?: d.effectsMax, raiseBehind = bt?.optInt("raiseBehind", d.raiseBehind) ?: d.raiseBehind,
                 guardNeedsSafeMove = o.optBoolean("guardNeedsSafeMove", d.guardNeedsSafeMove),
                 guardFloor = o.optInt("guardFloor", d.guardFloor), guardCeil = o.optInt("guardCeil", d.guardCeil),
@@ -391,13 +431,14 @@ data class Rules(
                 missionMoves = o.optInt("missionMoves", d.missionMoves),
                 guardMaxPerGame = o.optInt("guardMaxPerGame", d.guardMaxPerGame),
                 guardLossPawns = o.optInt("guardLossPawns", d.guardLossPawns),
-                foxTurnsMin = o.optInt("foxTurnsMin", d.foxTurnsMin), shieldTurns = o.optInt("shieldTurns", d.shieldTurns), shieldDie = o.optJSONArray("shieldDie")?.let { a -> (0 until a.length()).map { i -> a.getJSONArray(i).let { it.getInt(0) to it.getInt(1) } } } ?: d.shieldDie, marchTurns = o.optInt("marchTurns", d.marchTurns), payTurns = o.optInt("payTurns", d.payTurns), shieldLossPawns = o.optInt("shieldLossPawns", d.shieldLossPawns),
+                foxTurnsMin = o.optInt("foxTurnsMin", d.foxTurnsMin), shieldTurns = o.optInt("shieldTurns", d.shieldTurns), shieldGrades = o.optJSONArray("shieldGrades")?.let { a -> (0 until a.length()).map { i -> a.getDouble(i).toFloat() } } ?: d.shieldGrades, shieldNodes = o.optInt("shieldNodes", d.shieldNodes), shieldDie = o.optJSONArray("shieldDie")?.let { a -> (0 until a.length()).map { i -> a.getJSONArray(i).let { it.getInt(0) to it.getInt(1) } } } ?: d.shieldDie, marchTurns = o.optInt("marchTurns", d.marchTurns), payTurns = o.optInt("payTurns", d.payTurns), shieldLossPawns = o.optInt("shieldLossPawns", d.shieldLossPawns),
                 dragonRoll = ints(o.optJSONArray("dragonRoll"), d.dragonRoll), dragonRest = o.optInt("dragonRest", d.dragonRest), seldom = o.optInt("seldom", d.seldom), sleepSeconds = o.optInt("sleepSeconds", d.sleepSeconds), drowseSeconds = o.optInt("drowseSeconds", d.drowseSeconds), readSeconds = o.optInt("readSeconds", d.readSeconds), readDim = o.optDouble("readDim", d.readDim), hourglassRoll = ints(o.optJSONArray("hourglassRoll"), d.hourglassRoll),
                 lootMax = o.optInt("lootMax", d.lootMax), lootGainPawns = o.optInt("lootGainPawns", d.lootGainPawns),
                 evalAliveMin = o.optDouble("evalAliveMin", d.evalAliveMin), evalBannerMax = o.optInt("evalBannerMax", d.evalBannerMax),
                 evalBannerGap = o.optInt("evalBannerGap", d.evalBannerGap), evalFreshMs = o.optInt("evalFreshMs", d.evalFreshMs),
                 d20LowMax = o.optInt("d20LowMax", d.d20LowMax),
-                hintEloBonus = o.optInt("hintEloBonus", d.hintEloBonus),
+                hintEloBonus = o.optInt("hintEloBonus", d.hintEloBonus), hintEloMost = o.optInt("hintEloMost", d.hintEloMost),
+                hintEloBonusUp = o.optJSONArray("hintEloBonusUp")?.let { a -> (0 until a.length()).map(a::optInt) } ?: d.hintEloBonusUp,
                 evalElo = o.optInt("evalElo", d.evalElo),
                 evalDropPawns = o.optDouble("evalDropPawns", d.evalDropPawns),
                 evalRisePawns = o.optDouble("evalRisePawns", d.evalRisePawns),
@@ -443,6 +484,8 @@ data class Rules(
     /** The cards that can come in this kind of game. */
     /** Payday: gems for a taken piece, as what it is when it is taken. */
     fun payFor(piece: Char) = when (piece.lowercaseChar()) { 'p' -> 1; 'n', 'b' -> 2; else -> 3 }
+    /** How strong the hints of a card are for a player of [elo]; [version] 1 to 3. */
+    fun hintElo(elo: Int, version: Int): Int = maxOf(elo + hintEloBonus, hintEloMin).let { base -> maxOf(base, hintEloBonusUp.getOrNull(version - 2)?.let { minOf(elo + it, hintEloMost) } ?: base) }
     fun deck(battle: Boolean, clock: Boolean, /** Two people: no card that has to know the next move. */ people: Boolean = false) = CardType.entries.filter { (if (it == CardType.FIRE_DRAGON) battle else it.battle == battle) && !(people && it.botOnly) && (clock || !it.clockOnly) && (cardWeights[it] ?: 0) > 0 }
     /** The kinds of game a player can choose, in the order of the screen. */
     val modes get() = listOf(Mode.ALLIES, Mode.CLASSIC) + if (battleShown) listOf(Mode.BATTLE) else emptyList()
@@ -459,6 +502,38 @@ data class Rules(
     fun raisePrice(p: Char) = "pnbrq".indexOf(p.lowercaseChar()) + 1
     fun allies(a: Amount) = if (a == Amount.ON) alliesLots else NewGame.NONE
     fun cost(card: CardType) = cardCosts[card] ?: card.rarity.cost
+    fun cost(card: CardType, version: Int) = if (version < 2) cost(card) else upgradeCosts[card]?.getOrNull(version - 2) ?: cost(card)
+    /** There are stronger versions of [card]. */
+    fun upgrades(card: CardType) = card in upgrades
+    /** Every card of Card Chess that has stronger versions. */
+    fun upgradable(clock: Boolean) = deck(false, clock).filter(::upgrades)
+    /** How many cards begin upgraded against somebody [gap] points stronger. */
+    fun gapCards(gap: Int, clock: Boolean) = (upgradeGap.lastOrNull { gap >= it.first }?.second ?: 0).coerceAtMost(upgradable(clock).size)
+    /** Which: those of [chosen] first, and when that is not enough the ones that come most often. */
+    private fun upgradesOf(n: Int, chosen: List<CardType>, clock: Boolean) = upgradable(clock).let { all -> (chosen.filter { it in all } + all.sortedByDescending { cardWeights[it] ?: 0 }).distinct().take(n) }
+    /** How many cards step [step] of the slider "Help" upgrades. */
+    fun helpCount(step: Int, clock: Boolean): Int = upgradable(clock).size.let { all -> if (step < Helping.SOME) 0 else if (step >= Helping.ALL) all else (upgradeGap.getOrNull(step - Helping.SOME)?.second ?: all).coerceAtMost(all) }
+    /** The cards of that step with their versions, as [Hand.save] writes them. */
+    fun helpCards(step: Int, clock: Boolean, chosen: List<CardType>): String = Hand.save(upgradesOf(helpCount(step, clock), chosen, clock).associateWith { if (step == Helping.MOST) 3 else 2 })
+    /** What a step is worth in points to somebody of [level]: measured ([helpWorth], between two levels in proportion), until then the difference it is meant for. */
+    fun helpWorth(step: Int, level: Int = HELP_LEVEL): Int { val m = helpWorth.toSortedMap()
+        if (m.isNotEmpty()) { val lo = m.keys.lastOrNull { it <= level } ?: m.firstKey(); val hi = m.keys.firstOrNull { it >= level } ?: m.lastKey(); val a = m.getValue(lo)[step]; val b = m.getValue(hi)[step]
+            return if (lo == hi) a else a + (b - a) * (level - lo) / (hi - lo) }
+        return if (step < Helping.SOME) 0 else upgradeGap.map { it.first }.let { g -> if (step <= Helping.ALL) g.getOrNull(step - Helping.SOME) ?: g.lastOrNull() ?: 0 else (g.lastOrNull() ?: 0) + (if (g.size > 1) g.last() - g[g.size - 2] else 0) } }
+    /** What the numbers of a kind of game say for somebody of [level]: in Card Chess against the computer his cards are in them. */
+    fun withCards(level: Int, kind: Mode) = if (kind == Mode.ALLIES) level + helpWorth(Helping.CARDS, level) else level
+    /** The level that makes [number] together with plain cards: a number from Card Chess against the computer has them in it. */
+    fun withoutCards(number: Int): Int { var l = number; repeat(12) { l = number - helpWorth(Helping.CARDS, l) }; return l }
+    /** The step that comes closest to making a difference of [gap] points even for somebody of [level]. */
+    fun advised(gap: Int, clock: Boolean, level: Int = HELP_LEVEL): Int = if (helpWorth.isNotEmpty()) (Helping.NONE..Helping.MOST).minByOrNull { kotlin.math.abs(helpWorth(it, level) - gap) }!!
+        else if (gapCards(gap, clock) == 0) Helping.NONE else (upgradeGap.indexOfLast { gap >= it.first } + Helping.SOME).coerceAtMost(Helping.ALL)
+    /** No help closes this difference: more than 100 points stay. Known only once it was measured. */
+    fun tooFar(gap: Int, level: Int): Boolean = helpWorth.isNotEmpty() && gap - helpWorth(Helping.MOST, level) > 100
+    /** The number that grows with the [version] of [card] ([upgrades]). */
+    fun power(card: CardType, version: Int): Int = if (version >= 2) upgrades[card]?.getOrNull(version - 2) ?: power(card, 1) else when (card) {
+        CardType.MARCHING_ORDERS -> marchTurns; CardType.PAYDAY -> payTurns; CardType.TREASURE_CHEST -> chestGems; CardType.THREE_DOORS -> 0; else -> 1 }
+    /** So many dice; the highest counts. */
+    fun dice(card: CardType, version: Int) = if (card == CardType.ADVISOR || card == CardType.SHIELD || card == CardType.DOUBLE_OR_NOTHING || card == CardType.HOURGLASS) power(card, version) else 1
 
     fun learnerStrongSide(setup: GameSetup): Boolean? =
         if (!setup.tutored) null
