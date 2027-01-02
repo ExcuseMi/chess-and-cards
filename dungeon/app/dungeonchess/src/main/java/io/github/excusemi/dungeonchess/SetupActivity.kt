@@ -59,7 +59,8 @@ class SetupActivity : AppCompatActivity() {
     /** Opened from the menu of a running game: the same pages, from Settings, without starting another game. */
     private val inGame by lazy { intent.getBooleanExtra("in_game", false) }
     /** Opened from Look back: the same pages to choose who plays on from there. Nothing of it is remembered for the next new game. */
-    private val from by lazy { PlayOn.parse(intent.getStringExtra(PLAY_ON)) }
+    private val from: PlayOn? get() = fromNow ?: PlayOn.parse(intent.getStringExtra(PLAY_ON)).also { fromNow = it }
+    private var fromNow: PlayOn? = null
     private fun loaded() = if (from == null) NewGame.load(this) else Players.load(this).resolve(ng)
     /** The questions one after another, from PLAY; else the overview is open and one of them is asked again. */
     private var asking = false
@@ -690,7 +691,7 @@ class SetupActivity : AppCompatActivity() {
 
         // Good first moves shown or not, for this kind of game (owner, 12-30: chosen with the game, not in the options).
         if (!ng.battle && !inGame) { val fr = panel(100, "start_row"); label(fr, getString(R.string.start_row), 170)
-            at(fr, ChoiceRow(this, listOf(getString(R.string.start_normal), getString(R.string.freestyle)), if (ng.freestyle) 1 else 0, 30f, listOf("start_normal", "start_freestyle")) { i -> choose(ng.copy(freestyle = i == 1)) }, 192, 8, 476, 86) }
+            at(fr, ChoiceRow(this, listOf(getString(R.string.start_normal), getString(R.string.freestyle), getString(R.string.start_own)), if (ng.freestyle) 1 else 0, 30f, listOf("start_normal", "start_freestyle", "start_own"), byWord = true) { i -> choose(if (i == 2) ng else ng.copy(freestyle = i == 1)); if (i == 2) PositionActivity.open(this) }, 192, 8, 476, 86) }
         // Openings belong to the normal start.
         if (!ng.battle && !ng.freestyle) {
             val sp = getSharedPreferences("settings", MODE_PRIVATE); val br = panel(100, "openings_row"); label(br, getString(R.string.book_short), 170)
@@ -770,7 +771,11 @@ class SetupActivity : AppCompatActivity() {
             at(host, Picture(this, "ic_next", 0.62f), 630, y + 56, 50, 50) }
         y += 174
         val said = listOfNotNull(getString(R.string.play_on_counts), p.missing?.let { s("play_on_new_$it") }).joinToString("\n")
-        at(host, text(if (p.missing == null) 32 else 27, bold = true).apply { text = said; gravity = Gravity.CENTER; background = PanelDrawable(); setPadding(U.ipx(20), 0, U.ipx(20), 0); contentDescription = "play_on_note" }, 20, y, 680, 104)
+        if (p.own) { val fr = FrameLayout(this).apply { background = PanelDrawable(); contentDescription = "play_on_cards" }; at(host, fr, 20, y, 680, 104)
+            at(fr, text(30, bold = true).apply { text = getString(R.string.position_cards); gravity = Gravity.CENTER_VERTICAL }, 24, 0, 200, 104)
+            at(fr, ChoiceRow(this, listOf(getString(R.string.off), getString(R.string.on)), if (ng.mode == Mode.ALLIES) 1 else 0, 30f, listOf("cards_off", "cards_on")) { i -> val m = if (i == 1) Mode.ALLIES else Mode.CLASSIC
+                fromNow = PlayOn.own(p, ng, m, rules).also { intent.putExtra(PLAY_ON, it.json().toString()) }; choose(ng.with(m)) }, 244, 9, 424, 86) }
+        else at(host, text(if (p.missing == null) 32 else 27, bold = true).apply { text = said; gravity = Gravity.CENTER; background = PanelDrawable(); setPadding(U.ipx(20), 0, U.ipx(20), 0); contentDescription = "play_on_note" }, 20, y, 680, 104)
         at(host, Key(this, Key.Kind.GOLD, getString(R.string.start_game), labelSize = 80f).apply { contentDescription = "start"; setOnClickListener { playOn(p) } }, 20, low?.let { it - 170 } ?: 1706, 680, if (low == null) 180 else 154)
     }
     /** A game that waits is never thrown away without asking: the new one takes its place at the first move. */

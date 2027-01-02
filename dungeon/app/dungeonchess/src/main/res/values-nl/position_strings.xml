@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_own">Eigen</string>
+    <string name="position_title">Jouw stelling</string>
+    <string name="position_try">Analyse</string>
+    <string name="position_analyse">Analyseren</string>
+    <string name="position_turn">Aan zet</string>
+    <string name="position_empty">Leeg bord</string>
+    <string name="position_start">Beginstelling</string>
+    <string name="position_take">Stukken van het bord overnemen</string>
+    <string name="position_drag">Verzet de stukken, of kies er hierboven een. Sleep een stuk van het bord om het weg te halen.</string>
+    <string name="position_put">Tik op de velden waar het komt.</string>
+    <string name="position_no_white">De witte koning ontbreekt.</string>
+    <string name="position_no_black">De zwarte koning ontbreekt.</string>
+    <string name="position_pawn">Een pion kan niet op de eerste of de laatste rij staan.</string>
+    <string name="position_check_black">Zwart staat schaak, dus Zwart is aan zet.</string>
+    <string name="position_check_white">Wit staat schaak, dus Wit is aan zet.</string>
+    <string name="position_over">In deze stelling is het spel al afgelopen.</string>
+    <string name="position_reading">Het bord wordt gelezen…</string>
+    <string name="position_no_board">Het bord is niet gevonden.</string>
+    <string name="position_cards">Kaarten</string>
+    <string name="position_best">Toon de beste zet</string>
+    <string name="try_white">Wit is aan zet</string>
+    <string name="try_black">Zwart is aan zet</string>
+    <string name="try_wait">Even denken…</string>
+    <string name="try_none">Dit kan nu niet beoordeeld worden.</string>
+    <string name="try_mate">Schaakmat</string>
+    <string name="try_draw">Gelijkspel</string>
+    <string name="try_best_is">Het beste: %1$s</string>
+    <string name="try_even">Ongeveer gelijk</string>
+    <string name="try_white_better">Wit staat beter</string>
+    <string name="try_white_wins">Wit staat gewonnen</string>
+    <string name="try_black_better">Zwart staat beter</string>
+    <string name="try_black_wins">Zwart staat gewonnen</string>
+</resources>

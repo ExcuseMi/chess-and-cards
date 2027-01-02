@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_own">Your own</string>
+    <string name="position_title">Your position</string>
+    <string name="position_try">Analyse</string>
+    <string name="position_analyse">Analyse</string>
+    <string name="position_turn">To move</string>
+    <string name="position_empty">Empty board</string>
+    <string name="position_start">Start position</string>
+    <string name="position_take">Take over the pieces from the board</string>
+    <string name="position_drag">Move the pieces, or choose one above. Drag a piece off the board to remove it.</string>
+    <string name="position_put">Tap the squares where it goes.</string>
+    <string name="position_no_white">The white king is missing.</string>
+    <string name="position_no_black">The black king is missing.</string>
+    <string name="position_pawn">A pawn cannot stand on the first or the last row.</string>
+    <string name="position_check_black">Black is in check, so Black has to move.</string>
+    <string name="position_check_white">White is in check, so White has to move.</string>
+    <string name="position_over">In this position the game is already over.</string>
+    <string name="position_reading">Reading the board…</string>
+    <string name="position_no_board">The board was not found.</string>
+    <string name="position_cards">Cards</string>
+    <string name="position_best">Show the best move</string>
+    <string name="try_white">White to move</string>
+    <string name="try_black">Black to move</string>
+    <string name="try_wait">Thinking…</string>
+    <string name="try_none">This cannot be judged now.</string>
+    <string name="try_mate">Checkmate</string>
+    <string name="try_draw">A draw</string>
+    <string name="try_best_is">Best: %1$s</string>
+    <string name="try_even">About equal</string>
+    <string name="try_white_better">White is better</string>
+    <string name="try_white_wins">White is winning</string>
+    <string name="try_black_better">Black is better</string>
+    <string name="try_black_wins">Black is winning</string>
+</resources>

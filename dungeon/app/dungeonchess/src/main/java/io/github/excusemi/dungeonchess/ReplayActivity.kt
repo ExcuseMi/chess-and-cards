@@ -48,7 +48,7 @@ class ReplayActivity : AppCompatActivity(), Look.Broad {
     private lateinit var board: BoardView; private lateinit var line: GameLine; private lateinit var story: android.widget.TextView
     private lateinit var move: MoveLineView; private lateinit var note: android.widget.TextView; private lateinit var plate: FaultPlate; private lateinit var count: android.widget.TextView
     private lateinit var back: Key; private lateinit var play: Key; private lateinit var next: Key; private lateinit var before1: Key; private lateinit var after1: Key; private lateinit var which: Engraved
-    private lateinit var setUp: Key; private lateinit var onward: Key; private var leaving = false; private lateinit var guide: SetPiecesView; private lateinit var guideBox: FrameLayout
+    private lateinit var setUp: Key; private lateinit var onward: Key; private lateinit var tryOut: Key; private var leaving = false; private lateinit var guide: SetPiecesView; private lateinit var guideBox: FrameLayout
     /** Whose page it is, the others' mistakes too ([BOTH], kept), and whether somebody went anywhere yet. */
     private var me = PieceColor.WHITE; private var both = false; private var moved = false
 
@@ -129,7 +129,8 @@ class ReplayActivity : AppCompatActivity(), Look.Broad {
         if (game == null || list != null) return; val step = help.step; val now = listOf(help.now, step?.key, step?.left, boardUp); if (now == helpWas) return; helpWas = now
         setUp.visibility = if (boardUp) View.VISIBLE else View.INVISIBLE; setUp.held = help.on; setUp.label = getString(if (help.on) R.string.replay_board_stop else R.string.replay_board); setUp.invalidate()
         // Two keys beside each other; without a board one.
-        (onward.layoutParams as FrameLayout.LayoutParams).let { if (broad) return@let; val w = U.ipx(if (boardUp) 335 else 680); if (it.width != w) { it.width = w; it.leftMargin = U.ipx(if (boardUp) 365 else 20); onward.layoutParams = it } }
+        (onward.layoutParams as FrameLayout.LayoutParams).let { if (broad) return@let; val n = if (boardUp) 3 else 2; val w = (690 - 10 * n) / n; if (it.width != U.ipx(w)) { it.width = U.ipx(w); it.leftMargin = U.ipx(20 + (n - 2) * (w + 10)); onward.layoutParams = it
+            (tryOut.layoutParams as FrameLayout.LayoutParams).let { l -> l.width = U.ipx(w); l.leftMargin = U.ipx(20 + (n - 1) * (w + 10)); tryOut.layoutParams = l }; (setUp.layoutParams as FrameLayout.LayoutParams).let { l -> l.width = U.ipx(w); setUp.layoutParams = l } } }
         guideBox.visibility = if (step == null) View.GONE else View.VISIBLE; step?.let(guide::show)
     }
     /** From the position in sight, at a mistake the one before it. */
@@ -225,7 +226,7 @@ class ReplayActivity : AppCompatActivity(), Look.Broad {
         put(title, SIDE, 14, 372, 64); put(which, SIDE, 88, 372, 72)
         for ((k, x) in listOf(before1 to SIDE, after1 to SIDE + 192)) { put(k, x, 168, 180, 84); put(k.tag as? View, x, 168, 180, 80) }
         for ((i, k) in listOf(back, play, next).withIndex()) put(k, SIDE + i * 127, 268, 118, 104)
-        put(setUp, SIDE, 392, 372, 92); put(onward, SIDE, 494, 372, 92); put(share, SIDE, 596, 372, 92)
+        put(setUp, SIDE, 392, 372, 92); put(onward, SIDE, 494, 372, 92); put(share, SIDE, 596, 180, 92); put(tryOut, SIDE + 192, 596, 180, 92)
     }
     private fun lost() = put(words(34).apply { text = getString(R.string.replay_lost); background = PanelDrawable(); contentDescription = "replay_lost" }, 40, 600, 640, 180)
 
@@ -268,6 +269,7 @@ class ReplayActivity : AppCompatActivity(), Look.Broad {
         put(back, 20, y4, 216, keyHigh); put(play, 252, y4, 216, keyHigh); put(next, 484, y4, 216, keyHigh)
         setUp = Key(this, Key.Kind.SLATE, getString(R.string.replay_board), labelSize = 38f).apply { plain = true; contentDescription = "replay_set_up"; setOnClickListener { moved = true; playing(false); if (help.on) help.stop() else { if (better != null) go(at); help.help(r.positions[shownAt].fen, SystemClock.uptimeMillis()) }; helping() } }; put(setUp, 20, y4 + keyHigh + if (low == null) 10 else 8, 335, if (low == null) 100 else 92)
         onward = Key(this, Key.Kind.SLATE, getString(R.string.play_on), labelSize = 38f).apply { plain = true; contentDescription = "play_on"; visibility = if (r.setup.battle) View.GONE else View.VISIBLE; setOnClickListener { playOn(r, dir) } }; put(onward, 20, y4 + keyHigh + if (low == null) 10 else 8, 680, if (low == null) 100 else 92)
+        tryOut = Key(this, Key.Kind.SLATE, getString(R.string.position_analyse), labelSize = 38f).apply { plain = true; contentDescription = "replay_try"; visibility = onward.visibility; setOnClickListener { playing(false); PositionActivity.from(this@ReplayActivity, r.positions[shownAt].fen, me == PieceColor.BLACK) } }; put(tryOut, 365, y4 + keyHigh + if (low == null) 10 else 8, 335, if (low == null) 100 else 92)
         if (GameShare.can(r)) put(Key(this, Key.Kind.SLATE, getString(R.string.log_share), labelSize = 32f).apply { plain = true; contentDescription = "replay_share"; setOnClickListener { playing(false); sharing(r) } }.also { share = it }, 566, 26, 134, 80)
         if (broad) spread(top, said)
         list?.let { single(it, r, top, said) }
@@ -288,7 +290,7 @@ class ReplayActivity : AppCompatActivity(), Look.Broad {
     }
     /** What a whole game needs is away; what is left moves up. */
     private fun single(l: List<String>, r: Replay, top: FrameLayout, said: FrameLayout) {
-        for (v in listOf(line, back, play, next, setUp, onward, before1, after1, before1.tag as View, after1.tag as View, share, guideBox, which)) (v?.parent as? FrameLayout)?.removeView(v)
+        for (v in listOf(line, back, play, next, setUp, onward, tryOut, before1, after1, before1.tag as View, after1.tag as View, share, guideBox, which)) (v?.parent as? FrameLayout)?.removeView(v)
         for (i in 0 until top.childCount) top.getChildAt(i).let { if (it !== story && it !== count) it.visibility = View.GONE }
         story.text = getString(R.string.mistakes_against, r.setupAt(at).nameOf(this, me != PieceColor.WHITE)); count.text = getString(R.string.mistakes_place, place + 1, l.size) + " \u00B7 " + getString(R.string.mistakes_move, r.number(at))
         further = Key(this, Key.Kind.SLATE, labelSize = 38f).apply { plain = true; label = getString(if (more) R.string.ask_next else R.string.done); contentDescription = "mistake_further"; visibility = View.GONE; setOnClickListener { following() } }
@@ -345,7 +347,7 @@ class ReplayActivity : AppCompatActivity(), Look.Broad {
         looking = false; answer = null; ask = if (before && open(at)) r.second(at) else null; finger = ask?.let { TryHand(it.before) }; board.fingers = if (ask == null) null else touch
         help.shown(r.positions[shownAt].fen, if (shownAt == was + 1 && !playing) r.moves[was] else null)
         board.show(r.positions[shownAt].fen, me == PieceColor.BLACK, listOfNotNull(m?.let { Triple(it.from, it.to, if (better != null) Meaning.DANGER.led else Status.LAST_MOVE.color) }, better?.takeIf { before && ask == null }?.let { Triple(it.from, it.to, Meaning.GOOD.led) }, if (ask == null) null else r.told[at]?.harm?.answer?.let { Triple(it.from, it.to, Meaning.HIS_MOVE.led) }))
-        asked(); onward.off = !PlayOn.can(r, shownAt); back.off = at == 0; next.off = at == r.last && !before; line.at = at; line.invalidate(); say(); helping()
+        asked(); onward.off = !PlayOn.can(r, shownAt); tryOut.off = r.positions[shownAt].legalMoves.isEmpty(); back.off = at == 0; next.off = at == r.last && !before; line.at = at; line.invalidate(); say(); helping()
     }
     /** The words and the moves on the plate. */
     private fun say() {

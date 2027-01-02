@@ -25,9 +25,9 @@ android {
         targetSdk = 35
         // -Pdc.test=99: the same app as a newer version, for testing the update (debug builds, dungeon/tools/update-test).
         val test = providers.gradleProperty("dc.test").orNull?.toInt()
-        versionCode = test ?: 55
+        versionCode = test ?: 56
         // -Pdc.name=0.15.21-test1: a version to try, with the number of the one that is out, so the next real one goes over it.
-        versionName = providers.gradleProperty("dc.name").orNull ?: if (test == null) "0.15.28" else "0.15.16-test$test"
+        versionName = providers.gradleProperty("dc.name").orNull ?: if (test == null) "0.15.29" else "0.15.16-test$test"
         buildConfigField("String", "EVO_KEY", "\"$serverKey\"")
         // -Pdc.trial=http://host:port/folder/: a version to try also looks there for the next one. Never in a release.
         buildConfigField("String", "TRIAL", "\"${trial.orEmpty()}\"")

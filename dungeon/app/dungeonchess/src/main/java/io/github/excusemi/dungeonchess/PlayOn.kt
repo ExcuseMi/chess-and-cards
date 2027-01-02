@@ -9,7 +9,7 @@ import java.io.File
  * Playing on from a moment of a recorded game (REPLAY.md, point 4): the position [fen] after [plies] half moves and what was kept of that moment
  * ([DungeonGame.saveState]; null: nothing). It only reads the old game. [me]: the side of the player whose page it was; he is player 1 in the choices.
  */
-class PlayOn(val old: GameSetup, val fen: String, val plies: Int, val state: JSONObject?, val me: PieceColor) {
+class PlayOn(val old: GameSetup, val fen: String, val plies: Int, val state: JSONObject?, val me: PieceColor, /** Put up by himself, not from a game. */ val own: Boolean = false) {
     private fun was(c: PieceColor) = old[c == PieceColor.WHITE]
     private fun person(c: PieceColor) = was(c).kind == PlayerKind.HUMAN
 
@@ -73,12 +73,16 @@ class PlayOn(val old: GameSetup, val fen: String, val plies: Int, val state: JSO
     }
 
     /** What has to begin anew because the recording does not have it, as the end of a string name; null: it has everything. */
-    val missing: String? get() { if (state != null) return null; val cards = old.mode == Mode.ALLIES; return if (cards && old.clock) "both" else if (cards) "cards" else if (old.clock) "clock" else null }
+    val missing: String? get() { if (state != null || own) return null; val cards = old.mode == Mode.ALLIES; return if (cards && old.clock) "both" else if (cards) "cards" else if (old.clock) "clock" else null }
 
-    fun json(): JSONObject = JSONObject().put("setup", old.toJson()).put("fen", fen).put("plies", plies).put("me", me.name).apply { state?.let { put("state", it) } }
+    fun json(): JSONObject = JSONObject().put("setup", old.toJson()).put("fen", fen).put("plies", plies).put("me", me.name).put("own", own).apply { state?.let { put("state", it) } }
 
     companion object {
-        fun parse(text: String?): PlayOn? = runCatching { val o = JSONObject(text!!); PlayOn(GameSetup.parse(o.getJSONObject("setup").toString()), o.getString("fen"), o.getInt("plies"), o.optJSONObject("state"), PieceColor.valueOf(o.getString("me"))) }.getOrNull()
+        fun parse(text: String?): PlayOn? = runCatching { val o = JSONObject(text!!); PlayOn(GameSetup.parse(o.getJSONObject("setup").toString()), o.getString("fen"), o.getInt("plies"), o.optJSONObject("state"), PieceColor.valueOf(o.getString("me")), o.optBoolean("own")) }.getOrNull()
+        /** A position of his own: with the opponent and the kind of game he chose last; he plays the side [me]. */
+        fun own(fen: String, me: PieceColor, n: NewGame, rules: Rules): PlayOn = PlayOn(n.offered(rules).let { if (it.battle) it.with(Mode.ALLIES) else it }.copy(freestyle = false, two = false, side = if (me == PieceColor.WHITE) Side.WHITE else Side.BLACK).build(rules), fen, 0, null, me, own = true)
+        /** The same position with cards or without. */
+        fun own(p: PlayOn, n: NewGame, m: Mode, rules: Rules): PlayOn = PlayOn(n.with(m).copy(side = if (p.me == PieceColor.WHITE) Side.WHITE else Side.BLACK, two = false).build(rules), p.fen, 0, null, p.me, own = true)
 
         /** Position [n] of [r] can be played on: a game with chess rules only, and not over there. */
         fun can(r: Replay, n: Int): Boolean = !r.setup.battle && r.positions.getOrNull(n)?.let { p -> p.legalMoves.isNotEmpty() && (n < r.last || r.reason !in OVER) } == true
