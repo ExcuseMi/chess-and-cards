@@ -1,10 +1,10 @@
 {
-  "versionCode": 52,
-  "versionName": "0.15.25",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.25/chess-and-cards-0.15.25.apk",
-  "sha256": "da472c9e0e0042e862db8d0f2c26801ebcdd91b7916702568ac3b22fdbd9f9f8",
+  "versionCode": 53,
+  "versionName": "0.15.26",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.26/chess-and-cards-0.15.26.apk",
+  "sha256": "3b1e77b29b4487762be254ff3e50dd71a80463525348bba7cbf59ab6f2efb50d",
   "notes": {
-    "en": "Puzzles: 55,000 from real games, with your own level. A swipe no longer leaves a game.",
-    "nl": "Puzzels: 55.000 uit echte spellen, met je eigen niveau. Vegen sluit geen spel meer af."
+    "en": "After a game your mistakes tell you what they did, with the best answer in blue.",
+    "nl": "Na een spel vertellen je fouten wat ze deden, met het beste antwoord in blauw."
   }
 }
