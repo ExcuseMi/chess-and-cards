@@ -240,12 +240,13 @@ class SetupActivity : AppCompatActivity() {
         show(page)
     }
 
+    private val swipe by lazy { BackSwipe(U.px(70), U.px(150)) { sheets.back() } }
     private lateinit var sparks: io.github.excusemi.dungeonchess.fx.fire.Sparks
     /** Only on the main page, with nothing over it, and not where there is something to tap. */
     override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean {
         if (::sparks.isInitialized) { val o = IntArray(2); sparks.getLocationInWindow(o); val m = android.view.MotionEvent.obtain(e); m.offsetLocation(-o[0].toFloat(), -o[1].toFloat())
             sparks.touch(m, page == Page.HOME && !inGame && !sheets.open && !taps(content, e.x.toInt(), e.y.toInt())); m.recycle() }
-        return super.dispatchTouchEvent(e)
+        return swipe.touch(e, { ::sheets.isInitialized && (inGame || sheets.open || backOf(page) != null) }) { super.dispatchTouchEvent(it) }
     }
     private fun taps(v: View, x: Int, y: Int): Boolean { val r = android.graphics.Rect(); if (v.visibility != View.VISIBLE || !v.getGlobalVisibleRect(r) || !r.contains(x, y)) return false
         return v.isClickable || v is android.view.ViewGroup && (0 until v.childCount).any { taps(v.getChildAt(it), x, y) } }

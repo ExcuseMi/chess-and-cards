@@ -49,7 +49,7 @@ class HelpRow(context: Context, private val rules: Rules, private val clock: Boo
         line.addView(kitText(context, U.px(30), U.BONE, true).apply { text = words; gravity = if (pick) Gravity.CENTER_VERTICAL else Gravity.CENTER; maxLines = 4; contentDescription = "help_line"
             if (android.os.Build.VERSION.SDK_INT >= 23) breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED
             setAutoSizeTextTypeUniformWithConfiguration(U.ipx(24), U.ipx(30), 1, android.util.TypedValue.COMPLEX_UNIT_PX) }, LayoutParams(if (pick) U.ipx(652 - PICK - 22) else -1, -1).apply { if (pick) leftMargin = U.ipx(10) })
-        if (pick) line.addView(Key(context, Key.Kind.SLATE, context.getString(R.string.slider_pick), labelSize = 30f).apply { leftAligned = true; rightIcon = "next"; contentDescription = "help_which"; setOnClickListener { which?.invoke() } }, LayoutParams(U.ipx(PICK), U.ipx(92), Gravity.END or Gravity.CENTER_VERTICAL))
+        if (pick) line.addView(Key(context, Key.Kind.SLATE, context.getString(R.string.slider_pick), labelSize = 30f).apply { leftAligned = true; plain = true; rightIcon = "next"; contentDescription = "help_which"; setOnClickListener { which?.invoke() } }, LayoutParams(U.ipx(PICK), U.ipx(92), Gravity.END or Gravity.CENTER_VERTICAL))
     }
     private fun View.stateDescription(s: String) { if (android.os.Build.VERSION.SDK_INT >= 30) stateDescription = s }
 
