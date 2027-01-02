@@ -13,4 +13,15 @@ class BackSwipeTest {
         assertEquals("the start page", 0, go(10f, 500f, 300f, 500f, may = false)); assertEquals("a tap", 0, go(40f, 60f, 42f, 61f))
     }
     @Test fun draggedBackItDoesNothing() { backs = 0; s.down(10f, 500f, true); s.move(200f, 500f); s.move(30f, 500f); assertTrue(s.up(30f)); assertEquals(0, backs) }
+    /** Android's own swipe does nothing in a chess game with nothing open; the key on the table is the way out (owner, 2027-01-02). */
+    @Test fun neverOutOfAGame() {
+        val code = java.io.File("src/main/java/io/github/excusemi/dungeonchess/GameActivity.kt").readText()
+        assertEquals(1, Regex("Sheets\\(this, swiped = \\{}\\) \\{ leave\\(humanSide\\(\\)\\) }").findAll(code).count()); assertFalse("onBackPressedDispatcher" in code); assertFalse("BackSwipe" in code)
+    }
+
+    /** The drawn board never asks for its pieces, and its last game is no choice in the opening book. */
+    @Test fun nothingToSetUpOnTheScreen() {
+        val code = java.io.File("src/main/java/io/github/excusemi/dungeonchess/SetupActivity.kt").readText()
+        assertTrue("if (inGame || board is TouchBoard) return" in code); assertTrue("boardUp && board !is TouchBoard && !ng.freestyle" in code)
+    }
 }

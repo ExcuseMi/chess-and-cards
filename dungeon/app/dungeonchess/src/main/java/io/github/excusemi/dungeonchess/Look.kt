@@ -195,7 +195,7 @@ object Look {
 }
 
 fun Context.str(name: String, vararg args: Any): String {
-    val id = resources.getIdentifier(name, "string", packageName)
+    val id = resources.getIdentifier(MsgText.name(name, AidlBoard.touch(this)), "string", packageName)
     // Without arguments the text itself, also when it has places to fill in (GameSetup.winsLine does that).
     return if (id == 0) name else say(id, *args)
 }

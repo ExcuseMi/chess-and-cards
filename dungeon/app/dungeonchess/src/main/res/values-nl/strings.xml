@@ -26,7 +26,6 @@
     <string name="language">Taal</string>
     <string name="start">De kerker in</string>
     <string name="check_update">Zoek naar update</string>
-    <string name="pull_let_go">Laat los om te zoeken</string>
     <string name="update_install">Installeren</string>
     <string name="update_downloading">Downloaden</string>
     <string name="update_failed">De update is niet gelukt</string>

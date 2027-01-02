@@ -97,7 +97,7 @@ class SetupActivity : AppCompatActivity() {
     /** Every page, the page back leads to, and its key there: home shows a key for each page that names an icon. */
     enum class Page(val back: Page?, val icon: String? = null, val label: Int = 0) {
         HOME(null), MODE(HOME), OPPONENT(MODE), SETUP(HOME), UPGRADES(SETUP), MORE(SETUP), CLOCK(SETUP), LEGEND(HOME, "question", R.string.home_legend), LEGEND_CARDS(LEGEND), LEGEND_LIGHTS(LEGEND), SETTINGS(HOME, "gear", R.string.home_settings), PLAYERS(HOME),
-        ABOUT(SETTINGS), LICENCES(ABOUT), BOOK(HOME), OPENING(BOOK), GAMES(HOME), IMPROVING(GAMES), MISTAKES(HOME), PLAY_ON(null)
+        ABOUT(SETTINGS), LICENCES(ABOUT), BOOK(HOME), OPENING(BOOK), GAMES(HOME), IMPROVING(GAMES), PUZZLES(HOME), PUZZLE_KINDS(PUZZLES), PUZZLE_PAST(PUZZLES), MISTAKES(PUZZLES), PLAY_ON(null)
     }
 
     override fun onConfigurationChanged(c: android.content.res.Configuration) { super.onConfigurationChanged(c); Look.refit(this) }
@@ -116,10 +116,10 @@ class SetupActivity : AppCompatActivity() {
         if (given != null) { ng = NewGame.from(given, ng).modern(); save() }
         if (given != null && intent.getBooleanExtra("start", false)) start(intent.getBooleanExtra(EXTRA_AUTOPLAY, false), given)
         else if (firstEver && given == null && savedInstanceState == null) {
-            // First run is "Eerste avontuur" (BUILD-SPEC 1.2): no questions, she is White, with lots of cards, against Maia 600.
+            // Somebody new begins on the start page, with an easy opponent chosen (no guided game any more: owner, 2027-01-02).
             ng = NewGame.FIRST; save()
             // On a phone nobody knows yet whether there is a board: that comes first ([askWhere]).
-            if (AidlBoard.air(this)) { First.fresh(this, "seat_white"); First.waits(this, true) } else firstGame()
+            if (AidlBoard.air(this)) First.waits(this, true)
         }
         // Before the page is built: the home screen looks for an update at once.
         Updater.skipLan = intent.getBooleanExtra("skip_lan", false); Updater.testUrl = intent.getStringExtra("update_url")
@@ -131,9 +131,8 @@ class SetupActivity : AppCompatActivity() {
         build()
         if (First.waits(this) && given == null && from == null && !inGame && page == Page.HOME) root.post { if (!isDestroyed) askWhere() }
     }
-    private fun firstGame() { startActivity(Intent(this, GameActivity::class.java).putExtra(EXTRA_SETUP, ng.build(rules).toJson().toString()).putExtra("first_adventure", true)) }
-    /** The first start on a phone: where do you play? Then the first game. Closed without an answer it is asked again the next time. */
-    private fun askWhere() { BoardChoice.ask(sheets, root, this, upNow(), back = { findBoard() }) { touch -> AidlBoard.touch(this, touch); First.waits(this, false); firstGame() } }
+    /** The first start on a phone: where do you play? Closed without an answer it is asked again the next time. */
+    private fun askWhere() { BoardChoice.ask(sheets, root, this, upNow(), back = { findBoard() }) { touch -> AidlBoard.touch(this, touch); First.waits(this, false); askedBoard = true; look() } }
 
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); out.putString("page", page.name); if (from != null) out.putString("ng", ng.toJson().toString()); out.putBoolean("asking", asking); out.putInt("picking", picking); out.putString("back", playersBack.name) }
 
@@ -156,7 +155,7 @@ class SetupActivity : AppCompatActivity() {
         hand.post(guideTick)
         // Back from a game: the level may have been chosen there.
         ng = loaded()
-        if (::content.isInitialized && (page == Page.HOME || page == Page.MISTAKES)) show(page)
+        if (::content.isInitialized && (page == Page.HOME || page == Page.MISTAKES || page == Page.PUZZLES || page == Page.PUZZLE_PAST)) show(page)
     }
 
     /** Connects to the board, again after a tap on "no board found". */
@@ -190,7 +189,7 @@ class SetupActivity : AppCompatActivity() {
         if (colours && page == Page.ABOUT) { board?.setLeds(io.github.excusemi.evo.chesscore.LedFrame(Meaning.picture)); return }
         openingPage?.takeIf { !inGame }?.let { board?.setLeds(it.lights(now)); return }
         if (now - brightAt < 4000) { board?.setLeds(sample); return }
-        val here = page == Page.SETUP && !inGame && boardUp && !ng.freestyle; val c = setUp.lights(now)
+        val here = page == Page.SETUP && !inGame && boardUp && board !is TouchBoard && !ng.freestyle; val c = setUp.lights(now)
         val s = setUp.step?.takeIf { here }
         val on = s != null && !s.done
         guideBox?.let { b -> b.visibility = if (on) View.VISIBLE else View.GONE; if (on) (b.getChildAt(0) as SetPiecesView).show(s!!, setUp.on) }
@@ -199,7 +198,8 @@ class SetupActivity : AppCompatActivity() {
     }
 
     private fun readBoard(p: String, now: Long) {
-        if (inGame) return
+        // On the screen there is nothing to set up: the drawn board still holds the last game (owner, 2027-01-02).
+        if (inGame || board is TouchBoard) return
         bookPage?.board(p); openingPage?.board(p)
         if (setUp.read(p, now, page == Page.SETUP)) io.github.excusemi.dungeonchess.fx.sound.SoundEngine.event(Ev.SETUP_DONE)
     }
@@ -277,6 +277,9 @@ class SetupActivity : AppCompatActivity() {
             Page.GAMES -> gamesPage()
             Page.IMPROVING -> improvingPage()
             Page.MISTAKES -> mistakesPage()
+            Page.PUZZLES -> puzzlesPage()
+            Page.PUZZLE_KINDS -> kindsPage()
+            Page.PUZZLE_PAST -> puzzlePastPage()
             Page.PLAY_ON -> playOnPage()
         }
         // The same place on every page, also on home (there it leaves the app).
@@ -326,12 +329,11 @@ class SetupActivity : AppCompatActivity() {
         val letters = four.minOf { U.fit(this, it.uppercase(), U.px(36), U.px(294 - Key.SIGN - 44 - Key.GAP - 16)) } / U.px(1)
         fun small(t: String, sign: String?) = Key(this, Key.Kind.SLATE, t, sign, labelSize = letters, iconSize = 42f).apply { leftAligned = true; slot = 44 }
         var y = if (ph == null) 1178 else 1020 - 2 * less + drop
-        // A game to go on with and mistakes to find share one row: below them there is no room for another.
-        val open = Saved.of(this, ng.who1); val left = toFind[ng.who1] ?: 0; val halves = open != null && left > 0
-        open?.let { r -> at(host, Key(this, Key.Kind.SLATE, getString(R.string.resume_short), labelSize = if (halves) 32f else 36f).apply { contentDescription = "resume"; setOnClickListener { resume(r) } }, 60, y, if (halves) 294 else 600, if (ph == null) 108 else row) }
-        if (left > 0) at(host, Key(this, Key.Kind.SLATE, if (halves) resources.getQuantityString(R.plurals.mistakes_short, left, left) else getString(R.string.mistakes_title) + " \u00B7 " + getString(R.string.mistakes_to_find, left), labelSize = if (halves) 32f else 36f).apply { contentDescription = "mistakes"; setOnClickListener { show(Page.MISTAKES) } }, if (halves) 366 else 60, y, if (halves) 294 else 600, if (ph == null) 108 else row)
-        if (open != null || left > 0) y += if (ph == null) 126 else row + gap
-        countMistakes()
+        // A game to go on with and the puzzles share one row: below them there is no room for another.
+        val open = Saved.of(this, ng.who1)
+        open?.let { r -> at(host, Key(this, Key.Kind.SLATE, getString(R.string.resume_short), labelSize = 32f).apply { contentDescription = "resume"; setOnClickListener { resume(r) } }, 60, y, 294, if (ph == null) 108 else row) }
+        at(host, Key(this, Key.Kind.SLATE, getString(R.string.puzzles_title), labelSize = 36f).apply { contentDescription = "puzzles"; setOnClickListener { show(Page.PUZZLES) } }, if (open != null) 366 else 60, y, if (open != null) 294 else 600, if (ph == null) 108 else row)
+        y += if (ph == null) 126 else row + gap
         // The other pages, side by side.
         for ((i, p) in Page.entries.filter { it.back == Page.HOME && it.icon != null }.withIndex()) at(host, small(getString(p.label), p.icon).apply {
             contentDescription = p.name.lowercase(); setOnClickListener { show(p) }
@@ -369,8 +371,63 @@ class SetupActivity : AppCompatActivity() {
     private fun counted(who: String, n: Int): Boolean { if ((toFind[who] ?: 0) == n) return false; toFind[who] = n; prefs().edit().putString(TO_FIND, org.json.JSONObject(toFind.toMap()).toString()).apply(); return true }
     private fun countMistakes() {
         val who = ng.who1; val dir = java.io.File(filesDir, "replays")
-        Tape.writer.execute { val n = OpenMistakes.of(dir, who, Stockfish.which(this)).size; runOnUiThread { if (!isDestroyed && counted(who, n) && page == Page.HOME && ng.who1 == who && !sheets.open) show(Page.HOME) } }
+        Tape.writer.execute { val n = OpenMistakes.of(dir, who, Stockfish.which(this)).size; runOnUiThread { if (!isDestroyed && counted(who, n) && page == Page.PUZZLES && ng.who1 == who && !sheets.open) show(Page.PUZZLES) } }
     }
+    /** Puzzles (owner 2027-01-02): one at his level, his own mistakes, or one kind to practise. */
+    private fun puzzlesPage() {
+        pageFrame(getString(R.string.puzzles_title), null, top = 130)
+        val into = rows; val who = ng.who1; val state = PuzzleState.load(this, who); countMistakes()
+        fun add(v: View, h: Int, top: Int = 14) = into.addView(v, LinearLayout.LayoutParams(U.ipx(680), U.ipx(h)).apply { leftMargin = U.ipx(20); topMargin = U.ipx(top) })
+        add(FrameLayout(this).apply { background = PanelDrawable(); contentDescription = "puzzle_level"; isClickable = true; setOnClickListener { show(Page.PUZZLE_PAST) }
+            at(this, text(32, U.BONE, bold = true).apply { text = getString(R.string.puzzle_level); maxLines = 1 }, 32, 18, 440, 46)
+            at(this, text(27, U.DIM).apply { text = if (who.isEmpty()) getString(R.string.puzzle_guest) else if (state.solved == 0) getString(R.string.puzzle_follows) else resources.getQuantityString(R.plurals.puzzle_solved, state.solved, state.solved); maxLines = 1 }, 32, 64, 440, 42)
+            at(this, Engraved(this@SetupActivity, "${state.level}", 56f, io.github.excusemi.dungeonchess.fx.ui21.Painted.CREAM), 456, 20, 160, 84)
+            at(this, object : View(context) { override fun onDraw(c: Canvas) = Enamel.step(c, "step_next", width / 2f, height / 2f, U.px(34)) }, 618, 31, 50, 60) }, 122, 8)
+        add(Key(this, Key.Kind.GOLD, getString(R.string.puzzle_solve), labelSize = 60f).apply { contentDescription = "puzzle_solve"; setOnClickListener { PuzzleActivity.open(this@SetupActivity, who, null) } }, 150)
+        val left = toFind[who] ?: 0
+        add(Key(this, Key.Kind.SLATE, getString(R.string.mistakes_title) + if (left > 0) " \u00B7 " + getString(R.string.mistakes_to_find, left) else "", labelSize = 36f).apply { plain = true; leftAligned = true; rightIcon = "next"; contentDescription = "mistakes"; setOnClickListener { show(Page.MISTAKES) } }, 104)
+        into.addView(text(32, U.LIT, bold = true).apply { text = getString(R.string.puzzle_practise) }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(U.ipx(32), U.ipx(26), U.ipx(20), U.ipx(2)) })
+        tiles(into, Kind.PAGE)
+        add(Key(this, Key.Kind.SLATE, getString(R.string.puzzle_more_kinds), labelSize = 36f).apply { plain = true; leftAligned = true; rightIcon = "next"; contentDescription = "more_kinds"; setOnClickListener { show(Page.PUZZLE_KINDS) } }, 104)
+        into.addView(text(27, U.DIM).apply { text = getString(R.string.puzzle_from); gravity = Gravity.CENTER }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(U.ipx(30), U.ipx(24), U.ipx(30), 0) })
+    }
+    private fun kindsPage() { pageFrame(getString(R.string.puzzle_more_kinds), null, top = 130); tiles(rows, Kind.MORE) }
+    /** How the puzzles went (owner 2027-01-02): his level, what he is good at, everybody of this device and his last ones. */
+    private fun puzzlePastPage() {
+        pageFrame(getString(R.string.puzzles_past), null, top = 130)
+        val into = rows; val who = ng.who1; val state = PuzzleState.load(this, who)
+        fun add(v: View, h: Int, top: Int = 14) = into.addView(v, LinearLayout.LayoutParams(U.ipx(680), U.ipx(h)).apply { leftMargin = U.ipx(20); topMargin = U.ipx(top) })
+        fun head(id: Int) = into.addView(text(32, U.LIT, bold = true).apply { text = getString(id) }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(U.ipx(32), U.ipx(26), U.ipx(20), U.ipx(2)) })
+        fun say(id: Int) = into.addView(text(30, U.BONE).apply { text = getString(id); gravity = Gravity.CENTER; contentDescription = "hint" }, LinearLayout.LayoutParams(-1, -2).apply { setMargins(U.ipx(40), U.ipx(20), U.ipx(40), U.ipx(6)) })
+        if (state.log.isEmpty()) { say(R.string.puzzles_past_none); return }
+        add(PuzzleLine(this, state.line(), PlayerPics.of(this, people.of(who)?.pic)), 330, 8)
+        add(FrameLayout(this).apply { background = PanelDrawable(); contentDescription = "puzzle_counts"
+            for ((i, x) in listOf(R.string.puzzles_level to state.level, R.string.puzzles_solved to state.solved, R.string.puzzles_missed to state.wrong).withIndex()) {
+                at(this, Engraved(this@SetupActivity, "${x.second}", 52f, io.github.excusemi.dungeonchess.fx.ui21.Painted.CREAM), 16 + i * 216, 14, 216, 70)
+                at(this, text(27, U.DIM).apply { text = getString(x.first); gravity = Gravity.CENTER; maxLines = 1 }, 16 + i * 216, 82, 216, 40) } }, 138)
+        val all = PuzzleState.board(this)
+        if (all.size > 1) { head(R.string.puzzles_board); for ((i, x) in all.withIndex()) add(FrameLayout(this).apply { background = PanelDrawable(); contentDescription = "puzzle_rank_$i"
+            at(this, text(36, if (x.first.id == who) U.LIT else U.DIM, bold = true).apply { text = "${i + 1}"; gravity = Gravity.CENTER }, 16, 0, 60, 100)
+            at(this, android.widget.ImageView(context).apply { setImageBitmap(PlayerPics.of(context, x.first.pic)) }, 84, 14, 72, 72)
+            at(this, text(34, U.BONE, bold = true).apply { text = x.first.name; gravity = Gravity.CENTER_VERTICAL; maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }, 176, 0, 300, 100)
+            at(this, Engraved(this@SetupActivity, "${x.second.level}", 46f, io.github.excusemi.dungeonchess.fx.ui21.Painted.CREAM), 490, 12, 170, 76) }, 100, if (i == 0) 10 else 8) }
+        head(R.string.puzzles_kinds); val l = state.strength()
+        if (l.isEmpty()) say(R.string.puzzles_kinds_none) else { say(R.string.puzzles_kinds_line); tiles(into, l.map { it.first }, l.toMap()) }
+        head(R.string.puzzles_last)
+        val last = state.log.asReversed().take(20)
+        Tape.writer.execute { val found = last.map { x -> x to PuzzleState.book(this, PuzzleState.band(x.of)).firstOrNull { it.id == x.id }?.let { runCatching { PuzzleRun(it) }.getOrNull() } }
+            runOnUiThread { if (!isDestroyed && page == Page.PUZZLE_PAST && rows === into) found.forEachIndexed { i, (x, r) -> if (r != null) add(puzzleRow(x, r).apply { contentDescription = "puzzle_$i"; setOnClickListener { PuzzleActivity.again(this@SetupActivity, who, x) } }, 190, 12) } } }
+    }
+    /** What kind a missed one was stays a secret: it comes back. */
+    private fun puzzleRow(x: PuzzleState.Past, r: PuzzleRun) = FrameLayout(this).apply row@{
+        background = PanelDrawable(); isClickable = true
+        at(this, BoardView(context).apply { show(r.now.fen, r.me == io.github.excusemi.evo.chesscore.PieceColor.BLACK); edge = false }, 20, 15, 160, 160)
+        at(this, text(36, U.BONE, bold = true).apply { text = if (x.good) s("kind_" + (r.puzzle.kind?.key ?: "none")).replace("-\n", "") else getString(R.string.puzzles_try); maxLines = 1; gravity = Gravity.BOTTOM; ellipsize = android.text.TextUtils.TruncateAt.END }, 206, 20, 330, 66)
+        at(this, text(29, U.DIM).apply { text = getString(R.string.puzzles_of, x.of) + " \u00B7 " + day(x.time); maxLines = 1 }, 206, 94, 340, 44)
+        at(this, object : View(context) { override fun onDraw(c: Canvas) = Enamel.sign(c, width / 2f, height / 2f, U.px(70), (if (x.good) Meaning.GOOD else Meaning.DANGER).calm, cut = if (x.good) Enamel.Cut.CHECK else Enamel.Cut.CROSS) }, 556, 45, 100, 100)
+        addView(View(context).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO; setOnClickListener { this@row.performClick() } }, FrameLayout.LayoutParams(-1, -1))
+    }
+    private fun tiles(into: LinearLayout, l: List<Kind>, per: Map<Kind, Int> = emptyMap()) { for (three in l.chunked(3)) into.addView(LinearLayout(this).apply { for ((i, k) in three.withIndex()) addView(KindTile(this@SetupActivity, k, per[k]?.let { "$it %" }).apply { setOnClickListener { PuzzleActivity.open(this@SetupActivity, ng.who1, k) } }, LinearLayout.LayoutParams(U.ipx(216), U.ipx(if (per.isEmpty()) 288 else 328)).apply { leftMargin = U.ipx(if (i == 0) 20 else 16) }) }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = U.ipx(14) }) }
     /** "Your mistakes" ([OpenMistakes]): each with its board and the game it was in, but not what was wrong. */
     private fun mistakesPage() {
         pageFrame(getString(R.string.mistakes_title), null, top = 150)
@@ -586,7 +643,7 @@ class SetupActivity : AppCompatActivity() {
         guideBox = FrameLayout(this).apply { visibility = View.GONE; background = PanelDrawable(); setPadding(U.ipx(8), 0, U.ipx(12), 0)
             addView(SetPiecesView(this@SetupActivity, 76, 28, wide = true), FrameLayout.LayoutParams(-1, -1)) }.also { at(host, it, 130, 14, 570, 112) }
         var y = 146
-        fun panel(h: Int, desc: String) = FrameLayout(this).apply { background = PanelDrawable(); contentDescription = desc }.also { at(host, it, 20, y, 680, h); y += h + 22 }
+        fun panel(h: Int, desc: String) = FrameLayout(this).apply { background = PanelDrawable(); contentDescription = desc }.also { at(host, it, 20, y, 680, h); y += h + if (ng.helping && !inGame && PhoneTable.page(this) != null) 12 else 22 }
         fun label(r: FrameLayout, t: String, w: Int) = r.addView(text(30, bold = true).apply { text = t; gravity = Gravity.CENTER_VERTICAL; maxLines = 2; if ('\n' in t) setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, U.px(28)); hyphenationFrequency = 0; ellipsize = android.text.TextUtils.TruncateAt.END }, FrameLayout.LayoutParams(U.ipx(w), -1).apply { leftMargin = U.ipx(24) })
         // The answers so far; a tap asks that question again.
         // The slider for two needs the room on a phone.
@@ -1125,7 +1182,7 @@ class SetupActivity : AppCompatActivity() {
         fun done() {
             val n = e.text.toString().trim(); val all = Players.load(this)
             all.wrong(n, p?.id)?.let { w -> edit(p, n, chosen, w, hand, then); return }
-            val x = if (p == null) all.add(n, chosen).copy(level = hand).also(all::put).let { x -> if (all.list.size > 1) { First.fresh(this, x.id); x } else { First.same(this, x.id); x.copy(choices = if (from == null) ng.own() else null).also(all::put) } } else (all.of(p.id) ?: return).copy(name = n, pic = chosen, level = hand).also(all::put)
+            val x = if (p == null) all.add(n, chosen).copy(level = hand).also(all::put).let { x -> if (all.list.size > 1) x else { x.copy(choices = if (from == null) ng.own() else null).also(all::put) } } else (all.of(p.id) ?: return).copy(name = n, pic = chosen, level = hand).also(all::put)
             Players.save(this, all)
             // What was said is where his numbers begin; those of somebody who has played more stay as they are.
             hand?.let { h -> Ratings.load(this).let { it.start(x.id, h, rules.helpWorth(Helping.CARDS, h)); Ratings.save(this, it) } }

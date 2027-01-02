@@ -2,7 +2,10 @@ package io.github.excusemi.dungeonchess
 
 /** A [Msg] as a sentence. The one place where its arguments (card_x, piece_x, idea names) become words, so no key ever reaches the screen. */
 object MsgText {
-    fun of(context: android.content.Context, m: Msg) = text(m) { k -> if (k.startsWith("opening:")) Openings.word(context, k.drop(8)) else context.resources.getIdentifier(k, "string", context.packageName).takeIf { it != 0 }?.let { context.say(it) } }
+    /** What the hands do is said otherwise when the pieces are moved on the screen: then nothing is lifted. */
+    val SCREEN = setOf("msg_now_turn", "msg_now_turn_white", "msg_now_turn_black", "msg_now_question", "msg_now_ball", "msg_q_danger", "msg_task_shield", "msg_task_shield_one", "status_shield_info")
+    fun name(k: String, screen: Boolean) = if (screen && k in SCREEN) k + "_screen" else k
+    fun of(context: android.content.Context, m: Msg) = text(m) { key -> val k = name(key, AidlBoard.touch(context)); if (k.startsWith("opening:")) Openings.word(context, k.drop(8)) else context.resources.getIdentifier(k, "string", context.packageName).takeIf { it != 0 }?.let { context.say(it) } }
 
     /** [get]: the raw string with that name, or null. */
     fun text(m: Msg, get: (String) -> String?): String {

@@ -133,4 +133,13 @@ class PhoneTableTest {
         // Turned: a phone and a tablet on their side, the Evo lying.
         for ((w, h) in listOf(2340 to 1080, 1920 to 1200, 1920 to 720)) assertTrue("$w x $h turned", !Look.low(w, h, true))
     }
+
+    /** With any number of cards the gems have a place beside them and every card stays in sight. */
+    @Test fun `the cards step aside for the gems`() { for (t in free().filter { it.big }) for (n in 1..10) if (!t.besideCards(n)) { val (k, x) = t.besideGems(n); val half = minOf(720f, n.toFloat() * t.card) * t.restScale * k / 2
+        assertTrue("${t.high} $n", 360 + x - half >= t.gemsAside.right && 360 + x + half <= 720); assertTrue("still to be read: ${t.high} $n $k", k > 0.7f) } }
+
+    /** Nothing is lifted on the screen: each of these has its own words in both languages. */
+    @Test fun `on the screen a piece is tapped`() { for (l in listOf("values", "values-nl")) { val all = java.io.File("src/main/res/$l").listFiles()!!.filter { it.extension == "xml" }.joinToString("") { it.readText() }
+        for (k in MsgText.SCREEN) { assertTrue("$l $k", "\"$k\"" in all); val t = all.substringAfter("\"${MsgText.name(k, true)}\">", "").substringBefore("<"); assertTrue("$l $k", t.isNotEmpty() && !Regex("(?i)\\b(lift|til)\\b").containsMatchIn(t)) } }
+        assertEquals("msg_now_turn", MsgText.name("msg_now_turn", false)) }
 }

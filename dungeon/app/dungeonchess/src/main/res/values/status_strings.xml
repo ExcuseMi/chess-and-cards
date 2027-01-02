@@ -92,7 +92,6 @@
     <string name="menu_brightness">Brightness: %1$d%%</string>
     <string name="menu_moves">Moves</string>
     <string name="menu_quit">Stop and save</string>
-    <string name="menu_first_again">First adventure again</string>
     <string name="confirm_sure">Are you sure?</string>
     <string name="yes">Yes</string>
     <string name="no">No</string>

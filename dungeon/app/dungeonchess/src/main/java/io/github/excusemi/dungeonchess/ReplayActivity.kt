@@ -93,7 +93,7 @@ class ReplayActivity : AppCompatActivity(), Look.Broad {
     private val swipe by lazy { BackSwipe(U.px(70), U.px(150)) { sheets.back() } }
     override fun dispatchTouchEvent(e: MotionEvent): Boolean {
         if (e.actionMasked == MotionEvent.ACTION_DOWN) { swallow = asleep || dusk.parent != null; awake() }
-        return swallow || swipe.touch(e, { ::sheets.isInitialized }) { super.dispatchTouchEvent(it) }
+        return swallow || swipe.touch(e, { ::sheets.isInitialized && !(::board.isInitialized && board.fingers != null && swipe.on(board, it)) }) { super.dispatchTouchEvent(it) }
     }
     private fun awake() { val s = intent.getIntExtra("demo_sleep", 0).takeIf { it > 0 } ?: look.readSeconds; val d = minOf(look.drowseSeconds, s / 2); dimming = d * 1000L
         hand.removeCallbacks(rest); hand.removeCallbacks(dim); dusk.animate().cancel(); (dusk.parent as? FrameLayout)?.removeView(dusk); asleep = false; hand.postDelayed(rest, s * 1000L); hand.postDelayed(dim, (s - d) * 1000L); if (!lit) { lit = true; window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); Look.immersive(this) } }

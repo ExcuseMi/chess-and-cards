@@ -42,6 +42,7 @@ On the Evo, switch off Chessnut Vision while you play. Vision reads the screen a
 - **Two players** on one board, with or without cards.
 - **Openings:** lift a piece and see which openings start there.
 - **Review:** your biggest mistakes as Stockfish sees them. Find a better move yourself on the screen, or see it, and play on from any moment. Share a game with Lichess or another chess app.
+- **Puzzles:** 55,000 from real games, all in the app, so no internet is needed. They follow your own puzzle level, or you practise one kind: forks, pins, checkmates, endgames and more. A page shows how you do. Thank you, [Lichess](https://lichess.org), for giving them away.
 - **Your mistakes:** the big mistakes of your last games come back until you find a better move yourself. "?" explains a fork, pin, skewer or hanging piece in your own position.
 - **Help:** for two players who are not equally strong, one slider with stronger cards and hints. The chess clock has the usual times, and each player can have their own.
 - **Freestyle (Chess960):** the back row in another order every game, with a level of its own.

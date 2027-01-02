@@ -92,7 +92,6 @@
     <string name="menu_brightness">Helderheid: %1$d%%</string>
     <string name="menu_moves">Zetten</string>
     <string name="menu_quit">Stoppen en bewaren</string>
-    <string name="menu_first_again">Eerste avontuur opnieuw</string>
     <string name="confirm_sure">Zeker weten?</string>
     <string name="yes">Ja</string>
     <string name="no">Nee</string>

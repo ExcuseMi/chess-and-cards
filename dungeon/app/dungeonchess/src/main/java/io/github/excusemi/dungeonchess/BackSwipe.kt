@@ -23,11 +23,13 @@ class BackSwipe(private val edge: Float, private val far: Float, private val bac
 
     fun up(x: Float): Boolean { val ours = now == Now.OURS; now = Now.NO; if (ours && x - x0 >= far) back(); return ours }
     fun stop() { now = Now.NO }
+    /** On [v], where a finger moves the pieces. */
+    fun on(v: android.view.View, e: MotionEvent): Boolean { val r = android.graphics.Rect(); return v.getGlobalVisibleRect(r) && r.contains(e.x.toInt(), e.y.toInt()) }
 
     /** For dispatchTouchEvent: [pass] gives the touch to the screen. */
-    fun touch(e: MotionEvent, may: () -> Boolean, pass: (MotionEvent) -> Boolean): Boolean {
+    fun touch(e: MotionEvent, may: (MotionEvent) -> Boolean, pass: (MotionEvent) -> Boolean): Boolean {
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN -> down(e.x, e.y, may())
+            MotionEvent.ACTION_DOWN -> down(e.x, e.y, may(e))
             MotionEvent.ACTION_POINTER_DOWN -> if (now == Now.MAYBE) stop()
             MotionEvent.ACTION_MOVE -> { val was = now
                 if (move(e.x, e.y)) { if (was == Now.MAYBE) MotionEvent.obtain(e).let { it.action = MotionEvent.ACTION_CANCEL; pass(it); it.recycle() }; return true } }

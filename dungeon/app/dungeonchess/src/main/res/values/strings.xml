@@ -29,7 +29,6 @@
     <string name="language">Language</string>
     <string name="start">Enter the dungeon</string>
     <string name="check_update">Check for update</string>
-    <string name="pull_let_go">Let go to check</string>
     <string name="update_install">Install</string>
     <string name="update_downloading">Downloading</string>
     <string name="update_failed">The update did not work</string>

@@ -28,12 +28,12 @@ object BackKey {
  * What lies over a screen, the newest on top. The back key and Android's own back do the same: the top one goes back one
  * step; with nothing open, [below] says what the screen itself does.
  */
-class Sheets(private val a: AppCompatActivity, private val below: () -> Unit) {
+class Sheets(private val a: AppCompatActivity, /** Android's own back with nothing open; null: as the back key. */ private val swiped: (() -> Unit)? = null, private val below: () -> Unit) {
     private class Open(val view: View, val back: () -> Unit)
     private val stack = ArrayList<Open>()
 
     init {
-        a.onBackPressedDispatcher.addCallback(a, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() = back() })
+        a.onBackPressedDispatcher.addCallback(a, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() { if (swiped != null && !any) swiped.invoke() else back() } })
     }
 
     val any get() = stack.any { it.view.parent != null }

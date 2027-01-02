@@ -82,30 +82,23 @@ class Players(text: String? = null) {
         @Synchronized fun claim(c: Context, id: String, old: Set<Mode>) {
             val p = load(c); val who = p.of(id) ?: return
             Ratings.load(c).let { it.give(id, old); Ratings.save(c, it) }
-            First.same(c, id); Saved.give(c, who)
+            Saved.give(c, who)
         }
         /** Everything of [id] goes: his numbers, his choices and the game that waits. */
         @Synchronized fun drop(c: Context, id: String) {
             Ratings.load(c).let { it.reset(id); Ratings.save(c, it) }; Levels.load(c).let { it.drop(id); Levels.save(c, it) }; Pairs.load(c).let { it.drop(id); Pairs.save(c, it) }
-            load(c).let { it.remove(id); save(c, it) }
-            First.prefs(c).edit().remove("stage_$id").remove("games_$id").apply(); Saved.drop(c, id); PastBook.open(c).drop(id); FactBook.open(c).drop(id)
+            PuzzleState.forget(c, id); load(c).let { it.remove(id); save(c, it) }
+            Saved.drop(c, id); PastBook.open(c).drop(id); FactBook.open(c).drop(id)
         }
     }
 }
 
-/** How far each player is with the first explanation; a guest by the side he plays, as before there were players. */
+/** The very first start. */
 object First {
     fun prefs(c: Context): SharedPreferences = c.getSharedPreferences("first", Context.MODE_PRIVATE)
-    fun key(s: GameSetup, white: Boolean) = s[white].who.ifEmpty { if (white) "seat_white" else "seat_black" }
-    /** The line [key] of "ui.first" for pieces that are moved on the [screen], not lifted; null: nothing to say there. */
-    fun line(key: String, screen: Boolean): String? = if (!screen) key else when (key) { "lift", "targets", "danger" -> key + "_screen"; "bot" -> null; else -> key }
-    /** A phone, the very first start: the game waits until it is known where it is played ([BoardChoice]). */
+    /** A phone, a page waits until it is known where it is played ([BoardChoice]). */
     fun waits(c: Context) = prefs(c).getBoolean("waits", false)
     fun waits(c: Context, on: Boolean) = prefs(c).edit().putBoolean("waits", on).apply()
-    /** [id] has not seen it yet. */
-    fun fresh(c: Context, id: String) = prefs(c).edit().putInt("stage_$id", 0).putInt("games_$id", 0).apply()
-    /** [id] is the one who played here without a name. */
-    fun same(c: Context, id: String) = prefs(c).let { p -> p.edit().putInt("stage_$id", p.getInt("stage_seat_white", 2)).putInt("games_$id", maxOf(p.getInt("games_seat_white", 0), p.getInt("games_seat_black", 0))).apply() }
 }
 
 /** The games that wait: one for every player (a game of two is with the first of them), one for guests. */

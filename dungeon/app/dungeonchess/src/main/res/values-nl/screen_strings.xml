@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For pieces that are moved on the screen (MsgText.SCREEN). -->
+<resources>
+    <string name="msg_now_turn_screen">Jij bent aan zet. Tik op een stuk: het mag naar [white].</string>
+    <string name="msg_now_turn_white_screen">Wit is aan zet. Tik op een stuk: het mag naar [white].</string>
+    <string name="msg_now_turn_black_screen">Zwart is aan zet. Tik op een stuk: het mag naar [white].</string>
+    <string name="msg_now_question_screen">Zoek het stuk dat in gevaar is. Tik erop.</string>
+    <string name="msg_now_ball_screen">Deze zet spelen of terugnemen? Kies met de knoppen.</string>
+    <string name="msg_q_danger_screen">Welk stuk is in gevaar? Tik erop.</string>
+    <string name="msg_task_shield_screen">Tik op een stuk: [red] is gevaarlijk. Nog %1$d beurten</string>
+    <string name="msg_task_shield_one_screen">Tik op een stuk: [red] is gevaarlijk. Nog 1 beurt</string>
+    <string name="status_shield_info_screen">Je schild werkt nog zoveel zetten. Tik op een stuk: gevaarlijke velden worden rood.</string>
+</resources>

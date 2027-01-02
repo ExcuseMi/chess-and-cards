@@ -52,6 +52,8 @@ open class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a co
     open val gemsAside get() = if (big) Box(8, cards.y + 12, 160, 72) else Box(side + (sideW - 160) / 2, pile.y + (pile.h - 72) / 2, 160, 72)
     /** [big]: so many resting cards leave room for them there. */
     fun besideCards(n: Int) = 360 - n * card * restScale / 2 >= gemsAside.right
+    /** [big]: more cards than that make room: how much smaller all [n] are, and how far to the right. They never leave the screen for it (owner, 2027-01-02). */
+    fun besideGems(n: Int): Pair<Float, Int> { val from = gemsAside.right + 8; val wide = minOf(720f, n.toFloat() * card) * restScale; return minOf(1f, (712 - from) / wide) to (712 + from) / 2 - 360 }
     /** [big]: where they go when that is taken too: at the wall, beside his chest. */
     val gemsHigh get() = Box(8, frame.y - 2 - TALK - 54, 132, 50)
     /** The lights on the board, or one sign of the opening book. */

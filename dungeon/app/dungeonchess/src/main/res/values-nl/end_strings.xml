@@ -155,5 +155,4 @@
     <string name="mistakes_move">Zet %1$d</string>
     <string name="mistakes_place">%1$d van %2$d</string>
     <string name="ask_later">Later</string>
-    <plurals name="mistakes_short"><item quantity="one">%1$d fout</item><item quantity="other">%1$d fouten</item></plurals>
 </resources>

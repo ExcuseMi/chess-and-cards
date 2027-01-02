@@ -155,5 +155,4 @@
     <string name="mistakes_move">Move %1$d</string>
     <string name="mistakes_place">%1$d of %2$d</string>
     <string name="ask_later">Later</string>
-    <plurals name="mistakes_short"><item quantity="one">%1$d mistake</item><item quantity="other">%1$d mistakes</item></plurals>
 </resources>

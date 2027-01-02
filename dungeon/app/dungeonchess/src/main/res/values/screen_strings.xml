@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For pieces that are moved on the screen (MsgText.SCREEN). -->
+<resources>
+    <string name="msg_now_turn_screen">It is your turn. Tap a piece: it can go to [white].</string>
+    <string name="msg_now_turn_white_screen">It is White\'s turn. Tap a piece: it can go to [white].</string>
+    <string name="msg_now_turn_black_screen">It is Black\'s turn. Tap a piece: it can go to [white].</string>
+    <string name="msg_now_question_screen">Find the piece that is in danger. Tap it.</string>
+    <string name="msg_now_ball_screen">Play this move or take it back? Choose with the keys.</string>
+    <string name="msg_q_danger_screen">Which piece is in danger? Tap it.</string>
+    <string name="msg_task_shield_screen">Tap a piece: [red] is dangerous. %1$d turns left</string>
+    <string name="msg_task_shield_one_screen">Tap a piece: [red] is dangerous. 1 turn left</string>
+    <string name="status_shield_info_screen">Your shield works for this many moves. Tap a piece: dangerous squares turn red.</string>
+</resources>
