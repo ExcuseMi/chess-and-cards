@@ -1,10 +1,10 @@
 {
-  "versionCode": 56,
-  "versionName": "0.15.29",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.29/chess-and-cards-0.15.29.apk",
-  "sha256": "96ca4611f2694c840047c53e16b3097ccaefe070ac8ff8de865d1c922df9ccaa",
+  "versionCode": 57,
+  "versionName": "0.15.30",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.30/chess-and-cards-0.15.30.apk",
+  "sha256": "603e1d9bbb2ed26e6489cc2f320a39185e1fecb2cc28f24fadce157aaea5371e",
   "notes": {
-    "en": "Put up your own position, try out moves, and play on from there.",
-    "nl": "Zet je eigen stelling op, probeer zetten uit en speel vandaar verder."
+    "en": "Puzzles show your side with a king and have no arrows for a move; the list of opponents stays below its title.",
+    "nl": "Puzzels tonen je kant met een koning en hebben geen pijlen meer voor een zet; de lijst met tegenstanders blijft onder de titel."
   }
 }
