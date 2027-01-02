@@ -43,10 +43,13 @@ class HelpRow(context: Context, private val rules: Rules, private val clock: Boo
 
     private fun set(e: Edge) { if (e == now) return; now = e; say(); change(e) }
     private fun say() {
-        line.removeAllViews(); mark.invalidate(); val said = said(context, rules, now, clock, nothing, advice, cardsIn); slider.stateDescription(said)
-        val v = if (which != null && rules.helpCount(now.step, clock).let { it > 0 && it < rules.upgradable(clock).size }) Key(context, Key.Kind.SLATE, said, labelSize = 30f).apply { leftAligned = true; rightIcon = "next"; contentDescription = "help_which"; setOnClickListener { which.invoke() } }
-            else kitText(context, U.px(30), U.BONE, true).apply { text = said; gravity = Gravity.CENTER; maxLines = 2; if (android.os.Build.VERSION.SDK_INT >= 23) breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED; contentDescription = "help_line" }
-        line.addView(v, LayoutParams(-1, -1))
+        line.removeAllViews(); mark.invalidate(); val (what, worth) = said(context, rules, now, clock, nothing, advice, names?.get(now.player - 1), cardsIn); slider.stateDescription(listOfNotNull(what, worth).joinToString(" "))
+        val pick = which != null && rules.helpCount(now.step, clock).let { it > 0 && it < rules.upgradable(clock).size }
+        val words = android.text.SpannableStringBuilder(what).apply { if (worth != null) { append("\n" + worth); setSpan(android.text.style.ForegroundColorSpan(U.DIM), what.length, length, 0) } }
+        line.addView(kitText(context, U.px(30), U.BONE, true).apply { text = words; gravity = if (pick) Gravity.CENTER_VERTICAL else Gravity.CENTER; maxLines = 4; contentDescription = "help_line"
+            if (android.os.Build.VERSION.SDK_INT >= 23) breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED
+            setAutoSizeTextTypeUniformWithConfiguration(U.ipx(24), U.ipx(30), 1, android.util.TypedValue.COMPLEX_UNIT_PX) }, LayoutParams(if (pick) U.ipx(652 - PICK - 22) else -1, -1).apply { if (pick) leftMargin = U.ipx(10) })
+        if (pick) line.addView(Key(context, Key.Kind.SLATE, context.getString(R.string.slider_pick), labelSize = 30f).apply { leftAligned = true; rightIcon = "next"; contentDescription = "help_which"; setOnClickListener { which?.invoke() } }, LayoutParams(U.ipx(PICK), U.ipx(92), Gravity.END or Gravity.CENTER_VERTICAL))
     }
     private fun View.stateDescription(s: String) { if (android.os.Build.VERSION.SDK_INT >= 30) stateDescription = s }
 
@@ -61,12 +64,16 @@ class HelpRow(context: Context, private val rules: Rules, private val clock: Boo
     }
 
     companion object {
-        const val BAR = 90; const val LINE = 84
-        /** What step [step] gives, and what that is worth once it was measured. */
-        fun said(c: Context, r: Rules, now: Edge, clock: Boolean, nothing: String, advice: Edge?, cardsIn: Boolean = false): String { val step = now.step
-            if (step == Helping.MOST && advice?.tooFar == true && advice.player == now.player) return c.getString(R.string.slider_too_far)
-            val s = when { step == Helping.NONE -> nothing; step == Helping.CARDS -> c.getString(R.string.slider_cards); step == Helping.MOST -> c.getString(R.string.slider_most); step >= Helping.ALL -> c.getString(R.string.slider_all); else -> c.getString(R.string.slider_some, r.helpCount(step, clock)) }
-            return (if (r.helpWorth.isEmpty()) 0 else ((advice?.level ?: Rules.HELP_LEVEL).let { l -> r.helpWorth(step, l) - if (cardsIn) r.helpWorth(Helping.CARDS, l) else 0 }.coerceAtLeast(0) + 25) / 50 * 50).takeIf { it > 0 }?.let { c.getString(R.string.slider_worth, s, it) } ?: s
+        const val BAR = 90; const val LINE = 122; private const val PICK = 206
+        /** In words: what happens at this step, for [name] or the player himself; and what that is worth, once it was measured, and whether it makes the game even. */
+        fun said(c: Context, r: Rules, now: Edge, clock: Boolean, nothing: String, advice: Edge?, name: String? = null, cardsIn: Boolean = false): Pair<String, String?> { val step = now.step
+            fun of(you: Int, his: Int) = if (name == null) c.getString(you) else c.getString(his, name)
+            val what = when { step == Helping.NONE -> return nothing to null; step == Helping.CARDS -> of(R.string.slider_cards, R.string.slider_cards_of); step == Helping.MOST -> of(R.string.slider_most, R.string.slider_most_of); step >= Helping.ALL -> of(R.string.slider_all, R.string.slider_all_of)
+                else -> r.helpCount(step, clock).let { n -> if (name == null) c.getString(R.string.slider_some, n) else c.getString(R.string.slider_some_of, name, n) } }
+            val his = advice?.takeIf { it.player == now.player }
+            if (step == Helping.MOST && his?.tooFar == true) return what to c.getString(R.string.slider_too_far)
+            val n = (if (r.helpWorth.isEmpty()) 0 else ((advice?.level ?: Rules.HELP_LEVEL).let { l -> r.helpWorth(step, l) - if (cardsIn) r.helpWorth(Helping.CARDS, l) else 0 }.coerceAtLeast(0) + 25) / 50 * 50)
+            return what to if (n == 0) null else c.getString(if (his?.step == step && !his.tooFar && !his.raised) R.string.slider_even else R.string.slider_worth, n)
         }
     }
 }

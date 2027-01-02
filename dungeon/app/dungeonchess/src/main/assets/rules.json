@@ -66,7 +66,7 @@
   "wrongAnswersMax": 2,
   "startHand": ["ambush", "advisor", "marching_orders"],
   "startHandFixedGames": 2,
-  "allies": {"lots": {"startCards": 1, "manaStart": 0, "drawEvery": 3, "earlyUntil": 6, "earlyEvery": 2, "turnGems": [0, 2]},
+  "allies": {"lots": {"startCards": 1, "manaStart": 1, "drawEvery": 2, "earlyUntil": 6, "earlyEvery": 2},
     "firstCards": ["shield"], "firstGames": ["shield", "ambush", "advisor", "marching_orders"]},
   "firstThrowMin": 10,
   "parentWinByMove": 30,

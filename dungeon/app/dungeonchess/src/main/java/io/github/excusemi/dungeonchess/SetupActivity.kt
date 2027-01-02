@@ -318,8 +318,12 @@ class SetupActivity : AppCompatActivity() {
         }
         at(host, play, 60, if (ph == null) 966 else 862 - less + drop, 600, if (ph == null) 190 else 148 - less)
         val me = people.of(ng.who1)
-        at(host, plate(me, if (me == null && people.list.isEmpty()) getString(R.string.who_plays) else null, if (me == null) getString(if (people.list.isEmpty()) R.string.player_first else R.string.player_change) else levels(me, 1)).apply {
+        at(host, plate(me, if (me == null && people.list.isEmpty()) getString(R.string.who_plays) else null, getString(if (me == null && people.list.isEmpty()) R.string.player_first else R.string.player_change)).apply {
             contentDescription = "player"; setOnClickListener { askPlayer(1, Page.HOME) } }, 60, if (ph == null) 798 else 714 + drop, 600, if (ph == null) 146 else 140 - less)
+        // Four keys alike: one width, the signs under each other and the words too, in one size.
+        val four = Page.entries.filter { it.back == Page.HOME && it.icon != null }.map { getString(it.label) } + getString(R.string.games_short) + getString(R.string.book_short)
+        val letters = four.minOf { U.fit(this, it.uppercase(), U.px(36), U.px(294 - Key.SIGN - 44 - Key.GAP - 16)) } / U.px(1)
+        fun small(t: String, sign: String?) = Key(this, Key.Kind.SLATE, t, sign, labelSize = letters, iconSize = 42f).apply { leftAligned = true; slot = 44 }
         var y = if (ph == null) 1178 else 1020 - 2 * less + drop
         // A game to go on with and mistakes to find share one row: below them there is no room for another.
         val open = Saved.of(this, ng.who1); val left = toFind[ng.who1] ?: 0; val halves = open != null && left > 0
@@ -328,12 +332,12 @@ class SetupActivity : AppCompatActivity() {
         if (open != null || left > 0) y += if (ph == null) 126 else row + gap
         countMistakes()
         // The other pages, side by side.
-        for ((i, p) in Page.entries.filter { it.back == Page.HOME && it.icon != null }.withIndex()) at(host, Key(this, Key.Kind.SLATE, getString(p.label), p.icon, labelSize = 36f, iconSize = 60f).apply {
-            leftAligned = true; contentDescription = p.name.lowercase(); setOnClickListener { show(p) }
+        for ((i, p) in Page.entries.filter { it.back == Page.HOME && it.icon != null }.withIndex()) at(host, small(getString(p.label), p.icon).apply {
+            contentDescription = p.name.lowercase(); setOnClickListener { show(p) }
         }, 60 + i * 306, y, 294, row)
         y += row + gap
-        at(host, Key(this, Key.Kind.SLATE, getString(R.string.games_short), "list", labelSize = 36f, iconSize = 48f).apply { leftAligned = true; contentDescription = "games"; setOnClickListener { show(Page.GAMES) } }, 60, y, 266, row)
-        at(host, Key(this, Key.Kind.SLATE, getString(R.string.book_short), "book", labelSize = 36f, iconSize = 48f).apply { leftAligned = true; contentDescription = "opening_book"; setOnClickListener { BookPage.forget(); show(Page.BOOK) } }, 338, y, 322, row)
+        at(host, small(getString(R.string.games_short), "list").apply { contentDescription = "games"; setOnClickListener { show(Page.GAMES) } }, 60, y, 294, row)
+        at(host, small(getString(R.string.book_short), "book").apply { contentDescription = "opening_book"; setOnClickListener { BookPage.forget(); show(Page.BOOK) } }, 366, y, 294, row)
         y += row + gap
         // The board: a key as large as "back" on the other side; only when it is not there a plate says so.
         val find = { if (AidlBoard.choice(this)) BoardChoice.ask(sheets, root, this, upNow(), back = { findBoard() }) { touch -> AidlBoard.touch(this, touch); askedBoard = true; look() } else if (boardUp) { toldUp = android.os.SystemClock.uptimeMillis(); showBoard() } else { askedBoard = true; look() } }

@@ -216,7 +216,7 @@ private fun alarm(p: ChessPosition, m: ChessMove, plus: Int, sf: Judge, worth: M
 /** More for who still falls short: gems (2 a move), fast (a card every second move), start (3 cards, 3 gems); nofire: without the Upgrade card, fire2: it costs 2 gems, wise: it is played with more sense ([CardPerson]). */
 private fun closer(r: Rules, more: List<String>): Rules { var l = r.alliesLots; var first = r.firstCards
     more.forEach { require(it in listOf("gems", "fast", "start", "nofire", "fire2", "wise")) { it } }
-    if ("gems" in more) l = l.copy(turnGems = l.turnGems.take(2) + List(300) { 2 }); if ("fast" in more) l = l.copy(drawEvery = 2)
+    if ("gems" in more) l = l.copy(turnGems = List(300) { if (it == 0) 1 else 2 }); if ("fast" in more) l = l.copy(drawEvery = 2)
     if ("start" in more) { l = l.copy(startCards = 3, manaStart = 3); first = listOf(CardType.SHIELD, CardType.AMBUSH, CardType.ADVISOR) }
     return r.copy(alliesLots = l, firstCards = first, cardWeights = if ("nofire" in more) r.cardWeights - CardType.UPGRADE else r.cardWeights, cardCosts = if ("fire2" in more) r.cardCosts + (CardType.UPGRADE to 2) else r.cardCosts) }
 /** What the finder adds up for both sides of the game in [d]: own moves that count, and the sums for each of its levels. The stronger one has no cards. */

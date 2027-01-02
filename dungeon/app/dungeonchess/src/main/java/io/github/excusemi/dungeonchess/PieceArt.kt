@@ -48,6 +48,12 @@ object PieceArt {
         val (l, t, d) = place(x - s / 2, y - s / 2, s); val b = shape(c, k)
         for (i in 0 until 12) { val a = i * Math.PI / 6; val dx = gap * Math.cos(a).toFloat(); val dy = gap * Math.sin(a).toFloat(); cv.drawBitmap(b, null, RectF(l + dx, t + dy, l + d + dx, t + d + dy), out) }
     }
+    /** Whether the piece, with [gap] around it, covers the point ([x], [y]) from the middle of its square; in squares. */
+    fun covers(c: Context, k: Char, x: Float, y: Float, gap: Float): Boolean {
+        val b = load(c, file(k)); val (l, t, d) = place(-0.5f, -0.5f, 1f)
+        fun at(px: Float, py: Float): Boolean { val u = ((px - l) / d * b.width).toInt(); val v = ((py - t) / d * b.height).toInt(); return u in 0 until b.width && v in 0 until b.height && Color.alpha(b.getPixel(u, v)) > 100 }
+        return at(x, y) || (0 until 8).any { val a = it * Math.PI / 4; at(x + gap * Math.cos(a).toFloat(), y + gap * Math.sin(a).toFloat()) }
+    }
     private val reaches = HashMap<String, Float>()
     /** How far the piece comes from the middle of its square toward ([dx], [dy]), a direction of length 1, in a lane of [half] to both sides; in squares. */
     fun reach(c: Context, k: Char, dx: Float, dy: Float, half: Float): Float = reaches.getOrPut("${look.dir} $k ${(dx * 100).toInt()} ${(dy * 100).toInt()} ${(half * 100).toInt()}") {

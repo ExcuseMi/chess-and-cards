@@ -34,9 +34,9 @@ class HelpPages(private val c: Context, private val into: LinearLayout) {
 
     /** How gems and cards come and what a player does with them. [every]: own moves per new card. */
     fun gemsAndCards(r: Rules, h: Help) {
-        answer(s("help_gems"), c.getString(R.string.help_gems_text, h.manaMax) + if (h.turnGems.firstOrNull() == 0) " " + c.getString(R.string.help_gems_start, h.turnGems.getOrElse(1) { 1 }) else "", "help_gems")
-        val every = if (h.earlyUntil > 0) c.getString(R.string.help_cards_start, (h.earlyEvery..h.earlyUntil step h.earlyEvery).map { it + 1 }.let { it.dropLast(1).joinToString(", ") + " " + s("word_and") + " " + it.last() }, h.drawEvery) + " " else if (h.drawEvery > 0) c.getString(R.string.help_cards_every, h.drawEvery) + " " else ""
-        answer(s("help_cards"), every + s("help_cards_text") + if (r.emptyDrawAfter > 0 && h.drawEvery in 1..3) " " + s("help_cards_empty") else "", "help_cards")
+        answer(s("help_gems"), c.getString(R.string.help_gems_text, h.manaMax), "help_gems")
+        val every = if (h.earlyUntil > 0) c.getString(R.string.help_cards_start, h.drawEvery) + " " else if (h.drawEvery > 0) c.getString(R.string.help_cards_every, h.drawEvery) + " " else ""
+        answer(s("help_cards"), every + s("help_cards_text") + if (r.emptyDrawAfter > 0 && h.drawEvery in r.emptyDrawAfter + 1..3) " " + s("help_cards_empty") else "", "help_cards")
         answer(s("help_play"), s("help_play_text"), "help_play")
         answer(s("help_fire"), s("help_fire_text"), "help_fire")
     }

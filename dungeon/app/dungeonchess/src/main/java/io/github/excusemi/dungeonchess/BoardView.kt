@@ -177,20 +177,43 @@ class BoardView(context: Context) : View(context) {
         fun reach(sq: String, way: Int): Float? { val p = placement[BoardFen.index(sq)]; if (p == ' ') return null
             val a = Math.toRadians(-(seat(p.isUpperCase()) - turn).toDouble()); val s = kotlin.math.sin(a).toFloat(); val k = kotlin.math.cos(a).toFloat()
             return PieceArt.reach(context, p, way * (dx * k - dy * s), way * (dx * s + dy * k), if (way > 0) 0.1f else 0.2f) }
-        val (begin, end) = ArrowSpan.of(all / c, maxOf(kotlin.math.abs(dx), kotlin.math.abs(dy)), reach(from, 1), reach(to, -1)).let { it.first * c to it.second * c }
-        val long = end - begin; val head = minOf(c * 0.36f, long); val wide = head * 0.60f; val w = c * 0.075f; val neck = end - head * 0.86f
-        arrowPath.rewind(); arrowPath.moveTo(end, 0f); arrowPath.lineTo(end - head, -wide)
-        if (long > head * 1.15f) { arrowPath.lineTo(neck, -w); arrowPath.lineTo(begin, -w * 0.62f); arrowPath.lineTo(begin, w * 0.62f); arrowPath.lineTo(neck, w) } else arrowPath.lineTo(neck, 0f)
-        arrowPath.lineTo(end - head, wide); arrowPath.close()
+        val ends = setOf(BoardFen.index(from), BoardFen.index(to))
+        // Whether a point of its line, [half] to both sides, is clear of the pieces [who].
+        fun free(x: Float, y: Float, nx: Float, ny: Float, half: Float, gap: Float, who: (Int) -> Boolean): Boolean = (0 until 64).none { i -> val p = placement[i]; val px = (x - (col(i) + 0.5f) * c) / c; val py = (y - (row(i) + 0.5f) * c) / c
+            if (p == ' ' || !who(i) || px * px + py * py > 0.5f) false else { val a = Math.toRadians(-(seat(p.isUpperCase()) - turn).toDouble()); val s = kotlin.math.sin(a).toFloat(); val k = kotlin.math.cos(a).toFloat()
+                (-1..1).any { n -> val qx = px + n * half * nx; val qy = py + n * half * ny; PieceArt.covers(context, p, qx * k - qy * s, qx * s + qy * k, gap) } } }
+        // Its line in small steps. A knight's runs between the squares, where no piece stands, and then bends to its square; every other one is straight.
+        val ax = kotlin.math.abs(x2 - x1) / c; val ay = kotlin.math.abs(y2 - y1) / c; val jump = Math.round(ax) * Math.round(ay) == 2
+        var line: List<FloatArray>
+        if (jump) { val sx = if (x2 > x1) c else -c; val sy = if (y2 > y1) c else -c; val flat = ax > ay
+            line = (0..STEPS).map { n -> val t = n / STEPS.toFloat(); val r = 1 - t
+                val u = r * r * r * 0.5f + 3 * r * r * t * 0.95f + 3 * r * t * t * 1.35f + t * t * t * 2f; val v = r * r * r * 0.48f + 3 * r * r * t * 0.5f + 3 * r * t * t * 0.5f + t * t * t
+                if (flat) floatArrayOf(x1 + u * sx, y1 + v * sy) else floatArrayOf(x1 + v * sx, y1 + u * sy) }
+            val t = BoardFen.index(to); var n = line.size; while (n > 2 && !free(line[n - 1][0], line[n - 1][1], 0f, 0f, 0f, 0.09f) { it == t }) n--; line = line.take(n)
+        } else { val (a, b) = ArrowSpan.of(all / c, maxOf(kotlin.math.abs(dx), kotlin.math.abs(dy)), reach(from, 1), reach(to, -1)); line = (0..STEPS).map { n -> (a + (b - a) * n / STEPS) * c }.map { floatArrayOf(x1 + it * dx, y1 + it * dy) } }
+        fun far(a: FloatArray, b: FloatArray) = kotlin.math.hypot(b[0] - a[0], b[1] - a[1])
+        fun long(l: List<FloatArray>) = l.zipWithNext(::far).sum()
+        // One whole arrow: behind a piece that stands in its way, not in two parts. No room left for one (the king that castled beside his rook): the two marked squares say it.
+        val stop = (line.size - 2 downTo 1).firstOrNull { n -> val a = line[n - 1]; val b = line[n + 1]; val d = far(a, b).coerceAtLeast(0.001f); !free(line[n][0], line[n][1], -(b[1] - a[1]) / d, (b[0] - a[0]) / d, 0.05f, 0.045f) { it !in ends } }
+        if (stop != null) { line = line.drop(stop + 2); if (line.size < 2 || long(line) < c * 0.32f) return }
+        val whole = long(line); val head = minOf(c * 0.36f, whole); val wide = head * 0.60f; val w = c * 0.075f; val tip = line.last()
+        // Where the head begins, and its direction from there to the point.
+        var n = line.size - 1; var left = head * 0.86f; while (n > 0 && left > 0f) { left -= far(line[n - 1], line[n]); n-- }
+        val base = line[n]; val d = far(base, tip).coerceAtLeast(0.001f); val hx = (tip[0] - base[0]) / d; val hy = (tip[1] - base[1]) / d
+        fun on(x: Float, y: Float, side: Float, hx: Float, hy: Float) = floatArrayOf(x - hy * side, y + hx * side)
+        val shaft = if (whole > head * 1.15f) line.take(n + 1) else emptyList()
+        fun edge(side: Int) = shaft.mapIndexed { k, p -> val a = shaft[maxOf(0, k - 1)]; val b = if (k + 1 < shaft.size) shaft[k + 1] else tip; val e = far(a, b).coerceAtLeast(0.001f); on(p[0], p[1], side * w * (0.62f + 0.38f * k / maxOf(1, shaft.size - 1)), (b[0] - a[0]) / e, (b[1] - a[1]) / e) }
+        val bx = tip[0] - hx * head; val by = tip[1] - hy * head
+        val round = edge(-1) + listOf(on(bx, by, -wide, hx, hy), tip, on(bx, by, wide, hx, hy)) + (if (shaft.isEmpty()) listOf(base) else edge(1).reversed())
+        arrowPath.rewind(); round.forEachIndexed { k, p -> if (k == 0) arrowPath.moveTo(p[0], p[1]) else arrowPath.lineTo(p[0], p[1]) }; arrowPath.close()
         canvas.saveLayer(0f, 0f, 8 * c, 8 * c, null)
-        canvas.save(); canvas.translate(x1, y1); canvas.rotate(Math.toDegrees(atan2(dy, dx).toDouble()).toFloat())
         val col = PieceArt.ink(Meaning.screen(color)); paint.strokeJoin = Paint.Join.ROUND
         paint.style = Paint.Style.FILL_AND_STROKE; paint.strokeWidth = c * 0.085f; paint.color = ARROW_EDGE; canvas.drawPath(arrowPath, paint)
-        paint.strokeWidth = c * 0.02f; paint.color = col
-        paint.shader = android.graphics.LinearGradient(begin, 0f, end, 0f, androidx.core.graphics.ColorUtils.blendARGB(col, ARROW_EDGE, 0.22f), col, android.graphics.Shader.TileMode.CLAMP); canvas.drawPath(arrowPath, paint)
-        paint.shader = null; paint.style = Paint.Style.FILL; canvas.restore()
+        paint.strokeWidth = c * 0.02f; paint.color = col; val tail = line.first()
+        paint.shader = android.graphics.LinearGradient(tail[0], tail[1], tip[0], tip[1], androidx.core.graphics.ColorUtils.blendARGB(col, ARROW_EDGE, 0.22f), col, android.graphics.Shader.TileMode.CLAMP); canvas.drawPath(arrowPath, paint)
+        paint.shader = null; paint.style = Paint.Style.FILL
         for (i in 0 until 64) { val p = placement[i]; if (p == ' ') continue; val x = (col(i) + 0.5f) * c; val y = (row(i) + 0.5f) * c
-            val along = ((x - x1) * dx + (y - y1) * dy).coerceIn(begin, end); if (kotlin.math.hypot(x1 + along * dx - x, y1 + along * dy - y) > c) continue
+            if (line.none { kotlin.math.hypot(it[0] - x, it[1] - y) < c }) continue
             canvas.save(); canvas.rotate((seat(p.isUpperCase()) - turn).toFloat(), x, y); PieceArt.cut(canvas, context, p, x, y, c, c * 0.045f); canvas.restore() }
         canvas.restore()
     }
@@ -223,7 +246,7 @@ class BoardView(context: Context) : View(context) {
     }
 
     override fun performClick(): Boolean = super.performClick()
-    private companion object { const val ARROW_EDGE = 0xFF26282E.toInt(); private const val SLIDE_MS = 260f }
+    private companion object { private const val STEPS = 40; const val ARROW_EDGE = 0xFF26282E.toInt(); private const val SLIDE_MS = 260f }
 }
 
 /** Where an arrow begins and ends on its line, in squares from the middle of the first one. */

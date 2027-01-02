@@ -6,8 +6,7 @@
     <string name="help_gems">How do I get gems?</string>
     <string name="help_gems_text">At the start of each turn you get 1 gem. Take a valuable piece without losing much and you get 1 extra. You can keep %1$d.</string>
     <string name="help_cards">How do I get cards?</string>
-    <string name="help_gems_start">You start with none, and in your second turn you get %1$d.</string>
-    <string name="help_cards_start">You start with the Shield. New cards come on turns %1$s, then every %2$d turns.</string>
+    <string name="help_cards_start">You start with the Shield, and every %1$d turns you get a new card.</string>
     <string name="help_cards_every">Every %1$d moves you get a new card.</string>
     <string name="help_cards_text">You also get one when you spot what is in danger yourself.</string>
     <string name="help_play">How do I play a card?</string>

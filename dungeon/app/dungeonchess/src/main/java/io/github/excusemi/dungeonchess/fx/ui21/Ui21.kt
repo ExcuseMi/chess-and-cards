@@ -158,6 +158,8 @@ class Key(context: Context, var kind: Kind = Kind.SLATE, var label: String? = nu
     var labelColor: Int? = null
     /** label_key(): icon and label at the left, an optional icon at the right (a row that opens a page). */
     var leftAligned = false
+    /** Then every icon stands in the middle of a place this wide, so that keys under each other line up. */
+    var slot = 0
     /** Icon and label beside each other in the middle. */
     var beside = false
     var rightIcon: String? = null
@@ -185,8 +187,9 @@ class Key(context: Context, var kind: Kind = Kind.SLATE, var label: String? = nu
         val l = label
         if (leftAligned) {
             var x = U.px(28)
-            if (ic != null) { val isz = U.px(iconSize ?: 44f); U.draw(cv, ic, x, (h - isz) / 2 + dy, ink, scale = isz / ic.width); x += isz + U.px(28) }
-            if (l != null) U.label(cv, context, l, x, h / 2 + dy - U.px(2), U.px(labelSize), w - x - U.px(if (rightIcon != null) 76 else 20), tc, Paint.Align.LEFT, plain)
+            if (ic != null && slot > 0) { val isz = U.px(iconSize ?: 44f); U.draw(cv, ic, U.px(18) + (U.px(slot) - isz) / 2, (h - isz) / 2 + dy, ink, scale = isz / ic.width); x = U.px(SIGN + slot + GAP) }
+            else if (ic != null) { val isz = U.px(iconSize ?: 44f); U.draw(cv, ic, x, (h - isz) / 2 + dy, ink, scale = isz / ic.width); x += isz + U.px(28) }
+            if (l != null) U.label(cv, context, l, x, h / 2 + dy - U.px(2), U.px(labelSize), w - x - U.px(if (rightIcon != null) 76 else if (slot > 0) 14 else 20), tc, Paint.Align.LEFT, plain)
             rightIcon?.let { U.bmp(context, "ic_$it") }?.let { ri -> val isz = U.px(44f); U.draw(cv, ri, w - isz - U.px(24), (h - isz) / 2 + dy, ink, scale = isz / ri.width) }
             return
         }
@@ -219,7 +222,7 @@ class Key(context: Context, var kind: Kind = Kind.SLATE, var label: String? = nu
             }
         }
     }
-    private companion object { private var made = 0;
+    companion object { private var made = 0; /** Left of the sign in a key with a sign slot. */ const val SIGN = 18; /** From there to the word. */ const val GAP = 12;
         val INK = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { colorFilter = android.graphics.PorterDuffColorFilter(Painted.DARK, android.graphics.PorterDuff.Mode.SRC_IN) }
         val FADED = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG).apply { alpha = 170 }
     }

@@ -6,7 +6,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import kotlin.random.Random
 
-/** Card Chess from 0.15.4 on: the Shield in the hand (owner, 12-29), cards after moves 2, 4 and 6 (the numbers of rules.json). */
+/** Card Chess from 0.15.4 on: the Shield in the hand (owner, 12-29), a card every 2 moves and a gem every turn (owner, 01-02; the numbers of rules.json). */
 class StartTest {
     private val w = PieceColor.WHITE; private val b = PieceColor.BLACK
     private val r = Rules.parse(java.io.File("src/main/assets/rules.json").readText()); private val before = Rules()
@@ -21,8 +21,8 @@ class StartTest {
         return Sim(set, FallbackEngine(Random(1)), 3, r, latency = 100).also { n -> n.dg.game.newGame(fen); n.dg.restore(st); n.board = have; n.step(6000) } }
 
     @Test fun theRulesFile() {
-        val h = r.alliesLots; assertEquals(listOf(1, 0, 3, 6, 2), listOf(h.startCards, h.manaStart, h.drawEvery, h.earlyUntil, h.earlyEvery)); assertEquals(listOf(0, 2), h.turnGems)
-        assertEquals((1..13).filter { it in setOf(2, 4, 6, 9, 12) }, (1..13).filter(h::due)); assertEquals(CardType.SHIELD, r.firstCards.single()); assertEquals(CardType.SHIELD, r.firstGames.first())
+        val h = r.alliesLots; assertEquals(listOf(1, 1, 2, 6, 2), listOf(h.startCards, h.manaStart, h.drawEvery, h.earlyUntil, h.earlyEvery)); assertEquals("a gem every turn", emptyList<Int>(), h.turnGems)
+        assertEquals((1..13).filter { it in setOf(2, 4, 6, 8, 10, 12) }, (1..13).filter(h::due)); assertEquals(CardType.SHIELD, r.firstCards.single()); assertEquals(CardType.SHIELD, r.firstGames.first())
         // Battle and Classic are what they were.
         assertEquals(before.battleHelp, r.battleHelp); assertEquals(before.battleBotHelp, r.battleBotHelp)
         for (s in listOf(two, NewGame(help = HelpChoice.ALLIES).build(r, Random(1)))) assertEquals(s, GameSetup.parse(s.toJson().toString()))
@@ -30,10 +30,10 @@ class StartTest {
 
     @Test fun cardsAndGemsOfTheFirstMoves() {
         val s = sim(two); val h = s.dg.hands
-        assertEquals(listOf(CardType.SHIELD), h.getValue(w).cards.toList()); assertEquals(listOf(CardType.SHIELD), h.getValue(b).cards.toList()); assertEquals(1 to 0, h.getValue(w).cards.size to h.getValue(w).mana); assertEquals(2, s.dg.nextCard(w)); assertEquals(2, s.dg.nextCard(b))
+        assertEquals(listOf(CardType.SHIELD), h.getValue(w).cards.toList()); assertEquals(listOf(CardType.SHIELD), h.getValue(b).cards.toList()); assertEquals(1 to 1, h.getValue(w).cards.size to h.getValue(w).mana); assertEquals(2, s.dg.nextCard(w)); assertEquals(2, s.dg.nextCard(b))
         val gems = ArrayList<Int>(); val next = ArrayList<Int?>()
         for ((i, m) in line.withIndex()) { s.move(m); if (i % 2 == 1) { gems += h.getValue(w).mana; next += s.dg.nextCard(w) } }
-        assertEquals(listOf(2, 3, 4, 5, 5, 5, 5, 5, 5, 5), gems); assertEquals(listOf(1, 2, 1, 2, 1, 3, 2, 1, 3, 2), next)
+        assertEquals(listOf(2, 3, 4, 5, 5, 5, 5, 5, 5, 5), gems); assertEquals(listOf(1, 2, 1, 2, 1, 2, 1, 2, 1, 2), next)
         for (c in PieceColor.entries) { assertEquals("$c: three is a full hand with two players", listOf(0, 2, 4), s.came(c).map { it.first }); assertEquals(CardType.SHIELD.id, s.came(c).first().second) }
     }
 
@@ -90,7 +90,7 @@ class StartTest {
 
     @Test fun onlyOneHasCards() {
         val s = sim(NewGame(help = HelpChoice.ALLIES, two = true, amount2 = Amount.NONE).build(r, Random(1))); s.play(12); val with = PieceColor.entries.single { s.dg.hands.getValue(it).enabled }
-        assertEquals(listOf(0, 2, 4), s.came(with).map { it.first }); assertEquals(0, s.came(with.opposite).size); assertNull(s.dg.nextCard(with.opposite)); assertEquals(3, s.dg.nextCard(with))
+        assertEquals(listOf(0, 2, 4), s.came(with).map { it.first }); assertEquals(0, s.came(with.opposite).size); assertNull(s.dg.nextCard(with.opposite)); assertEquals(2, s.dg.nextCard(with))
     }
 
     /** The first adventure: nothing about cards before there is one. */
