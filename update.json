@@ -1,10 +1,10 @@
 {
-  "versionCode": 49,
-  "versionName": "0.15.22",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.22/chess-and-cards-0.15.22.apk",
-  "sha256": "0e564f570cf1393aa66d177fca6fbca9cf131bc041bd8237f7c22ac3fe14deef",
+  "versionCode": 50,
+  "versionName": "0.15.23",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.23/chess-and-cards-0.15.23.apk",
+  "sha256": "e7d45a9d666c2bee0cd721329f3d1b7fda7ddafcb77fe50e857ea85663be001b",
   "notes": {
-    "en": "The Shield only warns when it can show what you lose. One die with better odds. Calmer upgraded cards. Arrows stay clear of the pieces.",
-    "nl": "Het Schild waarschuwt alleen als het kan tonen wat je verliest. Eén dobbelsteen met betere kansen. Rustigere versterkte kaarten. Pijlen blijven van de stukken af."
+    "en": "A gem every turn and a new card every 2 turns. Clearer arrows, a plainer Help slider and a tidier start page.",
+    "nl": "Elke beurt een edelsteen en om de 2 beurten een nieuwe kaart. Duidelijkere pijlen, gewone woorden bij Hulp en een nettere startpagina."
   }
 }
