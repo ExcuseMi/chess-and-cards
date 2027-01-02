@@ -552,7 +552,7 @@ class SetupActivity : AppCompatActivity() {
     }
 
     /** The key to the board: a small chessboard, and under it a lamp: green when it is there, out when it is not; none while looking. */
-    private class BoardKey(context: Context) : FrameLayout(context) {
+    internal class BoardKey(context: Context) : FrameLayout(context) {
         private var there: Boolean? = null; private val edge = Paint().apply { color = 0xFF0C0A0A.toInt() }
         fun set(v: Boolean?) { there = v; invalidate() }
         private val key = Key(context, Key.Kind.SLATE).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO; setOnClickListener { this@BoardKey.performClick() } }

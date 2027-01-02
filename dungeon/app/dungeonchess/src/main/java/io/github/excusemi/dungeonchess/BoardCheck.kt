@@ -19,10 +19,9 @@ import io.github.excusemi.dungeonchess.fx.ui21.U
 import io.github.excusemi.dungeonchess.fx.ui21.kitText
 
 /** "Chessnut board" was tapped: the window stays and says whether the board is really there, and what is in the way (owner, 2026-12-30). Only a board that answers is chosen; closed before that, everything stays as it was. */
-class BoardCheck(private val a: Activity, private val sheets: Sheets, private val host: FrameLayout, private val angle: Int, /** The screen's own board again: this window borrowed the connection. */ private val back: () -> Unit, private val go: (touch: Boolean) -> Unit) {
+class BoardCheck(private val a: Activity, private val sheets: Sheets, private val host: FrameLayout, private val angle: Int, private val was: Boolean, /** The screen's own board again: this window borrowed the connection. */ private val back: () -> Unit, private val go: (touch: Boolean) -> Unit) {
     enum class Step { READY, NOT_ALLOWED, OFF, LOCATION, FOUND, LOOKING, NONE }
 
-    private val was = AidlBoard.touch(a)
     private var board: AidlBoard? = null; private var up = false; private var done = false
     private var from = SystemClock.uptimeMillis(); private var shown: Step? = null; private var clear = false
     private val col = object : LinearLayout(a) {

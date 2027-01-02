@@ -20,6 +20,7 @@ import io.github.excusemi.dungeonchess.fx.ui21.Painted
 import io.github.excusemi.dungeonchess.fx.ui21.PanelDrawable
 import io.github.excusemi.dungeonchess.fx.ui21.U
 import io.github.excusemi.dungeonchess.fx.ui21.kitText
+import io.github.excusemi.evo.chesscore.LedFrame
 import io.github.excusemi.evo.chesscore.ChessMove
 import io.github.excusemi.evo.chesscore.PieceColor
 
@@ -35,6 +36,28 @@ class PuzzleActivity : AppCompatActivity(), Look.Broad {
     private lateinit var title: Words; private lateinit var line: android.widget.TextView; private lateinit var more: android.widget.TextView; private lateinit var left: Key; private lateinit var right: Key; private lateinit var ask: Key; private lateinit var askArea: View
     private lateinit var who: String; private lateinit var state: PuzzleState; private var kind: Kind? = null
     private var run: PuzzleRun? = null; private var finger: TryHand? = null; private var idea: Idea? = null; private var counted = false; private var gone = false
+    // ---------- on the real board, when that was chosen ----------
+    private var real: AidlBoard? = null; private var up = false; private val pieces = RealHand(); private lateinit var where: SetupActivity.BoardKey; private lateinit var guide: SetPiecesView; private lateinit var guideBox: FrameLayout
+    private val onBoard get() = up && RealHand.chosen(this)
+    private val beat = object : Runnable { override fun run() { val t = android.os.SystemClock.uptimeMillis(); pieces.tick(t)?.let { m -> tried(m, false) }; real?.setLeds(LedFrame(pieces.lights(t))); guiding(); hand.postDelayed(this, 100) } }
+    private fun guiding() { val s = pieces.step.takeIf { pieces.asks && onBoard }; guideBox.visibility = if (s == null) View.GONE else View.VISIBLE; s?.let { guide.show(it) } }
+    override fun onStart() { super.onStart(); connect() }
+    override fun onStop() { disconnect(); super.onStop() }
+    private fun disconnect() { hand.removeCallbacks(beat); pieces.stop(); real?.close(); real = null; up = false; guiding() }
+    private fun connect() {
+        disconnect(); val on = RealHand.chosen(this); where.set(if (on) false else null); where.contentDescription = BoardChoice.line(this, false, !on)
+        if (!on) { if (finger == null && waits) { ready(); told() }; return }
+        real = AidlBoard.real(this) { u -> runOnUiThread { if (real == null || gone) return@runOnUiThread; up = u; where.set(u); where.contentDescription = BoardChoice.line(this, u, false); if (!u) pieces.stop(); if (waits) { ready(); told() } } }.also {
+            it.brightness = getSharedPreferences("settings", MODE_PRIVATE).getFloat(Bright.KEY, Bright.DEFAULT).toDouble(); it.setPlacementListener { p, t -> runOnUiThread { pieces.read(p, t) } }; it.open(); it.setLeds(LedFrame()) }
+        hand.post(beat)
+    }
+    private fun choose() { disconnect(); BoardChoice.ask(sheets, root, this, null, touch = !RealHand.chosen(this), back = ::connect) { touch -> RealHand.choose(this, !touch); connect() } }
+    /** Where the move is made has changed: only the first sentence says so. */
+    private fun told() { if (run?.let { it.played.isEmpty() && it.hints == 0 && title.text == getString(R.string.puzzle_find).uppercase() } == true) line.text = yours() }
+    private fun yours() = getString(if (onBoard) (if (black) R.string.puzzle_black_board else R.string.puzzle_white_board) else if (black) R.string.puzzle_black else R.string.puzzle_white)
+    /** A move is asked for now. */
+    private var waits = false; private var reply: ChessMove? = null
+
     private val black get() = run?.me == PieceColor.BLACK
     private val swipe by lazy { BackSwipe(U.px(70), U.px(150)) { sheets.back() } }
     override fun dispatchTouchEvent(e: MotionEvent): Boolean = swipe.touch(e, { ::sheets.isInitialized && !(::board.isInitialized && swipe.on(board, it)) }) { super.dispatchTouchEvent(it) }
@@ -58,9 +81,12 @@ class PuzzleActivity : AppCompatActivity(), Look.Broad {
         put(askArea, 560, 0, 120, 92, said); put(ask, 594, 13, 64, 50, said); asking(false)
         fun key(desc: String) = Key(this, Key.Kind.SLATE, labelSize = 36f).apply { plain = true; contentDescription = desc }
         left = key("puzzle_left"); right = key("puzzle_right")
-        if (broad) { put(board, 118, 10, 700, 700); put(head, 836, 20, 680, 84); put(said, 836, 130, 680, 274); put(left, 836, 424, 332, 110); put(right, 1184, 424, 332, 110) }
+        if (broad) { put(board, 118, 10, 700, 700); put(head, 836, 20, 560, 84); put(said, 836, 130, 680, 274); put(left, 836, 424, 332, 110); put(right, 1184, 424, 332, 110) }
         else { val low = PhoneTable.page(this); val size = if (low == null) 690 else (low - 560).coerceIn(300, 690)
-            put(head, 136, 26, 520, 80); put(board, 350 - size / 2, 126, size, size); put(said, 20, 138 + size, 680, 274); put(left, 20, 426 + size, 332, 108); put(right, 368, 426 + size, 332, 108) }
+            put(head, 124, 26, 472, 80); put(board, 350 - size / 2, 126, size, size); put(said, 20, 138 + size, 680, 274); put(left, 20, 426 + size, 332, 108); put(right, 368, 426 + size, 332, 108) }
+        where = SetupActivity.BoardKey(this).apply { setOnClickListener { choose() } }; put(where, if (broad) 1420 else 720 - BackKey.X - BackKey.W, BackKey.Y, BackKey.W, BackKey.H)
+        guide = SetPiecesView(this, 116, 34, wide = true); guideBox = FrameLayout(this).apply { background = PanelDrawable(); isClickable = true; visibility = View.GONE; contentDescription = "puzzle_guide"; addView(guide, FrameLayout.LayoutParams(-1, -1).apply { setMargins(U.ipx(16), 0, U.ipx(16), 0) }) }
+        (said.layoutParams as FrameLayout.LayoutParams).let { root.addView(guideBox, FrameLayout.LayoutParams(it).apply { leftMargin = it.leftMargin; topMargin = it.topMargin }) }
         BackKey.add(root) { sheets.back() }
         (b?.getString("id") ?: intent.getStringExtra(ID))?.let { id -> load(id, if (b?.getString("id") != null) b.getInt("band") else intent.getIntExtra(BAND, 0)) } ?: load()
     }
@@ -72,7 +98,7 @@ class PuzzleActivity : AppCompatActivity(), Look.Broad {
 
     /** [id]: the one that was there before the screen was made again. */
     private fun load(id: String? = null, band: Int = 0) {
-        val now = run?.puzzle?.id; hand.removeCallbacksAndMessages(null); rest()
+        val now = run?.puzzle?.id; quiet(); rest()
         thinker.execute {
             val book = { n: Int -> PuzzleState.book(applicationContext, n) }; var r: PuzzleRun? = null
             for (i in 1..5) { val p = id?.let { x -> book(band).firstOrNull { it.id == x } } ?: state.next(book, kind, kotlin.random.Random.Default, now) ?: break; r = runCatching { PuzzleRun(p) }.getOrNull(); if (r != null) break }
@@ -80,18 +106,21 @@ class PuzzleActivity : AppCompatActivity(), Look.Broad {
         }
     }
     private fun begin(r: PuzzleRun) {
-        run = r; idea = null; counted = false; board.show(r.start.fen, black); say(getString(R.string.puzzle_find), U.BONE, getString(if (black) R.string.puzzle_black else R.string.puzzle_white), "")
+        run = r; idea = null; counted = false; board.show(r.start.fen, black); say(getString(R.string.puzzle_find), U.BONE, yours(), "")
         keys(R.string.ask_show to ::reveal, R.string.puzzle_other to ::other)
-        hand.postDelayed({ stand(r.opening, r.start.play(r.opening).fen, Status.LAST_MOVE.color); ready() }, LOOK)
+        hand.postDelayed({ stand(r.opening, r.start.play(r.opening).fen, Status.LAST_MOVE.color); reply = null; ready() }, LOOK)
     }
     /** The move that was just made, on the board. */
     private fun stand(m: ChessMove, fen: String, color: Int, slide: Boolean = true) { board.show(fen, black, listOf(Triple(m.from, m.to, color))); if (slide) board.slide(listOf(m.from to m.to)) }
     private fun asking(on: Boolean) { for (v in listOf(ask, askArea)) v.visibility = if (on) View.VISIBLE else View.GONE }
     /** What to look at; the second time the piece that has to move too. */
     private fun hint() { val r = run ?: return; val said = r.hint(); line.text = str(said); val m = r.best ?: return; if (r.hints < 2) return
-        finger = TryHand(r.now); board.show(r.now.fen, black, emptyList(), listOf(Mark(null, m.from, Meaning.GOOD.led))); asking(false) }
-    private fun ready() { val r = run ?: return; asking(true); finger = TryHand(r.now); board.fingers = touch }
-    private fun rest() { asking(false); finger = null; board.fingers = null }
+        pieces.hint = m.from; if (!onBoard) finger = TryHand(r.now); board.show(r.now.fen, black, emptyList(), listOf(Mark(null, m.from, Meaning.GOOD.led))); asking(false) }
+    private fun ready() { val r = run ?: return; waits = true; asking(r.hints < 2)
+        if (onBoard) { finger = null; board.fingers = null; pieces.ask(r.now, reply, android.os.SystemClock.uptimeMillis()) } else { pieces.rest(); finger = TryHand(r.now); board.fingers = touch } }
+    private fun rest() { waits = false; asking(false); finger = null; board.fingers = null; pieces.rest() }
+    /** What was still to come does not; the real board is read on. */
+    private fun quiet() { hand.removeCallbacksAndMessages(null); if (real != null) hand.post(beat) }
     private val touch = object : BoardView.Fingers {
         override fun down(sq: String): Boolean { val h = finger ?: return false; val on = h.down(sq); board.placement = h.board; board.invalidate(); return on }
         override fun up(sq: String?, dragged: Boolean) { val h = finger ?: return; val m = h.up(sq, dragged); board.placement = h.board; board.invalidate(); if (m != null) tried(m, dragged) }
@@ -109,14 +138,14 @@ class PuzzleActivity : AppCompatActivity(), Look.Broad {
     /** After a right move: the answer, or the end. */
     private fun go(r: PuzzleRun, m: ChessMove, then: () -> Unit = ::ready) { val reply = r.play(m)
         if (reply == null) { hand.postDelayed({ ended(r) }, END); return }
-        hand.postDelayed({ stand(reply, r.now.fen, Status.LAST_MOVE.color); then() }, ANSWER) }
-    private fun again() { val r = run ?: return; val last = r.played.lastOrNull(); hand.removeCallbacksAndMessages(null)
-        board.show(r.now.fen, black, if (last == null) listOf(Triple(r.opening.from, r.opening.to, Status.LAST_MOVE.color)) else emptyList()); say(getString(R.string.puzzle_find), U.BONE, getString(if (black) R.string.puzzle_black else R.string.puzzle_white), "")
+        hand.postDelayed({ stand(reply, r.now.fen, Status.LAST_MOVE.color); this.reply = reply; then() }, ANSWER) }
+    private fun again() { val r = run ?: return; val last = r.played.lastOrNull(); quiet(); reply = null
+        board.show(r.now.fen, black, if (last == null) listOf(Triple(r.opening.from, r.opening.to, Status.LAST_MOVE.color)) else emptyList()); say(getString(R.string.puzzle_find), U.BONE, yours(), "")
         keys(R.string.ask_show to ::reveal, R.string.puzzle_other to ::other); ready() }
     /** Another one. Skipping without a try costs nothing; after a wrong move it is missed. */
     private fun other() { run?.let { if (it.missed) count(it) }; load() }
     /** The rest of it is played for him. */
-    private fun reveal() { val r = run ?: return; r.missed = true; rest(); hand.removeCallbacksAndMessages(null); keys(null, null); say(getString(R.string.puzzle_look), U.BONE, "", ""); board.show(r.now.fen, black); hand.postDelayed(::shown, LOOK) }
+    private fun reveal() { val r = run ?: return; r.missed = true; rest(); quiet(); keys(null, null); say(getString(R.string.puzzle_look), U.BONE, "", ""); board.show(r.now.fen, black); hand.postDelayed(::shown, LOOK) }
     private fun shown() { val r = run ?: return; val m = r.best ?: return; stand(m, r.now.play(m).fen, Meaning.GOOD.led); go(r, m) { hand.postDelayed(::shown, ANSWER) } }
 
     private fun count(r: PuzzleRun): Int { if (counted) return 0; counted = true; return state.ended(r.puzzle, !r.missed, kind, r.hinted, System.currentTimeMillis()).also { PuzzleState.save(this, who, state) } }

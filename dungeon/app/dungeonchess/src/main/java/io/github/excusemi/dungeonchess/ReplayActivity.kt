@@ -59,7 +59,7 @@ class ReplayActivity : AppCompatActivity(), Look.Broad {
         root = FrameLayout(this).apply { addView(Scene(this@ReplayActivity, "bg_library", 0.4f), FrameLayout.LayoutParams(-1, -1)) }
         setContentView(root); sheets = Sheets(this) { finish() }
         list = intent.getStringArrayListExtra(LIST)?.takeIf { it.isNotEmpty() }; place = b?.getInt("place", -1)?.takeIf { it >= 0 } ?: intent.getIntExtra(PLACE, 0)
-        title = Engraved(this, getString(if (list == null) R.string.look_back else R.string.mistakes_title).uppercase(), 56f, Painted.CREAM); put(title!!, if (list == null) 130 else 136, 26, if (list == null) 460 else 520, 80)
+        title = Engraved(this, getString(if (list == null) R.string.look_back else R.string.mistakes_title).uppercase(), 56f, Painted.CREAM); put(title!!, if (list == null) 130 else 124, 26, if (list == null) 460 else 472, 80)
         BackKey.add(root) { sheets.back() }
         at = b?.getInt("at", -1) ?: intent.getIntExtra(AT, -1)
         val dir = File(filesDir, "replays"); val id = intent.getStringExtra(ID).orEmpty()
@@ -100,16 +100,30 @@ class ReplayActivity : AppCompatActivity(), Look.Broad {
     override fun onUserInteraction() { super.onUserInteraction(); awake() }
     override fun onStart() {
         super.onStart(); leaving = false
-        real = AidlBoard.create(this) { up -> runOnUiThread { boardUp = up && !AidlBoard.touch(this); if (!up) help.stop(); helping() } }.also {
-            it.brightness = getSharedPreferences("settings", MODE_PRIVATE).getFloat(Bright.KEY, Bright.DEFAULT).toDouble()
-            it.setPlacementListener { p, now -> runOnUiThread { help.read(p, now) } }; it.open(); it.setLeds(LedFrame()) }
+        open()
         hand.post(lights)
     }
-    override fun onStop() { hand.removeCallbacks(lights); help.stop(); if (game != null) helping(); real?.close(); real = null; boardUp = false; super.onStop(); if (playing) playing(false); endShown(); rest(false) }
+    /** "Your mistakes" has a choice of its own ([RealHand]). */
+    private val training get() = list != null && RealHand.chosen(this)
+    private fun open() {
+        real?.close(); pieces.stop(); val touch = if (list != null) !training else AidlBoard.touch(this); boardUp = false; where?.set(if (training) false else null); where?.contentDescription = BoardChoice.line(this, false, touch)
+        val told = { up: Boolean -> runOnUiThread { boardUp = up && !touch; if (!up) help.stop(); if (training) { where?.set(up); where?.contentDescription = BoardChoice.line(this, up, false); asked() }; helping() } }
+        real = (if (training) AidlBoard.real(this, told) else AidlBoard.create(this, told)).also {
+            it.brightness = getSharedPreferences("settings", MODE_PRIVATE).getFloat(Bright.KEY, Bright.DEFAULT).toDouble()
+            it.setPlacementListener { p, now -> runOnUiThread { help.read(p, now); pieces.read(p, now) } }; it.open(); it.setLeds(LedFrame()) }
+        if (game != null) asked()
+    }
+    override fun onStop() { hand.removeCallbacks(lights); help.stop(); pieces.stop(); if (game != null) helping(); real?.close(); real = null; boardUp = false; super.onStop(); if (playing) playing(false); endShown(); rest(false) }
 
     // ---------- the real board: dark, unless asked ----------
     private var real: AidlBoard? = null; private var boardUp = false; private val help = ReplayBoard(); private var helpWas: Any? = null
-    private val lights = object : Runnable { override fun run() { val now = SystemClock.uptimeMillis(); real?.setLeds(LedFrame(help.lights(now, better?.let { it.first.getOrNull(it.second) }))); helping(); hand.postDelayed(this, 100) } }
+    private val lights = object : Runnable { override fun run() { val now = SystemClock.uptimeMillis(); if (training) { pieces.tick(now)?.let { m -> moved = true; tried(m, m.from to m.to) }; real?.setLeds(LedFrame(pieces.lights(now))); guiding() } else real?.setLeds(LedFrame(help.lights(now, better?.let { it.first.getOrNull(it.second) }))); helping(); hand.postDelayed(this, 100) } }
+    private val pieces = RealHand(); private var where: SetupActivity.BoardKey? = null; private var guideList: Pair<FrameLayout, SetPiecesView>? = null
+    private fun guiding() { val s = pieces.step.takeIf { pieces.asks && boardUp }; guideList?.let { (b, v) -> b.visibility = if (s == null) View.GONE else View.VISIBLE; s?.let { v.show(it) } } }
+    /** The question is put to the finger, or to the real board. */
+    private fun asked() { if (list == null) return; val a = ask?.takeIf { answer == null && !looking }; val on = a != null && training && boardUp
+        if (on) { finger = null; board.fingers = null; pieces.ask(a!!.before, null, SystemClock.uptimeMillis()); judging { a.ready(it) } } else { pieces.rest(); if (a != null && finger == null) { finger = TryHand(a.before); board.fingers = touch } }; guiding() }
+    private fun choose() { real?.close(); real = null; pieces.stop(); BoardChoice.ask(sheets, root, this, null, touch = !training, back = ::open) { touch -> RealHand.choose(this, !touch); open() } }
     /** The key, and what to do on the plate of the move. */
     private fun helping() {
         if (game == null || list != null) return; val step = help.step; val now = listOf(help.now, step?.key, step?.left, boardUp); if (now == helpWas) return; helpWas = now
@@ -145,7 +159,7 @@ class ReplayActivity : AppCompatActivity(), Look.Broad {
         override val held get() = finger?.let { h -> h.held?.let { it to h.piece } }
     }
     private fun tried(m: ChessMove, slide: Pair<String, String>?) {
-        val a = ask ?: return; finger = null; looking = true; learnPlate.visibility = View.GONE; board.fingers = null
+        val a = ask ?: return; finger = null; looking = true; pieces.rest(); learnPlate.visibility = View.GONE; board.fingers = null
         board.show(m.fenAfter, me == PieceColor.BLACK, listOf(Triple(m.from, m.to, Status.LAST_MOVE.color))); slide?.let { board.slide(listOf(it)) }; say()
         val t = SystemClock.uptimeMillis()
         judging { j -> val x = a.answer(m, j); android.util.Log.i("Dungeon", "second try: ${m.uci} good ${x.good} ${x.why} ${SystemClock.uptimeMillis() - t} ms"); hand.post { if (!gone && ask === a && looking) told(x) } }
@@ -280,9 +294,13 @@ class ReplayActivity : AppCompatActivity(), Look.Broad {
         further = Key(this, Key.Kind.SLATE, labelSize = 38f).apply { plain = true; label = getString(if (more) R.string.ask_next else R.string.done); contentDescription = "mistake_further"; visibility = View.GONE; setOnClickListener { following() } }
         fun put(v: View, x: Int, y: Int, w: Int, h: Int) { v.layoutParams = FrameLayout.LayoutParams(U.ipx(w), U.ipx(h)).apply { leftMargin = U.ipx(x); topMargin = U.ipx(y) } }
         root.addView(further)
+        where = SetupActivity.BoardKey(this).apply { setOnClickListener { choose() } }; root.addView(where); put(where!!, if (broad) 1420 else 720 - BackKey.X - BackKey.W, BackKey.Y, BackKey.W, BackKey.H)
+        val g = SetPiecesView(this, 116, 34, wide = true); val gb = FrameLayout(this).apply { background = PanelDrawable(); isClickable = true; visibility = View.GONE; contentDescription = "mistake_guide"; addView(g, FrameLayout.LayoutParams(-1, -1).apply { setMargins(U.ipx(16), 0, U.ipx(16), 0) }) }
+        root.addView(gb); guideList = gb to g; if (broad) put(gb, 836, 144, 680, 262)
+        open()
         if (broad) { put(top, 836, 14, 680, 118); put(said, 836, 144, 680, 262); put(further!!, 836, 418, 680, 92); return }
         val low = PhoneTable.page(this); val size = if (low == null) 660 else (low - 640).coerceIn(300, 660); val high = if (low == null) 302 else 262
-        put(top, 20, 122, 680, 118); put(board, 355 - size / 2, 256, size, size); put(said, 20, 264 + size, 680, high); put(further!!, 20, 276 + size + high, 680, 100)
+        put(top, 20, 122, 680, 118); put(board, 355 - size / 2, 256, size, size); put(said, 20, 264 + size, 680, high); put(gb, 20, 264 + size, 680, high); put(further!!, 20, 276 + size + high, 680, 100)
     }
     private fun sharing(r: Replay) {
         val text = GameShare.pgn(r) { GameShare.name(this, r, it) }
@@ -327,7 +345,7 @@ class ReplayActivity : AppCompatActivity(), Look.Broad {
         looking = false; answer = null; ask = if (before && open(at)) r.second(at) else null; finger = ask?.let { TryHand(it.before) }; board.fingers = if (ask == null) null else touch
         help.shown(r.positions[shownAt].fen, if (shownAt == was + 1 && !playing) r.moves[was] else null)
         board.show(r.positions[shownAt].fen, me == PieceColor.BLACK, listOfNotNull(m?.let { Triple(it.from, it.to, if (better != null) Meaning.DANGER.led else Status.LAST_MOVE.color) }, better?.takeIf { before && ask == null }?.let { Triple(it.from, it.to, Meaning.GOOD.led) }, if (ask == null) null else r.told[at]?.harm?.answer?.let { Triple(it.from, it.to, Meaning.HIS_MOVE.led) }))
-        onward.off = !PlayOn.can(r, shownAt); back.off = at == 0; next.off = at == r.last && !before; line.at = at; line.invalidate(); say(); helping()
+        asked(); onward.off = !PlayOn.can(r, shownAt); back.off = at == 0; next.off = at == r.last && !before; line.at = at; line.invalidate(); say(); helping()
     }
     /** The words and the moves on the plate. */
     private fun say() {
@@ -343,7 +361,7 @@ class ReplayActivity : AppCompatActivity(), Look.Broad {
         if (a != null) { val x = answer
             when {
                 looking -> askPlate.show(getString(R.string.ask_title), Painted.CREAM, null, null, false, getString(R.string.ask_looking))
-                x == null -> askPlate.show(getString(R.string.ask_title), Painted.CREAM, getString(R.string.end_played, "").trim(), a.played, false, r.told[at]?.harm?.let { MsgText.of(this, it.said) } ?: getString(R.string.ask_touch), AskPlate.Go.SHOW, AskPlate.Go.LATER.takeIf { list != null })
+                x == null -> askPlate.show(getString(R.string.ask_title), Painted.CREAM, getString(R.string.end_played, "").trim(), a.played, false, r.told[at]?.harm?.let { MsgText.of(this, it.said) } ?: getString(if (training && boardUp) R.string.ask_board else R.string.ask_touch), AskPlate.Go.SHOW, AskPlate.Go.LATER.takeIf { list != null })
                 x.good -> askPlate.show(getString(if (at in r.costly || x.more) R.string.ask_good else R.string.ask_great), GREEN, getString(R.string.ask_yours), x.move, true, x.why?.let(::reason).orEmpty(), AskPlate.Go.MORE, if (list != null) (if (more) AskPlate.Go.NEXT else AskPlate.Go.DONE) else AskPlate.Go.NEXT.takeIf { near(1) != null }, GREEN)
                 else -> askPlate.show(getString(if (x.nearly) R.string.ask_nearly else R.string.ask_no), if (x.nearly) Painted.CREAM else ROSE, getString(if (x.reply == null) R.string.ask_yours else R.string.ask_then), x.reply ?: x.move, false, x.why?.let(::reason) ?: getString(R.string.ask_other), AskPlate.Go.AGAIN, AskPlate.Go.SHOW)
             }

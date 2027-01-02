@@ -69,10 +69,10 @@ Extra Elo points against a computer opponent of your own level that has no cards
 <!-- cards-elo -->
 | Your level | You use the cards well | You use them carelessly |
 |---|---|---|
-| 800 | +255 (± 30) | +60 (± 25) |
-| 1200 | +220 (± 30) | +25 (± 25) |
-| 1600 | +165 (± 25) | +30 (± 25) |
-| 2000 | +135 (± 25) | +55 (± 25) |
+| 800 | +230 (± 35) | +45 (± 30) |
+| 1200 | +220 (± 35) | +65 (± 30) |
+| 1600 | +115 (± 35) | +45 (± 30) |
+| 2000 | +125 (± 35) | +15 (± 30) |
 <!-- /cards-elo -->
 
 Measured with hundreds of computer games per number, by a simulated player who chooses moves like a person of that level. "Well" means following every hint; a real person is somewhere in between. We measure again when the cards change.

@@ -68,4 +68,7 @@
     <string name="kind_none">Beste zet</string>
     <string name="kind_says_none">Dit waren hier de sterkste zetten.</string>
     <plurals name="puzzle_solved"><item quantity="one">%d opgelost</item><item quantity="other">%d opgelost</item></plurals>
+    <string name="puzzle_white_board">Jij speelt met Wit. Doe je zet op het bord.</string>
+    <string name="puzzle_black_board">Jij speelt met Zwart. Doe je zet op het bord.</string>
+    <string name="ask_board">Doe je zet op het bord.</string>
 </resources>

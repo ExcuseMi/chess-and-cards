@@ -68,4 +68,7 @@
     <string name="kind_none">Best move</string>
     <string name="kind_says_none">These were the strongest moves here.</string>
     <plurals name="puzzle_solved"><item quantity="one">%d solved</item><item quantity="other">%d solved</item></plurals>
+    <string name="puzzle_white_board">You play White. Make your move on the board.</string>
+    <string name="puzzle_black_board">You play Black. Make your move on the board.</string>
+    <string name="ask_board">Make your move on the board.</string>
 </resources>

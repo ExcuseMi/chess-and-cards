@@ -155,6 +155,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table, Look.Broad {
         else savedInstanceState?.getString("setup")?.let { intent.putExtra(EXTRA_SETUP, it) }
         // A practice game that was still being set up: nothing is saved of it yet.
         if (kept == null) savedInstanceState?.getString("play_fen")?.let { playFrom(it, savedInstanceState.getString("play_state").orEmpty()) }
+        if (kept == null) savedInstanceState?.getString("deal_fen")?.let { intent.putExtra("resume_fen", it).putExtra("resume_state", savedInstanceState.getString("deal_state")).putExtra("resume_id", gameId) }
         settingsWas = NewGame.parse(savedInstanceState?.getString("settings_was")); settingsFor = savedInstanceState?.getString("settings_for")?.let(PieceColor::valueOf)
         setup = Players.load(this).resolve(GameSetup.parse(intent.getStringExtra(EXTRA_SETUP)))
         autoplay = intent.getBooleanExtra(EXTRA_AUTOPLAY, false)
@@ -217,7 +218,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table, Look.Broad {
     private fun ownBoard() { if (isDestroyed || isFinishing || away) return; if (AidlBoard.touch(this)) newBoard() else { board.leave(); board.open() } }
     /** A phone, with one player or with two: the pieces can be moved on the screen or on a real board. */
     private val canChoose get() = AidlBoard.evo(this) || phone != null || setup.twoHumans && phoneTable() != null
-    private fun askBoard(c: PieceColor = PieceColor.WHITE) { if (!setup.twoHumans || canChoose) BoardChoice.ask(sheets, stage, this, connected, seatOf(c), ::ownBoard, ::playOn) else findBoard() }
+    private fun askBoard(c: PieceColor = PieceColor.WHITE) { if (!setup.twoHumans || canChoose) BoardChoice.ask(sheets, stage, this, connected, seatOf(c), back = ::ownBoard, go = ::playOn) else findBoard() }
 
     // Lost: one soft tone, only when it lasts. Back: one, only when the loss was heard. A loose plug: one of each in 30 s (V062).
     private var toldLost = false; private var lostToneAt = -TONE_MS; private var backToneAt = -TONE_MS
@@ -1306,6 +1307,8 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table, Look.Broad {
     override fun onSaveInstanceState(out: Bundle) {
         super.onSaveInstanceState(out)
         if (!dg.boardOnSetup) saveProgress(); out.putString("id", gameId); out.putString("setup", setup.toJson().toString()); if (dg.boardOnSetup) playFen?.let { out.putString("play_fen", it); out.putString("play_state", playState) }
+        // Before the first move nothing is saved yet: the same cards again on the other kind of board.
+        if (!dg.boardOnSetup && dg.game.moves.isEmpty() && dg.ended == null) { out.putString("deal_fen", dg.saveFen); out.putString("deal_state", dg.saveState().toString()) }
         settingsWas?.let { out.putString("settings_was", it.toJson().toString()); out.putString("settings_for", settingsFor?.name) }
     }
 
