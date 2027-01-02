@@ -1,10 +1,10 @@
 {
-  "versionCode": 55,
-  "versionName": "0.15.28",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.28/chess-and-cards-0.15.28.apk",
-  "sha256": "54c662f960aecb25ddbb8f7aa8af1c8b5030e982e941829091a200e67fda01a8",
+  "versionCode": 56,
+  "versionName": "0.15.29",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.29/chess-and-cards-0.15.29.apk",
+  "sha256": "96ca4611f2694c840047c53e16b3097ccaefe070ac8ff8de865d1c922df9ccaa",
   "notes": {
-    "en": "Puzzles and Your mistakes can be played on the real board too.",
-    "nl": "Puzzels en Jouw fouten kunnen nu ook op het echte bord."
+    "en": "Put up your own position, try out moves, and play on from there.",
+    "nl": "Zet je eigen stelling op, probeer zetten uit en speel vandaar verder."
   }
 }
