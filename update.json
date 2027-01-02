@@ -1,10 +1,10 @@
 {
-  "versionCode": 53,
-  "versionName": "0.15.26",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.26/chess-and-cards-0.15.26.apk",
-  "sha256": "3b1e77b29b4487762be254ff3e50dd71a80463525348bba7cbf59ab6f2efb50d",
+  "versionCode": 54,
+  "versionName": "0.15.27",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.27/chess-and-cards-0.15.27.apk",
+  "sha256": "dabea583abc13bf91498f0875bddef4baa9b71d071efcc3c4844a32018857807",
   "notes": {
-    "en": "After a game your mistakes tell you what they did, with the best answer in blue.",
-    "nl": "Na een spel vertellen je fouten wat ze deden, met het beste antwoord in blauw."
+    "en": "On an Evo you can now play on its screen too.",
+    "nl": "Op een Evo kun je nu ook op het scherm spelen."
   }
 }
