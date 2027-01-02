@@ -44,8 +44,8 @@ class MsgTextTest {
         // Nowhere else is "you" put before a verb: the other sentences take a colour or Maia, or are not sentences ("You vs Maia").
         val src = File("src/main/java").walk().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
         val filled = Regex("R\\.string\\.([a-z_]+)(?:, [^,\n]*pair == true\\))?, (?:nameOf|setup\\.nameOf|who)\\(").findAll(src).map { it.groupValues[1] }.toSet()
-        // tip_lead_other: only for the other player, the player himself reads tip_lead_you.
-        assertEquals(setOf("vs", "tip_lead_other", "clock_of"), filled)
+        // tip_lead_other: only for the other player, the player himself reads tip_lead_you. stronger_line_of: "For Emma", only with two players.
+        assertEquals(setOf("vs", "tip_lead_other", "clock_of", "stronger_line_of"), filled)
     }
 
     /** The sounds of the app come with plain words. */

@@ -65,10 +65,8 @@ class SetupActivity : AppCompatActivity() {
     /** The questions one after another, from PLAY; else the overview is open and one of them is asked again. */
     private var asking = false
     private val steps get() = listOf(Page.MODE, Page.OPPONENT, Page.SETUP)
-    /** So many cards begin upgraded, by the slider. */
-    private val ups get() = if (from != null || inGame || !ng.helping) 0 else rules.helpCount(ng.edge(Known.load(this), Pairs.load(this), rules).step, ng.hourglass)
     private fun backOf(p: Page): Page? = when {
-        p in listOf(Page.MODE, Page.OPPONENT, Page.UPGRADES) && !asking -> if (from != null) Page.PLAY_ON else Page.SETUP
+        p in listOf(Page.MODE, Page.OPPONENT) && !asking -> if (from != null) Page.PLAY_ON else Page.SETUP
         p == Page.SETUP && asking -> steps[steps.size - 2]
         p == Page.PLAYERS -> playersBack
         !inGame -> p.back
@@ -97,7 +95,7 @@ class SetupActivity : AppCompatActivity() {
 
     /** Every page, the page back leads to, and its key there: home shows a key for each page that names an icon. */
     enum class Page(val back: Page?, val icon: String? = null, val label: Int = 0) {
-        HOME(null), MODE(HOME), OPPONENT(MODE), SETUP(HOME), UPGRADES(SETUP), MORE(SETUP), CLOCK(SETUP), LEGEND(HOME, "question", R.string.home_legend), LEGEND_CARDS(LEGEND), LEGEND_LIGHTS(LEGEND), SETTINGS(HOME, "gear", R.string.home_settings), PLAYERS(HOME),
+        HOME(null), MODE(HOME), OPPONENT(MODE), SETUP(HOME), MORE(SETUP), CLOCK(SETUP), LEGEND(HOME, "question", R.string.home_legend), LEGEND_CARDS(LEGEND), LEGEND_LIGHTS(LEGEND), SETTINGS(HOME, "gear", R.string.home_settings), PLAYERS(HOME),
         ABOUT(SETTINGS), LICENCES(ABOUT), BOOK(HOME), OPENING(BOOK), GAMES(HOME), IMPROVING(GAMES), PUZZLES(HOME), PUZZLE_KINDS(PUZZLES), PUZZLE_PAST(PUZZLES), MISTAKES(PUZZLES), PLAY_ON(null)
     }
 
@@ -257,14 +255,13 @@ class SetupActivity : AppCompatActivity() {
         if (p != Page.HOME) sparks.gone(); page = p; peopleNow = null; colours = false; LedLog.note(System.currentTimeMillis(), "page ${p.name.lowercase()}")
         content.removeAllViews()
         // One painted place per kind of page: the gate, the corridor to choose, the library for the rest.
-        val (place, light) = when (p) { Page.HOME -> "bg_start" to 0.95f; Page.MODE, Page.OPPONENT, Page.UPGRADES -> "bg_choose" to 0.62f; Page.SETUP, Page.MORE, Page.CLOCK, Page.IMPROVING, Page.PLAY_ON -> "bg_choose" to 0.45f; Page.BOOK, Page.OPENING -> "bg_book" to 0.95f; else -> "bg_library" to 0.55f }
+        val (place, light) = when (p) { Page.HOME -> "bg_start" to 0.95f; Page.MODE, Page.OPPONENT -> "bg_choose" to 0.62f; Page.SETUP, Page.MORE, Page.CLOCK, Page.IMPROVING, Page.PLAY_ON -> "bg_choose" to 0.45f; Page.BOOK, Page.OPENING -> "bg_book" to 0.95f; else -> "bg_library" to 0.55f }
         if (scene.tag != "$place$light") { scene.tag = "$place$light"; scene.removeAllViews(); scene.addView(Scene(this, place, light), FrameLayout.LayoutParams(-1, -1)) }
         bookPage = null; openingPage = null; updateBox = null; boardKey = null; boardPlate = null; guideBox = null; titleView = null
         when (p) {
             Page.HOME -> home()
             Page.MODE -> modePage()
             Page.OPPONENT -> opponentPage()
-            Page.UPGRADES -> upgradesPage()
             Page.SETUP -> setupSheet()
             Page.MORE -> more()
             Page.CLOCK -> clockPage()
@@ -612,19 +609,7 @@ class SetupActivity : AppCompatActivity() {
 
     /** How much help, and with two players for whom. Kept for these two at once. */
     private fun helpRow(pairs: Pairs): HelpRow { val k = Known.load(this); val a = ng.advice(k, rules)
-        return HelpRow(this, rules, ng.hourglass, if (ng.two) listOf(nameOf(1), nameOf(2)) else null, ng.edge(k, pairs, rules), a, getString(if (!ng.two) R.string.slider_no_cards else if (ng.mode == Mode.ALLIES) R.string.slider_both else R.string.slider_none), which = { show(Page.UPGRADES) }, cardsIn = !ng.two && ng.kind == Mode.ALLIES) { e -> pairs.put(ng, e, a); Pairs.save(this, pairs) } }
-
-    /** Which cards begin upgraded, reached from the line under the slider. The ones of the last time are chosen already. */
-    private fun upgradesPage() {
-        question(getString(R.string.choose_upgrades)); val n = ups; val high = PhoneTable.page(this) ?: 1920; val low = high - (if (high < 1800) 156 else 214)
-        at(content, text(32, bold = true).apply { text = getString(R.string.choose_upgrades_line, n); gravity = Gravity.CENTER; background = PanelDrawable(); setPadding(U.ipx(20), 0, U.ipx(20), 0); contentDescription = "upgrades_line" }, 24, 134, 672, 104)
-        val told = text(36, U.LIT, bold = true).apply { gravity = Gravity.CENTER; contentDescription = "upgrades_count" }
-        val done = Key(this, Key.Kind.GOLD, getString(R.string.next), labelSize = 64f).apply { contentDescription = "next"; setOnClickListener { show(Page.SETUP) } }
-        fun count(k: Int) { told.text = getString(R.string.choose_upgrades_count, k, n); done.isEnabled = k == n; done.alpha = if (k == n) 1f else 0.35f }
-        val all = rules.upgradable(ng.hourglass); val pairs = Pairs.load(this); val mine = pairs.cards(ng).filter { it in all }.take(n)
-        at(content, io.github.excusemi.dungeonchess.fx.table.UpgradeGrid(this, faces, all, mine, n) { l -> if (ng.two) { val k = Known.load(this); pairs.cards(ng, ng.edge(k, pairs, rules), ng.advice(k, rules), l); Pairs.save(this, pairs) } else { ng = ng.copy(ups = l); save() }; count(l.size) }, 0, 252, 720, low - 252 - 66)
-        at(content, told, 24, low - 60, 672, 52); at(content, done, 24, low, 672, 140); count(mine.size)
-    }
+        return HelpRow(this, rules, ng.hourglass, if (ng.two) listOf(nameOf(1), nameOf(2)) else null, ng.edge(k, pairs, rules), a, getString(if (!ng.two) R.string.slider_no_cards else if (ng.mode == Mode.ALLIES) R.string.slider_both else R.string.slider_none), cardsIn = !ng.two && ng.kind == Mode.ALLIES) { e -> pairs.put(ng, e, a); Pairs.save(this, pairs) } }
 
     /** The opponent on the page of a new game: a tap asks for another one, minus and plus are a level less and more, past the edge of his levels the next animal. */
     private fun opponent(y: Int) {

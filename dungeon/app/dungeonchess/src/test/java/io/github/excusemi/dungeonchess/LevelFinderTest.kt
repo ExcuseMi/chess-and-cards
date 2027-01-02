@@ -153,7 +153,7 @@ class LevelFinderTest {
         val p = Pairs(); val n = two(); val k = known(900, 1300); val a = n.advice(k, rules); assertEquals(Edge(1, 3), n.edge(k, p, rules)); p.put(n, Edge(1, 1), a)
         val x = Pairs(p.json().toString()); assertEquals(Edge(1, 1), n.edge(k, x, rules)); assertEquals("the other way round at the table", Edge(2, 1), n.copy(who1 = "b", who2 = "a").edge(k, x, rules)); assertEquals(Edge(1, 1), n.edge(known(920, 1330), x, rules))
         assertEquals("a step more is needed now", Edge(1, 4), n.edge(known(900, 1500), x, rules)); assertEquals(Edge(1, 3), n.copy(who2 = "c").copy(who2 = "b").edge(known(900, 1300), Pairs(), rules))
-        x.cards(n, Edge(1, 2), a, listOf(CardType.SPY)); val s = n.build(rules).stronger(rules, k, x, n); assertTrue(CardType.SPY in Hand.versions(s.white.versions)); assertEquals("not what the levels asked for", Aid(1, 200, false), s.aid)
+        x.put(n, Edge(1, 2), a); val s = n.build(rules).stronger(rules, k, x, n, listOf(CardType.SPY)); assertTrue(CardType.SPY in Hand.versions(s.white.versions)); assertEquals("not what the levels asked for", Aid(1, 200, false), s.aid)
         x.put(n, Edge(1, 0), a); n.build(rules).stronger(rules, k, x, n).let { assertTrue(it.white.help.cards && it.black.help.cards); assertNull(it.aid) }
         x.drop("b"); assertEquals(Edge(1, 3), n.edge(k, x, rules))
         // Nobody known: no help, and one can be chosen; cards for one of them from before the slider stay.

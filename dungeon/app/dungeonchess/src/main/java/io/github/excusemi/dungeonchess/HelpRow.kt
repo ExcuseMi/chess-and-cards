@@ -19,7 +19,7 @@ import io.github.excusemi.dungeonchess.fx.ui21.kitText
  * A small stone over the bar marks the [advice]; the line below says what the step is and leads to [which] cards begin upgraded.
  */
 class HelpRow(context: Context, private val rules: Rules, private val clock: Boolean, private val names: List<String>?, start: Edge, private val advice: Edge?, private val nothing: String,
-              private val which: (() -> Unit)? = null, /** The plain cards are in his number already ([Known.bare]): only what comes on top is told. */ private val cardsIn: Boolean = false, private val change: (Edge) -> Unit) : FrameLayout(context) {
+              /** The plain cards are in his number already ([Known.bare]): only what comes on top is told. */ private val cardsIn: Boolean = false, private val change: (Edge) -> Unit) : FrameLayout(context) {
     var now = start; private set
     private val top = if (names == null) 6 else 92
     val high = top + BAR + LINE + 8
@@ -44,12 +44,10 @@ class HelpRow(context: Context, private val rules: Rules, private val clock: Boo
     private fun set(e: Edge) { if (e == now) return; now = e; say(); change(e) }
     private fun say() {
         line.removeAllViews(); mark.invalidate(); val (what, worth) = said(context, rules, now, clock, nothing, advice, names?.get(now.player - 1), cardsIn); slider.stateDescription(listOfNotNull(what, worth).joinToString(" "))
-        val pick = which != null && rules.helpCount(now.step, clock).let { it > 0 && it < rules.upgradable(clock).size }
         val words = android.text.SpannableStringBuilder(what).apply { if (worth != null) { append("\n" + worth); setSpan(android.text.style.ForegroundColorSpan(U.DIM), what.length, length, 0) } }
-        line.addView(kitText(context, U.px(30), U.BONE, true).apply { text = words; gravity = if (pick) Gravity.CENTER_VERTICAL else Gravity.CENTER; maxLines = 4; contentDescription = "help_line"
+        line.addView(kitText(context, U.px(30), U.BONE, true).apply { text = words; gravity = Gravity.CENTER; maxLines = 4; contentDescription = "help_line"
             if (android.os.Build.VERSION.SDK_INT >= 23) breakStrategy = android.text.Layout.BREAK_STRATEGY_BALANCED
-            setAutoSizeTextTypeUniformWithConfiguration(U.ipx(24), U.ipx(30), 1, android.util.TypedValue.COMPLEX_UNIT_PX) }, LayoutParams(if (pick) U.ipx(652 - PICK - 22) else -1, -1).apply { if (pick) leftMargin = U.ipx(10) })
-        if (pick) line.addView(Key(context, Key.Kind.SLATE, context.getString(R.string.slider_pick), labelSize = 30f).apply { leftAligned = true; plain = true; rightIcon = "next"; contentDescription = "help_which"; setOnClickListener { which?.invoke() } }, LayoutParams(U.ipx(PICK), U.ipx(92), Gravity.END or Gravity.CENTER_VERTICAL))
+            setAutoSizeTextTypeUniformWithConfiguration(U.ipx(24), U.ipx(30), 1, android.util.TypedValue.COMPLEX_UNIT_PX) }, LayoutParams(-1, -1))
     }
     private fun View.stateDescription(s: String) { if (android.os.Build.VERSION.SDK_INT >= 30) stateDescription = s }
 
@@ -64,7 +62,7 @@ class HelpRow(context: Context, private val rules: Rules, private val clock: Boo
     }
 
     companion object {
-        const val BAR = 90; const val LINE = 122; private const val PICK = 206
+        const val BAR = 90; const val LINE = 122
         /** In words: what happens at this step, for [name] or the player himself; and what that is worth, once it was measured, and whether it makes the game even. */
         fun said(c: Context, r: Rules, now: Edge, clock: Boolean, nothing: String, advice: Edge?, name: String? = null, cardsIn: Boolean = false): Pair<String, String?> { val step = now.step
             fun of(you: Int, his: Int) = if (name == null) c.getString(you) else c.getString(his, name)

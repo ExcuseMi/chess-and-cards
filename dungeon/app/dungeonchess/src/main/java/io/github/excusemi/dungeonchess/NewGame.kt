@@ -58,8 +58,6 @@ data class NewGame(
     val who2: String = "",
     /** Freestyle chess: the pieces of the back row in another order every game. Not in Battle. */
     val freestyle: Boolean = false,
-    /** The cards player 1 chose to begin stronger against a much stronger opponent, the last time ([Rules.startUpgrades]). */
-    val ups: List<CardType> = emptyList(),
     /** The minutes of player 2 (0: the same), only with two people; and the seconds back after every move. */
     val clockOther: Int = 0,
     val clockBonus: Int = 0,
@@ -68,9 +66,9 @@ data class NewGame(
     /** As in the game itself ([GameSetup.hourglass]). */
     val hourglass get() = clock && minOf(clockMinutes, if (two && clockOther > 0) clockOther else clockMinutes) >= ClockTime.HOURGLASS
     /** What belongs to player 1 himself and comes back with him: opponent, side and help. */
-    fun own(): JSONObject = JSONObject().put("level", level).put("side", side.name).put("mode", mode.name).put("amount", amount1.name).put("bar", bar.name).put("freestyle", freestyle).put("ups", ups.joinToString(",") { it.id })
+    fun own(): JSONObject = JSONObject().put("level", level).put("side", side.name).put("mode", mode.name).put("amount", amount1.name).put("bar", bar.name).put("freestyle", freestyle)
     fun own(o: JSONObject?): NewGame = (o ?: FIRST.own()).let { x -> with(enumOr(x.optString("mode"), Mode.ALLIES)).copy(level = x.optInt("level", level).coerceIn(GameSetup.ELO_MIN, GameSetup.ELO_MAX), side = enumOr(x.optString("side"), side),
-        amount1 = Amount.of(x.optString("amount"), amount1), bar = enumOr(x.optString("bar"), bar), freestyle = x.optBoolean("freestyle"), ups = cards(x.optString("ups"))) }
+        amount1 = Amount.of(x.optString("amount"), amount1), bar = enumOr(x.optString("bar"), bar), freestyle = x.optBoolean("freestyle")) }
 
     val mode get() = if (battle) Mode.BATTLE else if (help == HelpChoice.NONE) Mode.CLASSIC else Mode.ALLIES
     /** Which of the player's levels it is about. */
@@ -129,14 +127,13 @@ data class NewGame(
     }
 
     fun toJson(): JSONObject = JSONObject().apply {
-        put("ups", ups.joinToString(",") { it.id }); put("freestyle", freestyle); put("two", two); put("name1", name1); put("name2", name2); put("side", side.name); put("battle", battle); put("level", level); put("help", help.name)
+        put("freestyle", freestyle); put("two", two); put("name1", name1); put("name2", name2); put("side", side.name); put("battle", battle); put("level", level); put("help", help.name)
         put("helpTo", helpTo); put("bonusTo", bonusTo)
         put("custom1", GameSetup.player(PlayerSetup(help = custom1))); put("custom2", GameSetup.player(PlayerSetup(help = custom2)))
         put("clock", clock); put("clockMinutes", clockMinutes); put("clockOther", clockOther); put("clockBonus", clockBonus); put("blackSeat", blackSeat); put("board", board); put("botSpeed", botSpeed); put("bar", bar.name); put("maiaCards", maiaCards); put("battleCards", battleCards); put("battleDice", dice); put("amount1", amount1.name); put("amount2", amount2.name); put("who1", who1); put("who2", who2)
     }
 
     companion object {
-        private fun cards(s: String) = s.split(',').mapNotNull { id -> CardType.entries.firstOrNull { it.id == id } }
         const val HUMAN_ELO = 800
         /** Battle (Gevecht) can be chosen. */
         const val BATTLE_READY = true
@@ -155,7 +152,7 @@ data class NewGame(
                 o.optInt("blackSeat", d.blackSeat), o.optString("board", d.board), o.optString("botSpeed", d.botSpeed),
                 // Before 0.5.1 the bar was part of the help: only one chosen by hand is kept.
                 if (o.has("bar")) enumOr(o.optString("bar"), d.bar) else if (enumOr(o.optString("help"), d.help) == HelpChoice.CUSTOM) h("custom1").eval else d.bar,
-                o.optBoolean("maiaCards", d.maiaCards), o.optBoolean("battleCards", d.battleCards), o.optBoolean("battleDice"), Amount.of(o.optString("amount1"), d.amount1), Amount.of(o.optString("amount2"), d.amount2), o.optString("who1"), o.optString("who2"), o.optBoolean("freestyle"), cards(o.optString("ups")), o.optInt("clockOther").coerceIn(0, ClockTime.MOST), o.optInt("clockBonus").coerceIn(0, ClockTime.BONUS))
+                o.optBoolean("maiaCards", d.maiaCards), o.optBoolean("battleCards", d.battleCards), o.optBoolean("battleDice"), Amount.of(o.optString("amount1"), d.amount1), Amount.of(o.optString("amount2"), d.amount2), o.optString("who1"), o.optString("who2"), o.optBoolean("freestyle"), o.optInt("clockOther").coerceIn(0, ClockTime.MOST), o.optInt("clockBonus").coerceIn(0, ClockTime.BONUS))
         }
 
         /** The choices behind a game's setup (also one saved by an older version); what a setup cannot tell comes from [keep]. */
@@ -231,16 +228,17 @@ fun GameSetup.live(was: NewGame, now: NewGame, rules: Rules): GameSetup {
 }
 
 /** This new game, or the next one of the same players, with the help that the slider says ([Helping]): chosen, or what their levels ask for. Everybody sits at his own level. */
-fun GameSetup.stronger(c: Context, ng: NewGame = NewGame.load(c)): GameSetup = stronger(c.rules(), Known.load(c), Pairs.load(c), ng)
-fun GameSetup.stronger(rules: Rules, known: Known, pairs: Pairs, ng: NewGame): GameSetup {
+fun GameSetup.stronger(c: Context, ng: NewGame = NewGame.load(c)): GameSetup = c.rules().let { stronger(it, Known.load(c), Pairs.load(c), ng, it.draw(hourglass, Random.Default)) }
+/** [cards]: in which order they begin upgraded ([Rules.draw]). */
+fun GameSetup.stronger(rules: Rules, known: Known, pairs: Pairs, ng: NewGame, cards: List<CardType> = emptyList()): GameSetup {
     // The help of a game that was made even on the way was for that game.
-    if (joined >= 0) return plain().stronger(rules, known, pairs, ng)
+    if (joined >= 0) return plain().stronger(rules, known, pairs, ng, cards)
     val s = leveled { if (twoHumans) known.chess(it, kind) else known.bare(it, kind, rules) }
     fun who(n: Int) = listOf(white, black).firstOrNull { it.slot == n && it.kind == PlayerKind.HUMAN }?.who
     // A rematch can be of another kind than what was chosen for the next game.
     val foe = listOf(white, black).firstOrNull { it.kind == PlayerKind.MAIA }; val g = if (foe == null) ng else ng.copy(level = foe.elo, two = false)
     if (battle || practice || !g.helping || g.two != twoHumans || who(1) != g.who1 || g.two && who(2) != g.who2 || aid == null && mode != g.mode) return if (practice || aid != null) s else s.copy(white = s.white.copy(versions = ""), black = s.black.copy(versions = ""))
-    return s.helped(rules, g, g.edge(known, pairs, rules), g.advice(known, rules), pairs.cards(g))
+    return s.helped(rules, g, g.edge(known, pairs, rules), g.advice(known, rules), cards)
 }
 
 /** Every player at his own level ([level] by his id), so that the cards look above him; who has none yet, or is a guest, counts as [NewGame.HUMAN_ELO]. */

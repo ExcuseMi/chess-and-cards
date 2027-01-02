@@ -286,7 +286,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table, Look.Broad {
             dg.onWanted = { prefs().edit().remove("book_want").apply() }
             dg.openingNew = { side, o -> OpeningsMet.add(this, setup[side == PieceColor.WHITE].who, o) }
         }
-        if (!autoplay && !s.practice) main.postDelayed({ if (!isDestroyed && !cameBack) askBook() }, 900)
+        if (!autoplay && !s.practice) main.postDelayed({ if (!isDestroyed && !cameBack) showStronger(::askBook) }, 900)
         dg.botDemo = intent.getBooleanExtra("demo_bot_card", false)
         intent.getStringExtra("demo_hand_black")?.let { h -> dg.forcedHandBlack = h.split(',').mapNotNull { id -> CardType.entries.firstOrNull { it.id == id.trim() } } }
         intent.getStringExtra("demo_hand")?.let { h -> dg.forcedHand = h.split(',').mapNotNull { id -> CardType.entries.firstOrNull { it.id == id.trim() } } }
@@ -1680,6 +1680,15 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table, Look.Broad {
             Sheets.Choice(getString(R.string.book_keep), "book_keep", io.github.excusemi.dungeonchess.fx.ui21.Key.Kind.GOLD) {},
             Sheets.Choice(getString(R.string.book_stop), "book_stop") { Book.choose(sp, setup.mode, setup.twoHumans, 0); dg.bookOn = false }), onClose = { dg.paused = false; refresh() })
     }
+    /** Which cards were drawn to begin stronger, before the first move (owner 2027-01-02). All of them: the slider said so already. */
+    private fun showStronger(then: () -> Unit) {
+        val c = PieceColor.entries.firstOrNull { setup[it == PieceColor.WHITE].versions.isNotEmpty() }; val v = c?.let { Hand.versions(setup[it == PieceColor.WHITE].versions) }.orEmpty()
+        if (c == null || dg.ended != null || sheets.open || v.isEmpty() || v.size >= rules().upgradable(setup.hourglass).size) { then(); return }
+        dg.paused = true
+        val cards = io.github.excusemi.dungeonchess.fx.table.UpgradeShow(this, faces, v.keys.toList(), v.values.max(), broad)
+        sheets.dialog(stage, getString(R.string.stronger_title), if (setup.twoHumans) getString(R.string.stronger_line_of, setup.nameOf(this, c == PieceColor.WHITE)) else null, listOf(
+            Sheets.Choice(getString(R.string.stronger_go), "stronger_go", io.github.excusemi.dungeonchess.fx.ui21.Key.Kind.GOLD) {}), angle = seatOf(c), body = cards, onClose = { dg.paused = false; refresh(); then() })
+    }
     private fun doorText(m: io.github.excusemi.evo.chesscore.ChessMove) = str("piece_" + m.piece.lowercaseChar()).let { piece -> if (m.castle) getString(R.string.door_castle) else getString(if (m.captured != null) R.string.door_takes else R.string.door_to, piece, Squares.show(m.to)) }
 
     /** A note or the three frogs need the middle: the pile steps aside. */
@@ -1776,13 +1785,13 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table, Look.Broad {
     private fun humanSlot() = setup[setup.white.kind == PlayerKind.HUMAN].slot
     /** The same game, the same position, clock and moves; from now on with help. */
     private fun makeEven(e: Edge, advice: Edge?) {
-        val s = setup.madeEven(rules(), e, advice, dg.pliesPlayed); val fen = dg.saveFen; val state = setup.evenState(dg.saveState(), s); val id = gameId
+        val s = setup.madeEven(rules(), e, advice, dg.pliesPlayed, rules().draw(setup.hourglass, rnd)); val fen = dg.saveFen; val state = setup.evenState(dg.saveState(), s); val id = gameId
         savedPly = -1; saveProgress(); tape?.leave(); tape = null
         // Leaving right now must not lose it.
         Saved.put(this, s, org.json.JSONObject().put("setup", s.toJson()).put("id", id).put("fen", fen).put("moves", dg.pliesPlayed).put("state", state))
         if (setup.twoHumans) NewGame.load(this).let { n -> if (n.two) Pairs.load(this).let { p -> p.put(n, e, n.advice(Known.load(this), rules())); Pairs.save(this, p) } }
         // After its tape is written.
-        Tape.writer.execute { main.post { if (!isDestroyed && gameId == id) { intent.putExtra("resume_fen", fen).putExtra("resume_state", state.toString()).putExtra("resume_id", id); newGame(s) } } }
+        Tape.writer.execute { main.post { if (!isDestroyed && gameId == id) { intent.putExtra("resume_fen", fen).putExtra("resume_state", state.toString()).putExtra("resume_id", id); newGame(s); showStronger {} } } }
     }
     private fun calm21() {
         val tr = tray21 ?: return

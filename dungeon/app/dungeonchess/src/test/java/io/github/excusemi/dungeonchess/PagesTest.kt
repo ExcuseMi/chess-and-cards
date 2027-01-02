@@ -18,8 +18,6 @@ class PagesTest {
             if (p == SetupActivity.Page.PLAYERS) assertTrue(Regex("setOnClickListener \\{ askPlayer\\(1, Page.HOME\\)").containsMatchIn(src) && Regex("fun askPlayer[^\n]*(\n[^\n]*){0,3}Page.PLAYERS").containsMatchIn(src))
             // One opening opens from the list in the book.
             else if (p == SetupActivity.Page.OPENING) assertTrue(Regex("BookPage\\([^\n]*show\\(Page.OPENING\\)").containsMatchIn(src))
-            // Which cards begin upgraded: from the line under the slider.
-            else if (p == SetupActivity.Page.UPGRADES) assertTrue(Regex("HelpRow\\([^\n]*show\\(Page.UPGRADES\\)").containsMatchIn(src))
             else if (p.back != null) assertTrue("$p has a key", p.back == SetupActivity.Page.HOME && p.icon != null || Regex("(setOnClickListener|(linkRow|pages\\.link)\\([^\n]*) \\{[^\n]*show\\(Page\\.$p\\)|answer\\([^\n]*Page\\.$p\\)").containsMatchIn(src))
             if (p.icon != null) assertTrue(File("src/main/res/drawable-nodpi/ui21_ic_${p.icon}.png").isFile)
             assertEquals("$p leads home", SetupActivity.Page.HOME, generateSequence(p) { it.back }.take(5).last())

@@ -230,10 +230,10 @@ fun main(a: Array<String>) {
     val dir = File(System.getProperty("maia.dir")); val small = Maia(MaiaTest.JvmNet(File(dir, "maia3-5m.onnx"), 1)); val medium = Maia(MaiaTest.JvmNet(File(dir, "maia3-23m-int8.onnx"), 1))
     val r0 = Rules.parse(File("src/main/assets/rules.json").readText()); 
     // top16: all in version 3; up6: the six most useful cards upgraded; up16+gems+fast+start: with more.
-    // help<step>: a step of the slider with the cards the app takes when nobody chose; the game is written down and both sides are judged by their own moves ([LevelFit]).
+    // help<step>: a step of the slider, with cards drawn for every game as the app does; the game is written down and both sides are judged by their own moves ([LevelFit]).
     val help = pick?.takeIf { it.startsWith("help") }?.drop(4)?.toInt()
     val ups = pick?.startsWith("up") == true || pick?.startsWith("top") == true; val more = if (ups) pick!!.split('+').drop(1) else emptyList()
-    val versions = if (ups) Hand.save(CardPerson.BY_USE.take(pick!!.dropWhile { it.isLetter() }.substringBefore('+').toInt()).associateWith { if (pick.startsWith("top")) 3 else 2 }) else help?.let { r0.helpCards(it, false, emptyList()) } ?: ""
+    val versions = if (ups) Hand.save(CardPerson.BY_USE.take(pick!!.dropWhile { it.isLetter() }.substringBefore('+').toInt()).associateWith { if (pick.startsWith("top")) 3 else 2 }) else ""
     val rules = if (ups) closer(r0, more) else if (pick == null || help != null) r0 else r0.copy(cardWeights = r0.cardWeights.mapValues { (c, w) -> if (pick.startsWith("-")) (if (c.id == pick.drop(1)) 0 else w) else if (c.id in pick.split(',')) w else 0 })
     val next = AtomicInteger(first)
     val all = (1..a[4].toInt()).map { thread {
@@ -247,6 +247,7 @@ fun main(a: Array<String>) {
         while (true) { val n = next.getAndIncrement(); if (n >= first + count) break
             val t0 = System.nanoTime(); val me = if (n % 2 == 0) PieceColor.WHITE else PieceColor.BLACK
             val line = runCatching {
+                val versions = if (help == null) versions else r0.helpCards(help, false, r0.draw(false, Random(n * 104729 + 11)))
                 val setup = NewGame(who1 = if (help != null) "me" else "", help = if (who == Habit.NONE) HelpChoice.NONE else HelpChoice.ALLIES, level = foe, side = if (me == PieceColor.WHITE) Side.WHITE else Side.BLACK, clock = false).build(rules, Random(n)).let { x -> // The player's real level, as in the app: the hints look above it.
                     if (me == PieceColor.WHITE) x.copy(white = x.white.copy(elo = level, versions = versions)) else x.copy(black = x.black.copy(elo = level, versions = versions)) }
                 val s = Sim(setup, engine, n, rules, latency = 50); s.calc = { sf.each(it, 400_000) }; s.duel = ::compare; s.judge2 = sf; val dir = if (help == null) null else File(out.path + ".tapes", "$n-${Thread.currentThread().id}").also { it.mkdirs(); s.tape = Tape.open(it, "g", s.setup, s.dg, { x -> x.run() }, { s.time }, 1L)!! }

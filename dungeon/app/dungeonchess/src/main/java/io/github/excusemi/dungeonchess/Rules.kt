@@ -517,6 +517,8 @@ data class Rules(
     fun gapCards(gap: Int, clock: Boolean) = (upgradeGap.lastOrNull { gap >= it.first }?.second ?: 0).coerceAtMost(upgradable(clock).size)
     /** Which: those of [chosen] first, and when that is not enough the ones that come most often. */
     private fun upgradesOf(n: Int, chosen: List<CardType>, clock: Boolean) = upgradable(clock).let { all -> (chosen.filter { it in all } + all.sortedByDescending { cardWeights[it] ?: 0 }).distinct().take(n) }
+    /** The same cards in the order of this draw: which ones begin upgraded is chance, new for every game (owner 2027-01-02). */
+    fun draw(clock: Boolean, rnd: kotlin.random.Random) = upgradable(clock).shuffled(rnd)
     /** How many cards step [step] of the slider "Help" upgrades. */
     fun helpCount(step: Int, clock: Boolean): Int = upgradable(clock).size.let { all -> if (step < Helping.SOME) 0 else if (step >= Helping.ALL) all else (upgradeGap.getOrNull(step - Helping.SOME)?.second ?: all).coerceAtMost(all) }
     /** The cards of that step with their versions, as [Hand.save] writes them. */

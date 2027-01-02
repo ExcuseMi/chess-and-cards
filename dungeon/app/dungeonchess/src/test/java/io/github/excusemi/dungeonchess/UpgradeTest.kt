@@ -13,10 +13,10 @@ class UpgradeTest {
     private val W = PieceColor.WHITE; private val B = PieceColor.BLACK
     private val rules = Rules.parse(File("src/main/assets/rules.json").readText())
     private val solo = NewGame(help = HelpChoice.ALLIES, level = 800, side = Side.WHITE).build(rules, Random(1))
-    /** Against the computer by somebody of [level], who chose [mine] the last time. */
+    /** Against the computer by somebody of [level], who drew [mine]. */
     private fun GameSetup.stronger(rules: Rules, level: Int?, mine: List<CardType>): GameSetup { val s = copy(white = white.copy(who = "me"))
         val k = Known(Players("""{"list":[{"id":"me","name":"Me"${level?.let { ",\"level\":$it" } ?: ""}}]}"""), Ratings(), Levels())
-        return s.stronger(rules, k, Pairs(), NewGame(who1 = "me", help = if (s.mode == Mode.ALLIES) HelpChoice.ALLIES else HelpChoice.NONE, ups = mine)).let { if (level == null) it else it.copy(white = it.white.copy(elo = NewGame.HUMAN_ELO)) } }
+        return s.stronger(rules, k, Pairs(), NewGame(who1 = "me", help = if (s.mode == Mode.ALLIES) HelpChoice.ALLIES else HelpChoice.NONE), mine).let { if (level == null) it else it.copy(white = it.white.copy(elo = NewGame.HUMAN_ELO)) } }
     private val two = NewGame(two = true, help = HelpChoice.ALLIES).build(rules, Random(1))
     private fun Sim.hand() = dg.hands.getValue(W)
     private fun sim(hand: List<CardType>, v: Map<CardType, Int> = emptyMap(), gems: Int = 5, setup: GameSetup = solo, fen: String? = null, seed: Int = 5): Sim {
@@ -200,7 +200,7 @@ class UpgradeTest {
         assertEquals(listOf(0, 0, 3, 3, 6, 10, 15, 15), listOf(-300, 199, 200, 399, 400, 600, 800, 1600).map { rules.gapCards(it, false) }); assertEquals(16, rules.gapCards(900, true))
         assertEquals("rules.json and the defaults", Rules().upgradeGap, rules.upgradeGap)
         val mine = listOf(CardType.PAYDAY, CardType.SPY, CardType.BIGGER_POUCH, CardType.SHIELD)
-        assertEquals("the first of the last choice", mine.take(3).toSet(), rules.helpCards(rules.advised(285, false), false, mine).let(Hand::versions).keys.toSet())
+        assertEquals("the first of the draw", mine.take(3).toSet(), rules.helpCards(rules.advised(285, false), false, mine).let(Hand::versions).keys.toSet())
         assertEquals("filled up", 6, rules.helpCards(rules.advised(325, false), false, mine).let(Hand::versions).keys.toList().toSet().size); assertTrue(rules.helpCards(rules.advised(325, false), false, mine).let(Hand::versions).keys.toList().containsAll(mine)); assertTrue(rules.helpCards(rules.advised(0, false), false, mine).let(Hand::versions).keys.toList().isEmpty())
     }
     @Test fun theyBeginStronger() {
@@ -217,8 +217,13 @@ class UpgradeTest {
         // The next game is weighed again.
         none(solo.stronger(rules, 300, mine).stronger(rules, 790, mine))
     }
-    @Test fun theLastChoiceIsRemembered() {
-        val n = NewGame(ups = listOf(CardType.SPY, CardType.SHIELD)); assertEquals(n, NewGame.parse(n.toJson().toString())); assertEquals(n.ups, NewGame().own(n.own()).ups); assertTrue(NewGame().own(null).ups.isEmpty())
+    /** Which cards begin upgraded is chance, another draw for every game; as many as before, each of them as likely (owner 2027-01-02). */
+    @Test fun whichCardsIsChance() {
+        val all = rules.upgradable(false).toSet(); val draws = (1..600).map { rules.draw(false, Random(it)) }; assertTrue(draws.all { it.toSet() == all && it.size == all.size })
+        val sets = draws.map { Hand.versions(rules.helpCards(Helping.SOME, false, it)) }; assertTrue(sets.all { it.size == 3 && it.values.toSet() == setOf(2) }); assertTrue(sets.map { it.keys }.toSet().size > 200)
+        for (c in all) assertTrue("${c.id} ${sets.count { c in it }}", sets.count { c in it } in 80..160)
+        val src = File("src/main/java/io/github/excusemi/dungeonchess"); assertTrue("a new draw for a new game and a rematch", "it.draw(hourglass, Random.Default)" in File(src, "NewGame.kt").readText())
+        File(src, "GameActivity.kt").readText().let { assertTrue("made even on the way", "dg.pliesPlayed, rules().draw(" in it); assertTrue("shown before the first move", "!cameBack) showStronger(::askBook)" in it) }
         val r = Ratings(); assertNull("no game yet", r.level("me", Mode.ALLIES))
     }
 

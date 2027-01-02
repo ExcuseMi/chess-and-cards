@@ -30,20 +30,18 @@ data class Aid(val player: Int, val worth: Int, val fits: Boolean) {
 
 /** What was chosen on the slider for every pair of players (or a player and the computer), for as long as the advice is still the one it was chosen against. */
 class Pairs(text: String? = null) {
-    /** [who]: the id of the one who is helped, or his number for a guest. [advice]: what the levels said then. [cards]: which begin upgraded. */
-    class Pick(val who: String, val step: Int, val advice: String, val cards: List<CardType> = emptyList())
+    /** [who]: the id of the one who is helped, or his number for a guest. [advice]: what the levels said then. */
+    class Pick(val who: String, val step: Int, val advice: String)
     private val all = LinkedHashMap<String, Pick>()
-    init { runCatching { JSONObject(text ?: "{}") }.getOrNull()?.let { o -> for (k in o.keys()) o.optJSONObject(k)?.let { p -> all[k] = Pick(p.optString("who"), p.optInt("step"), p.optString("advice"), p.optString("cards").split(',').mapNotNull { id -> CardType.entries.firstOrNull { it.id == id } }) } } }
-    fun json(): JSONObject = JSONObject().also { o -> for ((k, p) in all) o.put(k, JSONObject().put("who", p.who).put("step", p.step).put("advice", p.advice).put("cards", p.cards.joinToString(",") { it.id })) }
+    init { runCatching { JSONObject(text ?: "{}") }.getOrNull()?.let { o -> for (k in o.keys()) o.optJSONObject(k)?.let { p -> all[k] = Pick(p.optString("who"), p.optInt("step"), p.optString("advice")) } } }
+    fun json(): JSONObject = JSONObject().also { o -> for ((k, p) in all) o.put(k, JSONObject().put("who", p.who).put("step", p.step).put("advice", p.advice)) }
 
     private fun key(n: NewGame) = if (n.two) listOf(n.who1, n.who2).sorted().joinToString("|") else n.who1 + "|" + MAIA
     private fun id(n: NewGame, player: Int) = (if (player == 1) n.who1 else n.who2).ifEmpty { "$player" }
     private fun said(n: NewGame, a: Edge?) = if (a == null || a.step == Helping.NONE) "-" else id(n, a.player) + " " + a.step
     /** What was chosen for the players of [n]; null: nothing, or the advice [a] is another one now. */
     fun of(n: NewGame, a: Edge?): Edge? = all[key(n)]?.takeIf { it.advice == said(n, a) }?.let { p -> (1..2).firstOrNull { id(n, it) == p.who }?.let { Edge(it, p.step) } }
-    fun cards(n: NewGame): List<CardType> = if (n.two) all[key(n)]?.cards.orEmpty() else n.ups
-    fun put(n: NewGame, e: Edge, a: Edge?) { val k = key(n); val was = all.remove(k); all[k] = Pick(id(n, e.player), e.step, said(n, a), was?.cards.orEmpty()); while (all.size > 40) all.remove(all.keys.first()) }
-    fun cards(n: NewGame, e: Edge, a: Edge?, l: List<CardType>) { put(n, e, a); val k = key(n); all[k] = all.getValue(k).let { Pick(it.who, it.step, it.advice, l) } }
+    fun put(n: NewGame, e: Edge, a: Edge?) { val k = key(n); all.remove(k); all[k] = Pick(id(n, e.player), e.step, said(n, a)); while (all.size > 40) all.remove(all.keys.first()) }
     fun drop(who: String) { all.keys.removeAll { who in it.split('|') } }
 
     companion object {
@@ -69,7 +67,7 @@ fun NewGame.edge(known: Known, pairs: Pairs, rules: Rules): Edge { val a = advic
         // One of the two had the cards, chosen before there was a slider.
         else if (help == HelpChoice.ALLIES && amount1 != amount2) Edge(if (amount1 == Amount.ON) 1 else 2, Helping.CARDS) else Edge(2, Helping.NONE) }
 
-/** This game with step [e] of the slider; [cards]: which ones begin upgraded, as far as they were chosen. */
+/** This game with step [e] of the slider; [cards]: in which order they begin upgraded. */
 fun GameSetup.helped(rules: Rules, ng: NewGame, e: Edge, advice: Edge?, cards: List<CardType>): GameSetup {
     if (battle || practice) return this
     val v = rules.helpCards(e.step, hourglass, cards); val none = e.step == Helping.NONE
@@ -92,8 +90,8 @@ fun GameSetup.evenAdvice(rules: Rules, white: Int?, black: Int?): Edge? {
     return Edge.advice(rules, this[white <= black].slot, minOf(white, black), kotlin.math.abs(white - black), hourglass)
 }
 /** This plain game after [plies] half moves, from there on with help. */
-fun GameSetup.madeEven(rules: Rules, e: Edge, advice: Edge?, plies: Int): GameSetup =
-    helped(rules, NewGame(two = twoHumans, help = HelpChoice.NONE), e, advice, emptyList()).let { s -> s.copy(aid = s.aid ?: Aid(e.player, 0, false), joined = plies) }
+fun GameSetup.madeEven(rules: Rules, e: Edge, advice: Edge?, plies: Int, cards: List<CardType> = emptyList()): GameSetup =
+    helped(rules, NewGame(two = twoHumans, help = HelpChoice.NONE), e, advice, cards).let { s -> s.copy(aid = s.aid ?: Aid(e.player, 0, false), joined = plies) }
 /** The kept moment of the plain game for [next]: whoever gets cards begins with them as in a new game, his clock and what he took stay. */
 fun GameSetup.evenState(state: JSONObject, next: GameSetup): JSONObject = JSONObject(state.toString()).also { o ->
     for (c in io.github.excusemi.evo.chesscore.PieceColor.entries) { val white = c == io.github.excusemi.evo.chesscore.PieceColor.WHITE; if (!next[white].help.cards || this[white].help.cards) continue
