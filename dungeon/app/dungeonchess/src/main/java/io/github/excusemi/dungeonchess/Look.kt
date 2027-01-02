@@ -93,7 +93,7 @@ object Look {
     /** A tablet is held either way; a phone and the Evo only upright. */
     private fun turn(a: Activity, upright: Boolean) {
         if (low(a)) { a.requestedOrientation = if (upright) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE; return }
-        if (AidlBoard.choice(a) && column(a).let { c -> val p = android.graphics.Point(); @Suppress("DEPRECATION") a.windowManager.defaultDisplay.getRealSize(p); minOf(p.x, p.y) * 160 / realDpi >= 600 && c < maxOf(p.x, p.y) }) a.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+        if (!AidlBoard.evo(a) && column(a).let { c -> val p = android.graphics.Point(); @Suppress("DEPRECATION") a.windowManager.defaultDisplay.getRealSize(p); minOf(p.x, p.y) * 160 / realDpi >= 600 && c < maxOf(p.x, p.y) }) a.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
     }
     private var realDpi = 160
     /** [upright]: two players, also on a low screen: it lies between them. */

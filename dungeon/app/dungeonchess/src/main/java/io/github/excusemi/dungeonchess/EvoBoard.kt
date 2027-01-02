@@ -77,10 +77,10 @@ open class AidlBoard(context: Context, val pkg: String, private val onConnected:
         /** The real Evo when its launcher is there, else the emulator board, else an Air. */
         fun kind(there: (String) -> Boolean) = listOf(EVO_PACKAGE, EMU_PACKAGE).firstOrNull(there) ?: AIR
         fun kind(context: Context) = if (touch(context)) TOUCH else kind { installed(context, it) }
-        /** No Evo: then somebody can choose between a board and the screen. */
-        fun choice(context: Context) = !installed(context, EVO_PACKAGE)
+        /** The Evo itself: its board is the table, so that is where a game starts until somebody chooses the screen (owner, 2027-01-02). */
+        fun evo(context: Context) = installed(context, EVO_PACKAGE) || BuildConfig.DEBUG && installed(context, EMU_PACKAGE)
         /** The pieces are moved on the screen. */
-        fun touch(context: Context) = choice(context) && context.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("touch", false)
+        fun touch(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE).getBoolean("touch", false)
         fun touch(context: Context, on: Boolean) = context.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().putBoolean("touch", on).apply()
         /** The board as the player knows it. */
         fun name(context: Context) = when (kind { installed(context, it) }) { AIR -> AirWire.name ?: "Chessnut Air"; EVO_PACKAGE -> "Chessnut Evo"; else -> "Evo emulator" }

@@ -21,7 +21,7 @@ open class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a co
     open val card = minOf(224, 200 + more * 2 / 3) - less / 6
     /** [big]: where the board begins, and how much of the cards sticks out. */
     private val far = 638 + more / 3 - less * 36 / 100 - (if (free) HIGHER else 0)
-    private val peek = maxOf(110, high - 712 - 94 - far)
+    private val peek = maxOf(110, high - 712 - 94 - far).let { if (high >= BELOW) minOf(it, card * 3 / 2 + UNDER + 12) else it }
     private val size = if (big) minOf(712, high - peek - 94 - far) else 500 - less * 36 / 100
 
     /** The upper edge of the keys: back, "?" and pause. */
@@ -127,7 +127,8 @@ open class PhoneTable(val high: Int, val top: Int = 0, /** The camera is in a co
             if (android.os.Build.VERSION.SDK_INT >= 30) { val m = a.windowManager.currentWindowMetrics; wide = m.bounds.width(); high = m.bounds.height(); m.windowInsets.displayCutout.let { top = it?.safeInsetTop ?: 0; holes = it?.boundingRects.orEmpty() } }
             else { val p = android.graphics.Point(); @Suppress("DEPRECATION") a.windowManager.defaultDisplay.getRealSize(p); wide = p.x; high = p.y; top = 0 }
             val col = Look.column(wide, high); if (col < wide) holes = emptyList(); val u = col / 720f; val h = (high / u).toInt()
-            return if (h >= BELOW) null else PhoneTable(h, Math.ceil((top / u).toDouble()).toInt(), holes.any { it.top < 110 * u && (it.left < 114 * u || it.right > 502 * u) }, big, clock)
+            // On a screen as high as the Evo's the same table, when the pieces are moved there.
+            return if (h >= BELOW && !big) null else PhoneTable(h, Math.ceil((top / u).toDouble()).toInt(), holes.any { it.top < 110 * u && (it.left < 114 * u || it.right > 502 * u) }, big, clock)
         }
         /** What a page has under the camera, mockup pixels; null: the Evo's page. */
         fun page(a: android.app.Activity) = if (Look.low(a)) Look.PAGE else of(a)?.let { it.high - it.top }

@@ -216,8 +216,8 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table, Look.Broad {
     /** [BoardCheck] had the connection for a moment: this game has its own board again. */
     private fun ownBoard() { if (isDestroyed || isFinishing || away) return; if (AidlBoard.touch(this)) newBoard() else { board.leave(); board.open() } }
     /** A phone, with one player or with two: the pieces can be moved on the screen or on a real board. */
-    private val canChoose get() = AidlBoard.choice(this) && (phone != null || setup.twoHumans && phoneTable() != null)
-    private fun askBoard(c: PieceColor = PieceColor.WHITE) { if (AidlBoard.choice(this) && (!setup.twoHumans || canChoose)) BoardChoice.ask(sheets, stage, this, connected, seatOf(c), ::ownBoard, ::playOn) else findBoard() }
+    private val canChoose get() = AidlBoard.evo(this) || phone != null || setup.twoHumans && phoneTable() != null
+    private fun askBoard(c: PieceColor = PieceColor.WHITE) { if (!setup.twoHumans || canChoose) BoardChoice.ask(sheets, stage, this, connected, seatOf(c), ::ownBoard, ::playOn) else findBoard() }
 
     // Lost: one soft tone, only when it lasts. Back: one, only when the loss was heard. A loose plug: one of each in 30 s (V062).
     private var toldLost = false; private var lostToneAt = -TONE_MS; private var backToneAt = -TONE_MS
@@ -1002,7 +1002,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table, Look.Broad {
     /** Phone: the board in its iron, the place of the hand, and the place of what is said. */
     private var frame21: FrameLayout? = null; private var handSlot: View? = null; private var talkSlot: FrameLayout? = null
     /** The shape of the screen decides, not the board: null on the Evo and on anything as high as that. */
-    private fun phoneTable() = PhoneTable.of(this, AidlBoard.choice(this) && AidlBoard.touch(this), !::setup.isInitialized || setup.clock || listOf(true, false).any { setup.boss(it)?.id in PhoneTable.LOW_HEAD }, two = ::setup.isInitialized && setup.twoHumans)
+    private fun phoneTable() = PhoneTable.of(this, AidlBoard.touch(this), !::setup.isInitialized || setup.clock || listOf(true, false).any { setup.boss(it)?.id in PhoneTable.LOW_HEAD }, two = ::setup.isInitialized && setup.twoHumans)
     /** The whole width of a low screen ([WideTable]). */
     override val broad get() = phone?.wide == true
     /** What takes one half of two players fits on a low screen too: a column in the middle, the rest dark. */
@@ -1416,7 +1416,7 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table, Look.Broad {
         // Screen off keeps the game running on the Evo (clock, timers, LEDs); leaving the app pauses it.
         val interactive = (getSystemService(POWER_SERVICE) as android.os.PowerManager).isInteractive
         // Elsewhere that would keep a phone awake and its line to an Air open.
-        if (!AidlBoard.playsOn(interactive, AidlBoard.installed(this, AidlBoard.EVO_PACKAGE))) {
+        if (!AidlBoard.playsOn(interactive, AidlBoard.evo(this) && !AidlBoard.touch(this))) {
             Took.write(applicationContext)
             io.github.excusemi.dungeonchess.fx.sound.SoundEngine.leave()
             main.removeCallbacks(ticker); levelRest(false)

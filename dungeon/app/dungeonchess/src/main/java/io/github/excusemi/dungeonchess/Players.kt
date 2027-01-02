@@ -136,7 +136,7 @@ object Device {
     const val DICE = "dice_auto"
     /** The pieces and the board on the screen as the Evo's, not the wooden ones ([PieceArt.Look]). Until somebody chooses: the Evo's on an Evo, wood beside an Air and on a phone (owner 2026-12-30; a new name, so that everybody begins with that). */
     const val EVO = "set_of_evo"
-    fun evo(c: Context) = !AidlBoard.choice(c)
+    fun evo(c: Context) = AidlBoard.evo(c)
     /** For [p]: the one this device is set to ([first]) as it is now, another player as he left it. */
     fun rolls(c: Context, p: PlayerSetup, first: Boolean) = p.kind == PlayerKind.HUMAN && if (first) AppPrefs.of(c).getBoolean(DICE, false) else p.who.isNotEmpty() && Players.load(c).of(p.who)?.device?.optBoolean(DICE) == true
     fun now(c: Context): JSONObject = AppPrefs.of(c).let { s -> JSONObject().put("lang", AppCompatDelegate.getApplicationLocales().toLanguageTags())

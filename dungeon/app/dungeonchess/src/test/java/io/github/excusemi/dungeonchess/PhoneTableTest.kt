@@ -74,7 +74,7 @@ class PhoneTableTest {
     /** The pieces are moved on the screen (owner, 12-29, sketch B): the board as wide as the phone, the cards stick out under it. */
     private val wide = listOf(PhoneTable(1560, big = true), PhoneTable(1600, big = true), PhoneTable(1560, 60, big = true), PhoneTable(1600, 60, big = true), PhoneTable(1500, big = true), PhoneTable(1680, 70, big = true), PhoneTable(1733, 70, corner = true, big = true)) + free()
     /** Without a clock. */
-    private fun free() = listOf(PhoneTable(1560, big = true, clock = false), PhoneTable(1600, 60, big = true, clock = false), PhoneTable(1500, big = true, clock = false), PhoneTable(1680, 70, big = true, clock = false))
+    private fun free() = listOf(PhoneTable(1560, big = true, clock = false), PhoneTable(1600, 60, big = true, clock = false), PhoneTable(1500, big = true, clock = false), PhoneTable(1680, 70, big = true, clock = false), /* The Evo, played on its screen. */ PhoneTable(1920, big = true, clock = false))
 
     @Test fun `a resting card shows its picture`() { for (t in free()) { assertTrue("${t.high} ${t.cards.h}", t.cards.h >= (if (t.high < 1560) 125 else 150)); assertTrue("${t.high} ${t.restScale}", t.card * t.restScale >= (if (t.high < 1560) 100 else 130) && t.cards.h >= t.card * 1.5f * t.restScale * 0.79f) } }
 
@@ -142,4 +142,11 @@ class PhoneTableTest {
     @Test fun `on the screen a piece is tapped`() { for (l in listOf("values", "values-nl")) { val all = java.io.File("src/main/res/$l").listFiles()!!.filter { it.extension == "xml" }.joinToString("") { it.readText() }
         for (k in MsgText.SCREEN) { assertTrue("$l $k", "\"$k\"" in all); val t = all.substringAfter("\"${MsgText.name(k, true)}\">", "").substringBefore("<"); assertTrue("$l $k", t.isNotEmpty() && !Regex("(?i)\\b(lift|til)\\b").containsMatchIn(t)) } }
         assertEquals("msg_now_turn", MsgText.name("msg_now_turn", false)) }
+
+    /** On the Evo's screen the cards lie whole under the board, without an empty strip below them. */
+    @Test fun `the table fills a screen as high as the Evo's`() { for (c in listOf(true, false)) { val t = PhoneTable(1920, big = true, clock = c); assertEquals(712, t.frame.w); assertTrue(t.cards.h in t.card * 3 / 2..t.card * 3 / 2 + 60); assertEquals(1f, t.restScale, 0f) } }
+
+    /** Everybody may choose, also on the Evo; it starts on its own board (owner, 2027-01-02). */
+    @Test fun `the Evo starts on its board and can be played on the screen`() { val src = java.io.File("src/main/java/io/github/excusemi/dungeonchess/EvoBoard.kt").readText()
+        assertTrue("fun touch(context: Context) = context.getSharedPreferences(\"settings\", Context.MODE_PRIVATE).getBoolean(\"touch\", false)" in src) }
 }

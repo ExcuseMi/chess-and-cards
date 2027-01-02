@@ -343,7 +343,7 @@ class SetupActivity : AppCompatActivity() {
         at(host, small(getString(R.string.book_short), "book").apply { contentDescription = "opening_book"; setOnClickListener { BookPage.forget(); show(Page.BOOK) } }, 366, y, 294, row)
         y += row + gap
         // The board: a key as large as "back" on the other side; only when it is not there a plate says so.
-        val find = { if (AidlBoard.choice(this)) BoardChoice.ask(sheets, root, this, upNow(), back = { findBoard() }) { touch -> AidlBoard.touch(this, touch); askedBoard = true; look() } else if (boardUp) { toldUp = android.os.SystemClock.uptimeMillis(); showBoard() } else { askedBoard = true; look() } }
+        val find = { BoardChoice.ask(sheets, root, this, upNow(), back = { findBoard() }) { touch -> AidlBoard.touch(this, touch); askedBoard = true; look() } }
         boardKey = BoardKey(this).also { k -> k.setOnClickListener { find() }; at(host, k, 720 - BackKey.X - BackKey.W, BackKey.Y, BackKey.W, BackKey.H) }
         boardPlate = FrameLayout(this).also { p -> p.background = io.github.excusemi.dungeonchess.fx.ui21.PanelDrawable(); p.setOnClickListener { find() }; at(host, p, 60, y, 600, if (ph == null) 108 else row) }
         showBoard()
@@ -530,7 +530,7 @@ class SetupActivity : AppCompatActivity() {
         val k = boardKey ?: return; val p = boardPlate ?: return; val now = android.os.SystemClock.uptimeMillis(); hand.removeCallbacks(boardAgain)
         val left = (if (boardUp) toldUp else lookFrom) + 3000 - now; val fresh = left > 0
         if (fresh) hand.postDelayed(boardAgain, left + 20)
-        val choice = AidlBoard.choice(this); val touch = AidlBoard.touch(this)
+        val choice = !AidlBoard.evo(this) || AidlBoard.touch(this); val touch = AidlBoard.touch(this)
         k.set(if (touch) null else if (boardUp) true else if (fresh) null else false)
         k.contentDescription = if (choice && (touch || boardUp)) BoardChoice.line(this, true) else getString(if (boardUp) R.string.board_connected else if (fresh) R.string.board_looking else R.string.board_missing)
         // A phone always says which board it is; on the Evo that is no question, so only what is wrong or new.
@@ -1073,7 +1073,7 @@ class SetupActivity : AppCompatActivity() {
         // Support for the maker (owner, 2026-12-30): only here, never during or after a game. The Evo may have no browser: then the address itself is what helps.
         line(32, U.BONE, getString(R.string.support_line), 22)
         var address: TextView? = null
-        linkRow(getString(R.string.support_kofi), "user", "support") { if (AidlBoard.choice(this)) runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://$KOFI"))) }.onFailure { address?.setTextColor(U.LIT) } else address?.setTextColor(U.LIT) }
+        linkRow(getString(R.string.support_kofi), "user", "support") { if (!AidlBoard.evo(this)) runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://$KOFI"))) }.onFailure { address?.setTextColor(U.LIT) } else address?.setTextColor(U.LIT) }
         address = text(32, U.DIM).apply { text = KOFI; gravity = Gravity.CENTER; contentDescription = "support_address" }.also { rows.addView(it, LinearLayout.LayoutParams(U.ipx(640), -2).apply { leftMargin = U.ipx(40); topMargin = U.ipx(6) }) }
         val pages = HelpPages(this, rows)
         val names = mapOf(Credits.Group.MAIA to R.string.thanks_maia, Credits.Group.ENGINE to R.string.thanks_engine, Credits.Group.SOUNDS to R.string.thanks_sounds, Credits.Group.FONTS to R.string.thanks_fonts)
