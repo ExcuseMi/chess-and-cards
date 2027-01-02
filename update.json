@@ -1,10 +1,10 @@
 {
-  "versionCode": 57,
-  "versionName": "0.15.30",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.30/chess-and-cards-0.15.30.apk",
-  "sha256": "603e1d9bbb2ed26e6489cc2f320a39185e1fecb2cc28f24fadce157aaea5371e",
+  "versionCode": 58,
+  "versionName": "0.15.31",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.31/chess-and-cards-0.15.31.apk",
+  "sha256": "5eb66854aaaa4e4152a5ea62db1d53804b3b5cc09ba56995a21197d372955167",
   "notes": {
-    "en": "Puzzles show your side with a king and have no arrows for a move; the list of opponents stays below its title.",
-    "nl": "Puzzels tonen je kant met een koning en hebben geen pijlen meer voor een zet; de lijst met tegenstanders blijft onder de titel."
+    "en": "Your stronger cards are drawn at random for every game and shown when it starts.",
+    "nl": "Je sterkere kaarten worden voor elk spel geloot en bij de start getoond."
   }
 }
