@@ -1,10 +1,10 @@
 {
-  "versionCode": 54,
-  "versionName": "0.15.27",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.27/chess-and-cards-0.15.27.apk",
-  "sha256": "dabea583abc13bf91498f0875bddef4baa9b71d071efcc3c4844a32018857807",
+  "versionCode": 55,
+  "versionName": "0.15.28",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.28/chess-and-cards-0.15.28.apk",
+  "sha256": "54c662f960aecb25ddbb8f7aa8af1c8b5030e982e941829091a200e67fda01a8",
   "notes": {
-    "en": "On an Evo you can now play on its screen too.",
-    "nl": "Op een Evo kun je nu ook op het scherm spelen."
+    "en": "Puzzles and Your mistakes can be played on the real board too.",
+    "nl": "Puzzels en Jouw fouten kunnen nu ook op het echte bord."
   }
 }
