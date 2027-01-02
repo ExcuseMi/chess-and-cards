@@ -73,7 +73,7 @@ interface Host {
 data class Mark(val from: String?, val to: String, val color: Int)
 
 /** One mistake with a [lesson] a child can read, and the [better] move the board can show on request. */
-data class Mistake(val color: PieceColor, val move: ChessMove, val better: ChessMove, val drop: Float, val lesson: Msg, val fenBefore: String, /** Its place in the [Replay], 0: not from there. */ val n: Int = 0) {
+data class Mistake(val color: PieceColor, val move: ChessMove, val better: ChessMove, val drop: Float, val lesson: Msg, val fenBefore: String, /** Its place in the [Replay], 0: not from there. */ val n: Int = 0, /** What it did. */ val harm: Harm? = null) {
     /** Where in the game, also when it was continued in between. */
     val at get() = fenBefore.split(' ').let { (it.getOrNull(5)?.toIntOrNull() ?: 1) * 2 + (if (it[1] == "b") 1 else 0) }
     /** The square the sentence is about, when it is not one of the two moves. */
@@ -1957,7 +1957,7 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         val help = player(side).help
         if (fresh && !isBot(side) && reveal == 0 && (help.threats == ThreatHelp.SENSE || help.threats == ThreatHelp.GUARD || setup.allies && help.cards)) {
             val d = dangers.firstOrNull { it.square == m.from }
-            if (d != null && Tactics.dangers(after.withSide(side), side).none { it.square == m.to }) foundIt(side, d)
+            if (d != null && Tactics.dangers(after.withSide(side), side).none { it.square == m.to }) foundIt(side, d, before.fen.split(' ').getOrNull(5)?.toIntOrNull())
         }
         val shieldedMove = shieldLeft.getValue(side) > 0
         if (shieldedMove && spent.add(CardType.SHIELD to pliesPlayed - 1)) shieldLeft[side] = shieldLeft.getValue(side) - 1
@@ -2593,12 +2593,13 @@ class DungeonGame(setup: GameSetup, val rules: Rules, private val engine: Engine
         }
     }
 
-    private fun foundIt(side: PieceColor, d: Danger) {
+    /** [move]: the number of the move that brought the piece to safety; whether he saw the danger nobody knows, so that is not said (owner, 2027-01-02). Null: he pointed it out. */
+    private fun foundIt(side: PieceColor, d: Danger, move: Int? = null) {
         emit(Ev.THREAT_FOUND_SELF, side, "square" to d.square, "idea" to d.idea)
-        found.getValue(side) += d.idea
+        if (move != null) found.getValue(side) += "$move:${d.piece.lowercaseChar()}"
         val h = hands.getValue(side)
         if (h.mayEarnFound()) { h.earnedFound(); draw(side, Ev.CARD_EARNED_FOUND) }
-        say(side, Msg("found", d.idea))
+        say(side, if (move != null) Msg("saved", "piece_the_" + d.piece.lowercaseChar()) else Msg("found", d.idea))
     }
 
     /** Screen taps never answer anything (BUILD-SPEC 2: lift = move, no tapping squares). */

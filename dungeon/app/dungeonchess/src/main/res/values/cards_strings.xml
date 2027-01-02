@@ -37,7 +37,6 @@
     <string name="end_no_lesson_battle">No lesson this time: the cards decided too.</string>
     <string name="end_found_0">Next time, look for danger yourself.</string>
     <string name="end_helped_0">You did it all by yourself!</string>
-    <plurals name="end_found_n"><item quantity="one">You saw the danger yourself once.</item><item quantity="other">You saw the danger yourself %1$d times.</item></plurals>
     <plurals name="end_helped_n"><item quantity="one">A card helped you once.</item><item quantity="other">A card helped you %1$d times.</item></plurals>
     <string name="maia_lvl_0">Beginner</string>
     <string name="maia_lvl_1">Explorer</string>

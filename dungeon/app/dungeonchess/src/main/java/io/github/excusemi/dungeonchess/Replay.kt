@@ -46,17 +46,25 @@ class Replay(val info: JSONObject, val setup: GameSetup, val positions: List<Che
     /** The question at mistake [n]. */
     fun second(n: Int): SecondTry? = synchronized(faults) { faults[n] }?.let { b -> SecondTry(positions[n - 1], moves[n - 1], b, moves.getOrNull(n - 2)?.captureSquare, told[n]?.line ?: listOf(b)) }
     /** What is said at a mistake: the lesson's sentence, why the other move is better ([Why], only what is sure) and how it could go on, that move first. */
-    data class Told(val lesson: Msg?, val why: String?, val line: List<ChessMove>)
+    data class Told(val lesson: Msg?, val why: String?, val line: List<ChessMove>, /** What the mistake did. */ val harm: Harm? = null, /** [harm] was looked for, by a [Judge]. */ val looked: Boolean = false)
+    /** Something is still to be said about a mistake. */
+    fun untold() = synchronized(faults) { faults.keys.any { told[it]?.looked != true } }
+    /** What the [Judge] saw after mistake [n]. */
+    private val after = java.util.concurrent.ConcurrentHashMap<Int, Judge.Look>()
+    private fun harm(n: Int, judge: Judge): Harm? = (after[n] ?: judge.look(positions[n], LONG)).let { l -> Harm.of(positions[n - 1], moves[n - 1], l.line, l.score) }
     val told = java.util.concurrent.ConcurrentHashMap<Int, Told>()
     /** After [work]: fills [told]; [step] after each. */
-    fun explain(engine: Engine, rules: Rules, stop: () -> Boolean = { false }, step: () -> Unit = {}) { alone(stop, step) { words(engine, rules, stop, step) } }
-    private fun words(engine: Engine, rules: Rules, stop: () -> Boolean, step: () -> Unit) {
-        for ((n, better) in synchronized(faults) { faults.toMap() }) { if (stop()) return; if (n in told.keys) continue
+    fun explain(engine: Engine, rules: Rules, stop: () -> Boolean = { false }, judge: Judge? = null, step: () -> Unit = {}) { alone(stop, step) { words(engine, rules, stop, judge, step) } }
+    private fun words(engine: Engine, rules: Rules, stop: () -> Boolean, judge: Judge?, step: () -> Unit) {
+        for ((n, better) in synchronized(faults) { faults.toMap() }) { if (stop()) return
+            // A look from before 0.15.26 knows what was better, not what the mistake did.
+            told[n]?.let { t -> if (!t.looked && judge != null) runCatching { told[n] = t.copy(harm = harm(n, judge), looked = true) }.onSuccess { step() } }; if (n in told.keys) continue
             val before = positions[n - 1]; val line = arrayListOf(better); var p = before.play(better)
             // Its own idea, as far as it goes: another program would go on differently.
             lines[n]?.takeIf { it.first().uci == better.uci }?.let { l -> line.clear(); line += l; for (m in l.drop(1)) p = p.play(m) } ?: runCatching { while (line.size <= MORE && !p.isCheckmate && p.legalMoves.isNotEmpty()) { val m = engine.analyze(p, rules.evalElo).best ?: break; line += m; p = p.play(m) } }
             val lesson = runCatching { DungeonGame.lessonOf(number(n), before, moves[n - 1], better) }.getOrNull(); val why = Why.strong(Why.of(before, better, moves.getOrNull(n - 2)?.captureSquare))
-            told[n] = Told(lesson, why.takeIf { lesson?.key !in SAME }, line); step() }
+            val harm = judge?.let { runCatching { harm(n, it) } }
+            told[n] = Told(lesson, why.takeIf { lesson?.key !in SAME }, line, harm?.getOrNull(), harm?.isSuccess == true); step() }
     }
 
     /** What [c] had left after his own move [n]: no more than the answer that really came left him, and nothing when that was mate. */
@@ -125,7 +133,7 @@ class Replay(val info: JSONObject, val setup: GameSetup, val positions: List<Che
         fun drop(n: Int) = mover(n).let { side(n - 1, it)!! - side(n, it)!! }
         val better = HashMap<Int, ChessMove>(); val cost = HashMap<Int, Float>()
         /** Longer, on both sides of move [n]; what it cost then, 0 when it was the best move after all. */
-        fun sure(n: Int): Float = cost.getOrPut(n) { val b = judge.look(positions[n - 1], LONG); put(n - 1, b.score); put(n, judge.look(positions[n], LONG).score)
+        fun sure(n: Int): Float = cost.getOrPut(n) { val b = judge.look(positions[n - 1], LONG); put(n - 1, b.score); put(n, judge.look(positions[n], LONG).also { after[n] = it }.score)
             if (b.line.first().uci == moves[n - 1].uci) 0f else { better[n] = b.line.first(); lines[n] = b.line.take(MORE + 1); drop(n) } }
         fun fault(n: Int) = synchronized(faults) { faults[n] = better.getValue(n) }
         for (n in 1..last) { if (stop()) return false; if (drop(n) >= DROP * 0.6f && sure(n) >= DROP) { fault(n); step() } }
@@ -142,7 +150,7 @@ class Replay(val info: JSONObject, val setup: GameSetup, val positions: List<Che
     fun side(n: Int, c: PieceColor): Float? = line[n]?.let { if (c == PieceColor.WHITE) it else 1 - it }
 
     fun save(): JSONObject = JSONObject().put("v", VERSION).put("by", by).put("moves", info.optString("moves")).put("line", JSONArray(line.map { it?.toDouble() ?: JSONObject.NULL })).put("done", done).put("faults", JSONObject(faults.map { (k, v) -> "$k" to v.uci }.toMap())).put("costly", JSONArray(costly.toList())).put("known", JSONArray(known.toList())).put("solved", JSONArray(solved.toList()))
-        .put("told", JSONObject(told.map { (k, v) -> "$k" to JSONObject().put("line", v.line.joinToString(" ") { it.uci }).also { o -> v.lesson?.let { o.put("lesson", it.save()) }; v.why?.let { o.put("why", it) } } }.toMap()))
+        .put("told", JSONObject(told.map { (k, v) -> "$k" to JSONObject().put("line", v.line.joinToString(" ") { it.uci }).also { o -> v.lesson?.let { o.put("lesson", it.save()) }; v.why?.let { o.put("why", it) }; if (v.looked) o.put("looked", true); v.harm?.let { h -> o.put("harm", h.said.save()); h.answer?.let { o.put("answer", it.uci) } } } }.toMap()))
     /** What an earlier look worked out; only for exactly these moves. */
     fun load(o: JSONObject) {
         if (o.optInt("v") != VERSION || o.optString("moves") != info.optString("moves")) return
@@ -154,7 +162,8 @@ class Replay(val info: JSONObject, val setup: GameSetup, val positions: List<Che
         // Kept before the two were told apart: then it counts as found.
         (o.optJSONArray("solved") ?: o.optJSONArray("known"))?.let { l -> for (i in 0 until l.length()) l.optInt(i).takeIf { it in faults }?.let { solved += it } }
         o.optJSONObject("told")?.let { t -> for (k in t.keys()) runCatching { val n = k.toInt(); val x = t.getJSONObject(k); var p = positions[n - 1]
-            if (n in faults) told[n] = Told(x.optJSONObject("lesson")?.let(Msg::of), Why.strong(x.optString("why")), x.getString("line").split(' ').map { u -> p.move(u)!!.also { p = p.play(it) } }) } }
+            if (n in faults) told[n] = Told(x.optJSONObject("lesson")?.let(Msg::of), Why.strong(x.optString("why")), x.getString("line").split(' ').map { u -> p.move(u)!!.also { p = p.play(it) } },
+                x.optJSONObject("harm")?.let { h -> Harm(Msg.of(h), x.optString("answer").takeIf { it.isNotEmpty() }?.let { positions[n].move(it) }) }, x.optBoolean("looked")) } }
         by = o.optString("by"); done = o.optBoolean("done") && line.all { it != null }
     }
 
@@ -184,7 +193,7 @@ class Replay(val info: JSONObject, val setup: GameSetup, val positions: List<Che
     fun faultsOf(c: PieceColor) = synchronized(faults) { faults.keys.count { mover(it) == c && it !in costly } }
     /** What there is to remember for [c], in the order of the game: for the end screen. After [work] and [explain]. */
     fun mistakes(c: PieceColor): List<Mistake> = synchronized(faults) { faults.toMap() }.filter { mover(it.key) == c }.map { (n, better) ->
-        Mistake(c, moves[n - 1], better, if (reason == Ev.CHECKMATE && n == last - 1) 1f else cost(n), told[n]?.lesson ?: Msg(if (n in costly) "lesson_costly" else "lesson_big", number(n)), positions[n - 1].fen, n) }
+        Mistake(c, moves[n - 1], better, if (reason == Ev.CHECKMATE && n == last - 1) 1f else cost(n), told[n]?.lesson ?: Msg(if (n in costly) "lesson_costly" else "lesson_big", number(n)), positions[n - 1].fen, n, told[n]?.harm) }
 
     fun points(c: PieceColor) = positions.last().board.sumOf { if (it != ' ' && io.github.excusemi.evo.chesscore.pieceColor(it) == c) Tactics.value(it) else 0 }
 
@@ -216,7 +225,7 @@ class Replay(val info: JSONObject, val setup: GameSetup, val positions: List<Che
         /** Right after a game: looks at it with the scores already [known] by FEN and keeps that for Look back. Null: stopped, or no such game. */
         fun judge(dir: File, id: String, engine: Engine, rules: Rules, known: Map<String, Float>, judge: Judge? = null, stop: () -> Boolean): Replay? = open(dir, id)?.let { same(dir, id, it) }?.takeIf { r ->
             if (judge == null) for (i in r.positions.indices) if (r.line[i] == null) r.line[i] = known[r.positions[i].fen]
-            r.work(engine, rules, stop, judge = judge) && run { r.explain(engine, rules, stop); !stop() } }
+            r.work(engine, rules, stop, judge = judge) && run { r.explain(engine, rules, stop, judge); !stop() } }
         private val now = HashMap<String, java.lang.ref.WeakReference<Replay>>()
         /** [r], or the same game as somebody has it in hand already: then both see one piece of work, and it is done once. */
         fun same(dir: File, id: String, r: Replay): Replay = synchronized(now) { val key = File(dir, id).path

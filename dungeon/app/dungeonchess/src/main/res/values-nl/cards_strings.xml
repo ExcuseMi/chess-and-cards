@@ -37,7 +37,6 @@
     <string name="end_no_lesson_battle">Deze keer geen les: de kaarten beslisten mee.</string>
     <string name="end_found_0">Zoek volgende keer zelf naar gevaar.</string>
     <string name="end_helped_0">Je deed het helemaal zelf!</string>
-    <plurals name="end_found_n"><item quantity="one">Je zag 1 keer zelf het gevaar.</item><item quantity="other">Je zag %1$d keer zelf het gevaar.</item></plurals>
     <plurals name="end_helped_n"><item quantity="one">1 keer hielp een kaart.</item><item quantity="other">%1$d keer hielp een kaart.</item></plurals>
     <string name="maia_lvl_0">Beginner</string>
     <string name="maia_lvl_1">Ontdekker</string>

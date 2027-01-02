@@ -2758,7 +2758,10 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table, Look.Broad {
         return if (m.castle) getString(R.string.door_castle) else Squares.show(m.captured?.let { getString(R.string.move_takes, p(m.piece), m.from, p(it).lowercase(), m.captureSquare ?: m.to) } ?: getString(R.string.move_to, p(m.piece), m.from, m.to)) }
     private fun betterLine(m: Mistake) = getString(R.string.end_better, moveText(m.better))
     private inner class MomentWords : MomentsView.Words {
-        override fun lesson(m: Mistake) = msg(m.lesson)
+        // "Your big mistake" says nothing when there is something to say.
+        override fun lesson(m: Mistake) = m.harm?.takeIf { m.lesson.key == "lesson_big" || m.lesson.key == "lesson_costly" }?.let { msg(it.said) } ?: msg(m.lesson)
+        override fun harm(m: Mistake) = m.harm?.let { msg(it.said) }
+        override fun then(m: Mistake) = m.harm?.answer?.let { getString(R.string.ask_then) + " " + moveText(it) }
         override fun better(m: Mistake) = betterLine(m)
         override fun leads() = getString(R.string.end_better, "").trim() to getString(R.string.end_played, "").trim()
         override fun played(m: Mistake) = getString(R.string.end_played, moveText(m.move))
@@ -2769,8 +2772,14 @@ class GameActivity : AppCompatActivity(), Host, Boss.Table, Look.Broad {
     }
     /** No danger seen and no help used: then only the second, or it says two things at once; and "all by yourself" only after a win. Null: nothing to say. */
     private fun sumLines(r: Review, c: PieceColor): String? { val none = r.helped[c].isNullOrEmpty()
-        return listOfNotNull(foundLine(r, c).takeUnless { none && r.found[c].isNullOrEmpty() }, helpedLine(r, c).takeIf { !none || r.winner == c }).ifEmpty { null }?.joinToString("\n") }
-    private fun foundLine(r: Review, c: PieceColor) = r.found[c].orEmpty().size.let { n -> if (n == 0) getString(R.string.end_found_0) else resources.getQuantityString(R.plurals.end_found_n, n, n) }
+        return listOfNotNull(foundLine(r, c).takeUnless { none && savedMoves(r, c).isEmpty() }, helpedLine(r, c).takeIf { !none || r.winner == c }).ifEmpty { null }?.joinToString("\n") }
+    /** Pieces brought to safety: the number of the move and the piece. A move that was a big mistake is nothing to be proud of. */
+    private fun savedMoves(r: Review, c: PieceColor) = r.found[c].orEmpty().map { it.split(':') }.filter { (n, _) -> r.mistakes.none { m -> m.color == c && m.fenBefore.split(' ').getOrNull(5) == n } }
+    private fun foundLine(r: Review, c: PieceColor) = savedMoves(r, c).let { l -> when (l.size) {
+        0 -> getString(R.string.end_found_0)
+        1 -> getString(R.string.end_saved_one, l[0][0], str("piece_the_" + l[0][1]).replaceFirstChar { it.lowercase() })
+        else -> getString(R.string.end_saved, l.map { it[0] }.let { n -> n.dropLast(1).takeLast(3).joinToString() + " " + getString(R.string.word_and) + " " + n.last() })
+    } }
     private fun helpedLine(r: Review, c: PieceColor) = r.helped[c].orEmpty().size.let { n -> if (n == 0) getString(R.string.end_helped_0) else resources.getQuantityString(R.plurals.end_helped_n, n, n) }
 
     /**

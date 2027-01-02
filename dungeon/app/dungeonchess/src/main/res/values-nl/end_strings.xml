@@ -155,4 +155,12 @@
     <string name="mistakes_move">Zet %1$d</string>
     <string name="mistakes_place">%1$d van %2$d</string>
     <string name="ask_later">Later</string>
+    <string name="msg_harm_mate_in">[check] Hierna is het mat binnen %1$d zetten.</string>
+    <string name="msg_harm_mate">[check] Hierna is mat niet meer te stoppen.</string>
+    <string name="msg_harm_stalemate">Pat: nu is het remise.</string>
+    <string name="msg_harm_missed">Hier miste je een mooie kans.</string>
+    <string name="msg_harm_answer">Blauw is het beste antwoord op je zet.</string>
+    <string name="msg_saved">Je bracht %1$s in veiligheid. Goed zo!</string>
+    <string name="end_saved_one">Zet %1$s: je bracht %2$s in veiligheid.</string>
+    <string name="end_saved">Je bracht een stuk in veiligheid bij zet %1$s.</string>
 </resources>

@@ -261,12 +261,12 @@ class ReplayActivity : AppCompatActivity(), Look.Broad {
         // Judged again since, and no mistake any more.
         if (list != null && r.done && !fault(at)) { following(); return }
         if (at < 0) { if (r.done) first() else go(0) } else { moved = true; go(at) }; facts()
-        if (!r.done || synchronized(r.faults) { r.faults.keys.any { !r.told.containsKey(it) } } || use != null) kotlin.concurrent.thread(name = "look back", priority = Thread.MIN_PRIORITY + 1) {
+        if (!r.done || !r.setup.battle && r.untold() || use != null) kotlin.concurrent.thread(name = "look back", priority = Thread.MIN_PRIORITY + 1) {
             val t = SystemClock.uptimeMillis(); val had = r.line.count { it != null }; var told = 0L; val was = r.done
-            val e = Engines.get(applicationContext); val j = if (was || r.setup.battle) null else Stockfish.open(applicationContext); val ok = runCatching { r.work(e, rules(), { gone }, judge = j) { SystemClock.uptimeMillis().let { n -> if (n - told > 80) { told = n; hand.post { if (!gone) line.invalidate() } } } } }.onFailure { android.util.Log.w("Dungeon", "look back", it) }.getOrDefault(false); j?.close(); r.broken?.let { android.util.Log.w("Dungeon", "judge", it) }
+            val e = Engines.get(applicationContext); val j = if (r.setup.battle || was && !r.untold()) null else Stockfish.open(applicationContext); val ok = runCatching { r.work(e, rules(), { gone }, judge = j) { SystemClock.uptimeMillis().let { n -> if (n - told > 80) { told = n; hand.post { if (!gone) line.invalidate() } } } } }.onFailure { android.util.Log.w("Dungeon", "look back", it) }.getOrDefault(false); r.broken?.let { android.util.Log.w("Dungeon", "judge", it) }
             if (ok) android.util.Log.i("Dungeon", "looked back by ${r.by}: ${r.last} moves, $had known, ${SystemClock.uptimeMillis() - t} ms")
             if (!was) hand.post { if (!gone) { facts(); if (!moved) first() else if (better == null && finger?.held == null && !looking && answer == null) go(at, before) } }
-            runCatching { r.explain(e, rules(), { gone }) { hand.post { if (!gone && better == null) say() } } }
+            try { runCatching { r.explain(e, rules(), { gone }, j) { hand.post { if (!gone && better == null) { say(); if (ask != null && answer == null && !looking && finger?.held == null) go(at, before) } } } } } finally { j?.close() }
             use?.let { u -> for (n in synchronized(r.faults) { r.faults.keys.toList() }) if (!gone) runCatching { u.at(n, e, rules()) { Stockfish.steady(applicationContext) } }.getOrNull()?.let { tips[n] = it; hand.post { if (!gone && better == null && at == n) say() } } }
             // The simple engine's numbers are not worth keeping.
             if (e is Maia && !gone) Tape.writer.execute { Replay.keep(dir, id, r) }
@@ -326,7 +326,7 @@ class ReplayActivity : AppCompatActivity(), Look.Broad {
         val m = if (at > 0) r.moves[at - 1] else null; val better = synchronized(r.faults) { r.faults[at] }?.takeIf { seen(at) }
         looking = false; answer = null; ask = if (before && open(at)) r.second(at) else null; finger = ask?.let { TryHand(it.before) }; board.fingers = if (ask == null) null else touch
         help.shown(r.positions[shownAt].fen, if (shownAt == was + 1 && !playing) r.moves[was] else null)
-        board.show(r.positions[shownAt].fen, me == PieceColor.BLACK, listOfNotNull(m?.let { Triple(it.from, it.to, if (better != null) Meaning.DANGER.led else Status.LAST_MOVE.color) }, better?.takeIf { before && ask == null }?.let { Triple(it.from, it.to, Meaning.GOOD.led) }))
+        board.show(r.positions[shownAt].fen, me == PieceColor.BLACK, listOfNotNull(m?.let { Triple(it.from, it.to, if (better != null) Meaning.DANGER.led else Status.LAST_MOVE.color) }, better?.takeIf { before && ask == null }?.let { Triple(it.from, it.to, Meaning.GOOD.led) }, if (ask == null) null else r.told[at]?.harm?.answer?.let { Triple(it.from, it.to, Meaning.HIS_MOVE.led) }))
         onward.off = !PlayOn.can(r, shownAt); back.off = at == 0; next.off = at == r.last && !before; line.at = at; line.invalidate(); say(); helping()
     }
     /** The words and the moves on the plate. */
@@ -343,7 +343,7 @@ class ReplayActivity : AppCompatActivity(), Look.Broad {
         if (a != null) { val x = answer
             when {
                 looking -> askPlate.show(getString(R.string.ask_title), Painted.CREAM, null, null, false, getString(R.string.ask_looking))
-                x == null -> askPlate.show(getString(R.string.ask_title), Painted.CREAM, getString(R.string.end_played, "").trim(), a.played, false, getString(R.string.ask_touch), AskPlate.Go.SHOW, AskPlate.Go.LATER.takeIf { list != null })
+                x == null -> askPlate.show(getString(R.string.ask_title), Painted.CREAM, getString(R.string.end_played, "").trim(), a.played, false, r.told[at]?.harm?.let { MsgText.of(this, it.said) } ?: getString(R.string.ask_touch), AskPlate.Go.SHOW, AskPlate.Go.LATER.takeIf { list != null })
                 x.good -> askPlate.show(getString(if (at in r.costly || x.more) R.string.ask_good else R.string.ask_great), GREEN, getString(R.string.ask_yours), x.move, true, x.why?.let(::reason).orEmpty(), AskPlate.Go.MORE, if (list != null) (if (more) AskPlate.Go.NEXT else AskPlate.Go.DONE) else AskPlate.Go.NEXT.takeIf { near(1) != null }, GREEN)
                 else -> askPlate.show(getString(if (x.nearly) R.string.ask_nearly else R.string.ask_no), if (x.nearly) Painted.CREAM else ROSE, getString(if (x.reply == null) R.string.ask_yours else R.string.ask_then), x.reply ?: x.move, false, x.why?.let(::reason) ?: getString(R.string.ask_other), AskPlate.Go.AGAIN, AskPlate.Go.SHOW)
             }
@@ -352,7 +352,7 @@ class ReplayActivity : AppCompatActivity(), Look.Broad {
         if (full) {
             val mine = r.mover(at) == me; val t = r.told[at]
             // The sentences speak to the player: at the other's mistake they would be wrong.
-            plate.show(r.number(at), if (at in r.costly) getString(R.string.replay_costly) else if (mine) getString(R.string.replay_yours) else getString(R.string.replay_theirs, name(r.mover(at), at)).start(), if (mine) t?.lesson?.let { MsgText.of(this, it).substringAfter(": ").start() } else null,
+            plate.show(r.number(at), if (at in r.costly) getString(R.string.replay_costly) else if (mine) getString(R.string.replay_yours) else getString(R.string.replay_theirs, name(r.mover(at), at)).start(), if (mine) t?.lesson?.let { MsgText.of(this, it).substringAfter(": ").start() } ?: t?.harm?.let { MsgText.of(this, it.said) } else null,
                 m!!, getString(if (mine) R.string.end_played else R.string.replay_played, "").trim(), better!!, if (!mine) "" else if (t == null) "\u2026" else t.why?.let(::reason).orEmpty(), if (mine) tips[at]?.let(::str) else null)
             return
         }
@@ -424,7 +424,7 @@ private class FaultPlate(context: Context, private val room: Boolean, private va
         put(head, 16, 6, 648, 54); put(lesson, 38, 62, 604, 36); put(played, 16, 96, 648, 52); put(key, 40, 150, 600, 64); put(why, 38, 214, 604, 36); put(card, 38, if (room) 254 else 214, 604, 38)
     }
     fun show(n: Int, whose: String, said: String?, m: ChessMove, lead: String, b: ChessMove, reason: String, use: String?) {
-        title.text = "$n. $whose"; lesson.text = said.orEmpty(); played.lead = lead; played.set(MoveLine.of(m), "move $n ${m.uci}"); better.set(MoveLine.of(b), "better ${b.uci}"); why.text = Dots.show(reason)
+        title.text = "$n. $whose"; lesson.text = Dots.show(said.orEmpty()); played.lead = lead; played.set(MoveLine.of(m), "move $n ${m.uci}"); better.set(MoveLine.of(b), "better ${b.uci}"); why.text = Dots.show(reason)
         // Without a line of its own it waits for the reason: to see the fork is the lesson, not to spend a card.
         card.text = use.orEmpty(); card.visibility = if (use == null || !room && reason.isNotEmpty()) View.GONE else View.VISIBLE
     }

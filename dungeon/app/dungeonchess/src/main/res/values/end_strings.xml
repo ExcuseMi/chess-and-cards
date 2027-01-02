@@ -155,4 +155,12 @@
     <string name="mistakes_move">Move %1$d</string>
     <string name="mistakes_place">%1$d of %2$d</string>
     <string name="ask_later">Later</string>
+    <string name="msg_harm_mate_in">[check] After this it is checkmate within %1$d moves.</string>
+    <string name="msg_harm_mate">[check] After this, checkmate cannot be stopped.</string>
+    <string name="msg_harm_stalemate">Stalemate: now it is a draw.</string>
+    <string name="msg_harm_missed">You missed a good chance here.</string>
+    <string name="msg_harm_answer">Blue is the best answer to your move.</string>
+    <string name="msg_saved">You brought %1$s to safety. Well done!</string>
+    <string name="end_saved_one">Move %1$s: you brought %2$s to safety.</string>
+    <string name="end_saved">You brought a piece to safety in moves %1$s.</string>
 </resources>
