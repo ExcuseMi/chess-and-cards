@@ -1,10 +1,10 @@
 {
-  "versionCode": 50,
-  "versionName": "0.15.23",
-  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.23/chess-and-cards-0.15.23.apk",
-  "sha256": "e7d45a9d666c2bee0cd721329f3d1b7fda7ddafcb77fe50e857ea85663be001b",
+  "versionCode": 51,
+  "versionName": "0.15.24",
+  "url": "https://github.com/ExcuseMi/chess-and-cards/releases/download/v0.15.24/chess-and-cards-0.15.24.apk",
+  "sha256": "8da2239035b3ef731917f970578c957a914c2038e83517f07da2283f5afed1f0",
   "notes": {
-    "en": "A gem every turn and a new card every 2 turns. Clearer arrows, a plainer Help slider and a tidier start page.",
-    "nl": "Elke beurt een edelsteen en om de 2 beurten een nieuwe kaart. Duidelijkere pijlen, gewone woorden bij Hulp en een nettere startpagina."
+    "en": "Swipe from the left edge to go back in the menus and in Review.",
+    "nl": "Veeg vanaf de linkerrand om terug te gaan in de menu's en in Review."
   }
 }
