@@ -595,7 +595,7 @@ class SetupActivity : AppCompatActivity() {
         val step = minOf(190, (1884 - top) / (Boss.ALL.size + 1)); val h = step - 14
         // A phone is less high: they scroll under who plays.
         val low = PhoneTable.page(this) != null; val y0 = if (low) 6 else top; val list = if (low) FrameLayout(this).apply { setPadding(0, 0, 0, U.ipx(20)) } else content
-        if (low) content.addView(android.widget.ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(list) }, FrameLayout.LayoutParams(-1, -1).apply { topMargin = U.ipx(top - 6) })
+        if (low) content.addView(cutOff(ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(list) }), FrameLayout.LayoutParams(-1, -1).apply { topMargin = U.ipx(top - 6) })
         // From the first game that counted on: the level that is as strong as you. Each animal has a few levels; the exact one is set on the next page.
         val fits = fits(mine)
         for ((i, b) in Boss.ALL.withIndex()) { val best = fits != null && Boss.of(fits) == b; val mineNow = !ng.two && Boss.of(ng.level) == b
@@ -793,14 +793,16 @@ class SetupActivity : AppCompatActivity() {
     // ---------- pages with rows (v21_4b) ----------
     private lateinit var rows: LinearLayout
 
+    /** For every list below something that stands still. The page does not clip its parts (shadows, a lifted key), so the list is cut off here: else it goes on over the title, which then shows between two rows. */
+    private fun cutOff(scroll: ScrollView) = scroll.apply { isVerticalFadingEdgeEnabled = true; setFadingEdgeLength(U.ipx(40)); outlineProvider = android.view.ViewOutlineProvider.BOUNDS; clipToOutline = true }
+
     /** [top]: what is above it in the room stays free, the rest scrolls below it and fades out there. */
     private fun pageFrame(title: String, sub: String?, top: Int = 0) {
         val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
         rows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, U.ipx(60)) }
         scroll.addView(rows)
         content.addView(scroll, FrameLayout.LayoutParams(-1, -1).apply { topMargin = U.ipx(top) })
-        // The page does not clip its parts (shadows, a lifted key), so this one is cut off here: else the list goes on over the painted book, with the faded strip across its middle.
-        if (top > 0) { scroll.isVerticalFadingEdgeEnabled = true; scroll.setFadingEdgeLength(U.ipx(40)); scroll.outlineProvider = android.view.ViewOutlineProvider.BOUNDS; scroll.clipToOutline = true }
+        if (top > 0) cutOff(scroll)
         val head = FrameLayout(this)
         // "Sicilian Defence: Dragon Variation": the family large, the rest readable under it.
         val name = title.substringBefore(": "); val rest = title.substringAfter(": ", "").ifEmpty { null }

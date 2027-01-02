@@ -11,8 +11,8 @@
     <string name="puzzle_more_kinds">Meer soorten</string>
     <string name="puzzle_from">Uit echte spellen op Lichess, een gratis schaaksite. Geen dagelijkse taken.</string>
     <string name="puzzle_find">Zoek de beste zet</string>
-    <string name="puzzle_white">Jij speelt met Wit. Verzet een stuk op het scherm.</string>
-    <string name="puzzle_black">Jij speelt met Zwart. Verzet een stuk op het scherm.</string>
+    <string name="puzzle_white">Jij speelt met Wit</string>
+    <string name="puzzle_black">Jij speelt met Zwart</string>
     <string name="puzzle_other">Een andere</string>
     <string name="puzzle_wrong">Er is iets beters. Je mag het nog eens proberen.</string>
     <string name="puzzle_good">Goed!</string>
@@ -68,7 +68,5 @@
     <string name="kind_none">Beste zet</string>
     <string name="kind_says_none">Dit waren hier de sterkste zetten.</string>
     <plurals name="puzzle_solved"><item quantity="one">%d opgelost</item><item quantity="other">%d opgelost</item></plurals>
-    <string name="puzzle_white_board">Jij speelt met Wit. Doe je zet op het bord.</string>
-    <string name="puzzle_black_board">Jij speelt met Zwart. Doe je zet op het bord.</string>
     <string name="ask_board">Doe je zet op het bord.</string>
 </resources>

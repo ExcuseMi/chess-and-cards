@@ -11,8 +11,8 @@
     <string name="puzzle_more_kinds">More kinds</string>
     <string name="puzzle_from">From real games on Lichess, a free chess site. No daily tasks.</string>
     <string name="puzzle_find">Find the best move</string>
-    <string name="puzzle_white">You play White. Move a piece on the screen.</string>
-    <string name="puzzle_black">You play Black. Move a piece on the screen.</string>
+    <string name="puzzle_white">You play White</string>
+    <string name="puzzle_black">You play Black</string>
     <string name="puzzle_other">Another one</string>
     <string name="puzzle_wrong">There is something better. You can try again.</string>
     <string name="puzzle_good">Good!</string>
@@ -68,7 +68,5 @@
     <string name="kind_none">Best move</string>
     <string name="kind_says_none">These were the strongest moves here.</string>
     <plurals name="puzzle_solved"><item quantity="one">%d solved</item><item quantity="other">%d solved</item></plurals>
-    <string name="puzzle_white_board">You play White. Make your move on the board.</string>
-    <string name="puzzle_black_board">You play Black. Make your move on the board.</string>
     <string name="ask_board">Make your move on the board.</string>
 </resources>

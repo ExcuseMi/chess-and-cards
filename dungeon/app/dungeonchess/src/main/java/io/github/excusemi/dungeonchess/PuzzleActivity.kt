@@ -54,13 +54,22 @@ class PuzzleActivity : AppCompatActivity(), Look.Broad {
     private fun choose() { disconnect(); BoardChoice.ask(sheets, root, this, null, touch = !RealHand.chosen(this), back = ::connect) { touch -> RealHand.choose(this, !touch); connect() } }
     /** Where the move is made has changed: only the first sentence says so. */
     private fun told() { if (run?.let { it.played.isEmpty() && it.hints == 0 && title.text == getString(R.string.puzzle_find).uppercase() } == true) line.text = yours() }
-    private fun yours() = getString(if (onBoard) (if (black) R.string.puzzle_black_board else R.string.puzzle_white_board) else if (black) R.string.puzzle_black else R.string.puzzle_white)
+    private fun yours() = getString(if (onBoard) R.string.ask_board else R.string.ask_touch)
     /** A move is asked for now. */
     private var waits = false; private var reply: ChessMove? = null
 
     private val black get() = run?.me == PieceColor.BLACK
     private val swipe by lazy { BackSwipe(U.px(70), U.px(150)) { sheets.back() } }
     override fun dispatchTouchEvent(e: MotionEvent): Boolean = swipe.touch(e, { ::sheets.isInitialized && !(::board.isInitialized && swipe.on(board, it)) }) { super.dispatchTouchEvent(it) }
+
+    private lateinit var side: SideSign
+    /** Which side is yours (owner 2027-01-02: a sign, not a sentence every time): the same king as on the page of a new game, in sight until the next puzzle. */
+    private class SideSign(c: Context) : View(c) {
+        private var king: Char? = null
+        init { contentDescription = "puzzle_side" }
+        fun set(black: Boolean) { king = if (black) 'k' else 'K'; contentDescription = context.getString(if (black) R.string.puzzle_black else R.string.puzzle_white); invalidate() }
+        override fun onDraw(c: Canvas) { val k = king ?: return; val e = U.px(1); well(c, android.graphics.RectF(e, e, width - e, height - e)); PieceArt.draw(c, context, k, width / 2f, height / 2f, U.px(64)) }
+    }
 
     private class Words(c: Context) : View(c) { var text = ""; var ink = U.BONE; override fun onDraw(c: Canvas) = U.display(c, context, text, width / 2f, height / 2f, U.fit(context, text, U.px(50), width.toFloat()), ink) }
 
@@ -76,6 +85,7 @@ class PuzzleActivity : AppCompatActivity(), Look.Broad {
         fun words(size: Int, lines: Int, ink: Int, desc: String) = kitText(this, U.px(size), ink, true).apply { gravity = Gravity.CENTER; maxLines = lines; contentDescription = desc; setAutoSizeTextTypeUniformWithConfiguration(U.ipx(24), U.ipx(size), 1, android.util.TypedValue.COMPLEX_UNIT_PX) }
         title = Words(this).apply { contentDescription = "puzzle_title" }; line = words(33, 3, U.BONE, "puzzle_line"); more = words(30, 1, U.LIT, "puzzle_more")
         put(title, 112, 18, 456, 62, said); put(line, 30, 84, 620, 122, said); put(more, 30, 210, 620, 46, said)
+        side = SideSign(this); put(side, 20, 10, 78, 78, said)
         // A finger needs more room than the sign.
         ask = Key(this, Key.Kind.SLATE, "?", labelSize = 34f).apply { plain = true; contentDescription = "puzzle_hint"; setOnClickListener { hint() } }; askArea = View(this).apply { setOnClickListener { hint() } }
         put(askArea, 560, 0, 120, 92, said); put(ask, 594, 13, 64, 50, said); asking(false)
@@ -106,12 +116,14 @@ class PuzzleActivity : AppCompatActivity(), Look.Broad {
         }
     }
     private fun begin(r: PuzzleRun) {
-        run = r; idea = null; counted = false; board.show(r.start.fen, black); say(getString(R.string.puzzle_find), U.BONE, yours(), "")
+        run = r; idea = null; counted = false; side.set(black); board.show(r.start.fen, black); say(getString(R.string.puzzle_find), U.BONE, yours(), "")
         keys(R.string.ask_show to ::reveal, R.string.puzzle_other to ::other)
         hand.postDelayed({ stand(r.opening, r.start.play(r.opening).fen, Status.LAST_MOVE.color); reply = null; ready() }, LOOK)
     }
+    /** The two squares of a move, lit. No arrow (owner 2027-01-02): the piece slides there, and an arrow only covers the puzzle. */
+    private fun way(m: ChessMove, color: Int) = listOf(Mark(null, m.from, color), Mark(null, m.to, color))
     /** The move that was just made, on the board. */
-    private fun stand(m: ChessMove, fen: String, color: Int, slide: Boolean = true) { board.show(fen, black, listOf(Triple(m.from, m.to, color))); if (slide) board.slide(listOf(m.from to m.to)) }
+    private fun stand(m: ChessMove, fen: String, color: Int, slide: Boolean = true) { board.show(fen, black, lit = way(m, color)); if (slide) board.slide(listOf(m.from to m.to)) }
     private fun asking(on: Boolean) { for (v in listOf(ask, askArea)) v.visibility = if (on) View.VISIBLE else View.GONE }
     /** What to look at; the second time the piece that has to move too. */
     private fun hint() { val r = run ?: return; val said = r.hint(); line.text = str(said); val m = r.best ?: return; if (r.hints < 2) return
@@ -140,7 +152,7 @@ class PuzzleActivity : AppCompatActivity(), Look.Broad {
         if (reply == null) { hand.postDelayed({ ended(r) }, END); return }
         hand.postDelayed({ stand(reply, r.now.fen, Status.LAST_MOVE.color); this.reply = reply; then() }, ANSWER) }
     private fun again() { val r = run ?: return; val last = r.played.lastOrNull(); quiet(); reply = null
-        board.show(r.now.fen, black, if (last == null) listOf(Triple(r.opening.from, r.opening.to, Status.LAST_MOVE.color)) else emptyList()); say(getString(R.string.puzzle_find), U.BONE, yours(), "")
+        board.show(r.now.fen, black, lit = if (last == null) way(r.opening, Status.LAST_MOVE.color) else emptyList()); say(getString(R.string.puzzle_find), U.BONE, yours(), "")
         keys(R.string.ask_show to ::reveal, R.string.puzzle_other to ::other); ready() }
     /** Another one. Skipping without a try costs nothing; after a wrong move it is missed. */
     private fun other() { run?.let { if (it.missed) count(it) }; load() }
